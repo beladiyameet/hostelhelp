@@ -50,6 +50,8 @@ export interface CategoryInfo {
   typicalRentRange: string;
   idealFor: string;
   iconName: "building" | "home" | "door-closed" | "users";
+  imageSrc: string;
+  imageAlt: string;
 }
 
 export interface DemoProperty {
@@ -86,3 +88,18 @@ export interface BenefitItem {
     | "sliders";
 }
 
+export interface FacilityShowcaseItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  highlights: string[];
+  imageSrc: string;
+  imageAlt: string;
+}
+
+export interface HowItWorksStep {
+  stepNumber: string;
+  title: string;
+  description: string;
+  iconName: "search" | "sliders" | "message-square" | "key-round";
+}

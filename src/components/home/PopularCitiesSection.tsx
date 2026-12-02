@@ -41,7 +41,7 @@ export function PopularCitiesSection({
         </p>
       </div>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {POPULAR_CITIES.map((city) => {
           const isSelected = selectedCity === city.slug;
 

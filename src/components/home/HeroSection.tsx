@@ -1,7 +1,13 @@
 "use client";
 
-import Image from "next/image";
-import { Building2, MapPin, Search, Sparkles } from "lucide-react";
+import {
+  Building2,
+  CheckCircle2,
+  MapPin,
+  Search,
+  Sparkles,
+} from "lucide-react";
+import { HeroImageSlider } from "@/components/home/HeroImageSlider";
 import { Button } from "@/components/ui/button";
 import { POPULAR_CITIES } from "@/data/cities";
 import { ACCOMMODATION_CATEGORIES } from "@/data/categories";
@@ -15,8 +21,15 @@ interface HeroSectionProps {
   onSearchSubmit: () => void;
 }
 
+const VALUE_PILLS = [
+  "Compare Facilities",
+  "Transparent Monthly Rent",
+  "Hostels, PGs & Rooms",
+] as const;
+
 /**
- * Hero section featuring the core HostelHelp tagline, demo search bar, and accommodation visual.
+ * Hero section featuring the clear HostelHelp value proposition, city/type search,
+ * and responsive accommodation showcase slider.
  */
 export function HeroSection({
   selectedCity,
@@ -35,30 +48,49 @@ export function HeroSection({
       id="top"
       className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-[#f3f7f5] via-[#faf9f6] to-[#faf9f6]"
     >
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left column: headline, copy, and search form */}
-          <div className="lg:col-span-7">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Left column: clear headline, supporting text, and search bar */}
+          <div className="lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-primary shadow-2xs">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              <Sparkles
+                className="h-3.5 w-3.5 text-amber-600"
+                aria-hidden="true"
+              />
               <span>Launching in Surat · Expanding across Gujarat</span>
             </div>
 
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-[3.35rem] lg:leading-[1.1]">
-              Find your stay.{" "}
-              <span className="text-primary">Focus on your future.</span>
+            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
+              Find a hostel that{" "}
+              <span className="text-primary">feels like home.</span>
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Discover comfortable and affordable hostels, PGs and rental rooms
-              near your college or workplace.
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Explore hostels, PGs and student rooms near your college. Compare
+              facilities, room types and monthly rent across Gujarat.
             </p>
 
-            {/* Interactive demo search bar */}
+            {/* Quick value explanation pills */}
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {VALUE_PILLS.map((label) => (
+                <li
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-3 py-1 text-xs font-semibold text-secondary-foreground"
+                >
+                  <CheckCircle2
+                    className="h-3.5 w-3.5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Prominent city & accommodation type search */}
             <form
               onSubmit={handleSubmit}
-              aria-label="Search sample stays"
-              className="mt-8 rounded-2xl border border-border bg-card p-3 shadow-md sm:p-4"
+              aria-label="Search student stays across Gujarat"
+              className="mt-7 rounded-2xl border border-border bg-card p-3.5 shadow-md sm:p-4"
             >
               <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
                 {/* City selector */}
@@ -67,7 +99,10 @@ export function HeroSection({
                     htmlFor="hero-city-select"
                     className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <MapPin
+                      className="h-3.5 w-3.5 text-primary"
+                      aria-hidden="true"
+                    />
                     <span>City</span>
                   </label>
                   <select
@@ -88,7 +123,7 @@ export function HeroSection({
                   </select>
                 </div>
 
-                {/* Property type selector */}
+                {/* Accommodation type selector */}
                 <div className="sm:col-span-4">
                   <label
                     htmlFor="hero-category-select"
@@ -98,7 +133,7 @@ export function HeroSection({
                       className="h-3.5 w-3.5 text-primary"
                       aria-hidden="true"
                     />
-                    <span>Property Type</span>
+                    <span>Stay Type</span>
                   </label>
                   <select
                     id="hero-category-select"
@@ -119,7 +154,7 @@ export function HeroSection({
                   </select>
                 </div>
 
-                {/* Search button */}
+                {/* Search CTA */}
                 <div className="sm:col-span-3">
                   <Button type="submit" size="lg" className="h-11 w-full">
                     <Search className="h-4 w-4" aria-hidden="true" />
@@ -129,16 +164,16 @@ export function HeroSection({
               </div>
 
               <p className="mt-2.5 px-1 text-xs text-muted-foreground">
-                Demo search filters the sample Phase 1 listings below. Live
-                database search arrives in Phase 2.
+                Filters the sample demo listings below. Live search & booking
+                inquiries arrive in upcoming phases.
               </p>
             </form>
 
-            {/* Quick trust highlights (strictly factual, no inflated stats) */}
-            <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-border/80 pt-6 text-sm">
+            {/* Key platform pillars */}
+            <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-border/80 pt-5 text-sm">
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">
-                  Launch City
+                  Starting In
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
                   Surat, Gujarat
@@ -146,55 +181,29 @@ export function HeroSection({
               </div>
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">
-                  Stay Formats
+                  Options
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
-                  Hostel, PG & Rooms
+                  Single & Shared
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">
-                  Direct Connect
+                  Clarity
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
-                  Owner Inquiries
+                  Rent & Facilities
                 </dd>
               </div>
             </dl>
           </div>
 
-          {/* Right column: architectural accommodation photography */}
-          <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-2 shadow-lg">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-                <Image
-                  src="/images/hero-stay.jpg"
-                  alt="Sunlit modern student study desk and furnished bedroom on HostelHelp"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="object-cover"
-                />
-              </div>
-
-              <div className="mt-2 flex items-center justify-between rounded-2xl bg-secondary/70 px-4 py-3 text-xs">
-                <div>
-                  <p className="font-semibold text-foreground">
-                    Built for students & early-career movers
-                  </p>
-                  <p className="text-muted-foreground">
-                    Compare rent, room sharing & nearby campuses clearly
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-white px-2.5 py-1 font-semibold text-primary shadow-2xs">
-                  Phase 1
-                </span>
-              </div>
-            </div>
+          {/* Right column: responsive accommodation image slider */}
+          <div className="min-w-0 lg:col-span-6">
+            <HeroImageSlider />
           </div>
         </div>
       </div>
     </section>
   );
 }
-

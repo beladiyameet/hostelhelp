@@ -32,18 +32,18 @@ export function Navbar({ onActionSelect }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <BrandLogo />
+        <BrandLogo onClick={() => setMobileMenuOpen(false)} />
 
         {/* Desktop navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-6 lg:gap-7 lg:flex"
         >
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-1 py-0.5"
+              className="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-1 py-0.5"
             >
               {item.label}
             </Link>
@@ -51,7 +51,7 @@ export function Navbar({ onActionSelect }: NavbarProps) {
         </nav>
 
         {/* Desktop auth & CTA actions */}
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
           <Button
             type="button"
             variant="ghost"
@@ -78,10 +78,10 @@ export function Navbar({ onActionSelect }: NavbarProps) {
           </Button>
         </div>
 
-        {/* Mobile hamburger toggle */}
+        {/* Mobile & tablet hamburger toggle */}
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-muted md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-muted lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-navigation-menu"
           aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
@@ -95,11 +95,11 @@ export function Navbar({ onActionSelect }: NavbarProps) {
         </button>
       </div>
 
-      {/* Mobile dropdown menu */}
+      {/* Mobile & tablet dropdown menu */}
       {mobileMenuOpen && (
         <div
           id="mobile-navigation-menu"
-          className="border-t border-border bg-card px-4 pb-5 pt-3 md:hidden"
+          className="border-t border-border bg-card px-4 pb-5 pt-3 lg:hidden"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => (

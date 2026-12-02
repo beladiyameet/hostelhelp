@@ -1,18 +1,41 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 interface BrandLogoProps {
   className?: string;
   invert?: boolean;
+  onClick?: () => void;
 }
 
 /**
  * HostelHelp brand mark and wordmark.
+ * Navigates home and smoothly scrolls to the top when already on the homepage.
  */
-export function BrandLogo({ className, invert = false }: BrandLogoProps) {
+export function BrandLogo({
+  className,
+  invert = false,
+  onClick,
+}: BrandLogoProps) {
+  const pathname = usePathname();
+
+  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    onClick?.();
+    if (pathname === "/") {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.location.hash) {
+        window.history.replaceState(null, "", "/");
+      }
+    }
+  };
+
   return (
     <Link
       href="/"
+      onClick={handleClick}
       className={cn(
         "inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
         className
@@ -71,4 +94,3 @@ export function BrandLogo({ className, invert = false }: BrandLogoProps) {
     </Link>
   );
 }
-

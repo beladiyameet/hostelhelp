@@ -1,76 +1,121 @@
-import { Building2, CheckCircle2, PlusCircle } from "lucide-react";
+import Image from "next/image";
+import {
+  Building2,
+  FileCheck2,
+  MessageSquare,
+  PlusCircle,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface OwnerCtaSectionProps {
   onListPropertyClick: () => void;
 }
 
-const OWNER_HIGHLIGHTS = [
-  "Reach students and working professionals relocating to Surat and Gujarat.",
-  "Present monthly rent, room sharing options, and amenities cleanly.",
-  "Receive direct inquiries without middleman confusion.",
+const OWNER_BENEFITS = [
+  {
+    icon: Users,
+    text: "Reach students and working professionals relocating across Gujarat.",
+  },
+  {
+    icon: FileCheck2,
+    text: "Present monthly rent, room-sharing types, and facilities clearly.",
+  },
+  {
+    icon: MessageSquare,
+    text: "Receive direct seeker inquiries without middleman confusion.",
+  },
 ] as const;
 
 /**
- * Call-to-action section inviting hostel, PG, and rental property owners to join HostelHelp.
+ * Call-to-action section inviting hostel, PG, and rental property owners to list on HostelHelp.
  */
 export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
   return (
     <section
       id="owner-cta"
       aria-labelledby="owner-cta-heading"
-      className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
+      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
     >
-      <div className="overflow-hidden rounded-3xl border border-emerald-900/15 bg-primary px-6 py-10 text-primary-foreground shadow-lg sm:px-10 sm:py-12 lg:px-14">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-emerald-100">
-              <Building2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-              <span>For Hostel, PG & Room Owners</span>
+      <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-secondary/60 p-6 shadow-sm sm:p-8 lg:p-10">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left column: clear message, 3 concise benefits, and primary CTA */}
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
+              <Building2 className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              <span>For Property Owners</span>
             </div>
 
             <h2
               id="owner-cta-heading"
-              className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl"
+              className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
             >
-              Own a hostel, PG, or rental room in Gujarat?
+              Have a hostel or PG to list?
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-emerald-100/90 sm:text-base">
-              Showcase your rooms to genuine students and working professionals
-              looking for long-term accommodation near campuses and transit hubs.
+
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Connect your property with students and working professionals
+              searching for comfortable accommodation across Gujarat.
             </p>
 
-            <ul className="mt-6 space-y-2.5 text-sm text-emerald-50">
-              {OWNER_HIGHLIGHTS.map((point) => (
-                <li key={point} className="flex items-start gap-2.5">
-                  <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
-                    aria-hidden="true"
-                  />
-                  <span>{point}</span>
-                </li>
-              ))}
+            <ul className="mt-6 space-y-3">
+              {OWNER_BENEFITS.map((benefit) => {
+                const Icon = benefit.icon;
+                return (
+                  <li
+                    key={benefit.text}
+                    className="flex items-start gap-3 text-sm text-foreground"
+                  >
+                    <span
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary"
+                      aria-hidden="true"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="leading-relaxed">{benefit.text}</span>
+                  </li>
+                );
+              })}
             </ul>
+
+            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+              <Button
+                type="button"
+                size="lg"
+                onClick={onListPropertyClick}
+                className="w-full sm:w-auto"
+              >
+                <PlusCircle className="h-5 w-5" aria-hidden="true" />
+                <span>List Your Property</span>
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Owner listing tools launch in upcoming releases.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-col items-start gap-3 lg:col-span-4 lg:items-end">
-            <Button
-              type="button"
-              variant="accent"
-              size="lg"
-              onClick={onListPropertyClick}
-              className="w-full sm:w-auto"
-            >
-              <PlusCircle className="h-5 w-5" aria-hidden="true" />
-              <span>List Your Property</span>
-            </Button>
-            <p className="text-xs text-emerald-100/80 lg:text-right">
-              Owner onboarding & listing dashboard open in upcoming phases.
-            </p>
+          {/* Right column: framed accommodation photograph */}
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-xs">
+              <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl bg-muted">
+                <Image
+                  src="/images/hostel-building.jpg"
+                  alt="Modern multi-storey student hostel building in Gujarat"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="object-cover object-center"
+                />
+              </div>
+              <div className="flex items-center justify-between px-2.5 pt-2.5 pb-1 text-xs">
+                <span className="font-semibold text-foreground">
+                  Hostels, PGs & Student Rooms
+                </span>
+                <span className="text-muted-foreground">Surat & Gujarat</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
   );
 }
-

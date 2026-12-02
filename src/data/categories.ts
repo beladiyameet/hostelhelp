@@ -11,6 +11,9 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     typicalRentRange: "From ₹5,500 / mo",
     idealFor: "College freshers & groups",
     iconName: "building",
+    imageSrc: "/images/property-hostel.jpg",
+    imageAlt:
+      "Student hostel bedroom with twin wooden beds and individual study desks",
   },
   {
     id: "cat-pg",
@@ -22,6 +25,9 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     typicalRentRange: "From ₹6,500 / mo",
     idealFor: "Students & interns",
     iconName: "home",
+    imageSrc: "/images/property-pg.jpg",
+    imageAlt:
+      "Paying guest bedroom with upholstered bed, wooden wardrobe, and study desk",
   },
   {
     id: "cat-private",
@@ -33,6 +39,9 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     typicalRentRange: "From ₹9,500 / mo",
     idealFor: "Working professionals & postgrads",
     iconName: "door-closed",
+    imageSrc: "/images/property-private.jpg",
+    imageAlt:
+      "Private furnished student studio room with bed, study desk, and bookshelf",
   },
   {
     id: "cat-shared",
@@ -44,6 +53,8 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     typicalRentRange: "From ₹4,800 / mo",
     idealFor: "Budget-conscious seekers",
     iconName: "users",
+    imageSrc: "/images/property-shared.jpg",
+    imageAlt:
+      "Twin-sharing student accommodation with two beds, divider, and study tables",
   },
 ];
-

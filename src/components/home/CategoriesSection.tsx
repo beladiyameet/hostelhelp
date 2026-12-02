@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowRight, Building, DoorClosed, Home, Users } from "lucide-react";
 import { ACCOMMODATION_CATEGORIES } from "@/data/categories";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ const CATEGORY_ICONS: Record<CategoryInfo["iconName"], typeof Building> = {
 };
 
 /**
- * Displays the 4 accommodation categories: Hostels, PG accommodation, Private rooms, and Shared rooms.
+ * Displays the 4 accommodation categories with visual room photography and filter interaction.
  */
 export function CategoriesSection({
   selectedCategory,
@@ -41,7 +42,8 @@ export function CategoriesSection({
           </h2>
         </div>
         <p className="max-w-md text-sm text-muted-foreground">
-          Select a category to filter the sample listings below by stay format.
+          Explore hostels, PG accommodation, private rooms, and shared stays.
+          Click any category to filter the listings below.
         </p>
       </div>
 
@@ -56,44 +58,54 @@ export function CategoriesSection({
               type="button"
               onClick={() => onSelectCategory(category.slug)}
               className={cn(
-                "group flex flex-col justify-between rounded-2xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                "group flex flex-col justify-between overflow-hidden rounded-2xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                 isActive
                   ? "border-primary ring-1 ring-primary"
                   : "border-border hover:border-primary/40"
               )}
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
+                {/* Category visual preview */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+                  <Image
+                    src={category.imageSrc}
+                    alt={category.imageAlt}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
                   <span
                     className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-xl transition-colors",
+                      "absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl shadow-sm transition-colors",
                       isActive
                         ? "bg-primary text-primary-foreground"
-                        : "bg-secondary text-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                        : "bg-card/95 text-primary group-hover:bg-primary group-hover:text-primary-foreground"
                     )}
                     aria-hidden="true"
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                  <span className="absolute bottom-2.5 right-2.5 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-xs">
                     {category.typicalRentRange}
                   </span>
                 </div>
 
-                <h3 className="mt-4 text-lg font-bold text-foreground">
-                  {category.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                  {category.description}
-                </p>
+                <div className="p-5 pb-3">
+                  <h3 className="text-lg font-bold text-foreground">
+                    {category.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    {category.description}
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-border/70 pt-3 text-xs">
+              <div className="mx-5 mb-5 flex items-center justify-between border-t border-border/70 pt-3 text-xs">
                 <span className="font-medium text-muted-foreground">
                   {category.idealFor}
                 </span>
                 <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                  <span>Filter</span>
+                  <span>{isActive ? "Selected" : "Filter"}</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"
@@ -107,4 +119,3 @@ export function CategoriesSection({
     </section>
   );
 }
-
