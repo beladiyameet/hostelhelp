@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf9f6;
+  --foreground: #141b18;
+  --card: #ffffff;
+  --card-foreground: #141b18;
+  --popover: #ffffff;
+  --popover-foreground: #141b18;
+  --primary: #0f5c4d;
+  --primary-foreground: #ffffff;
+  --secondary: #eef4f1;
+  --secondary-foreground: #0f453a;
+  --muted: #f2f1ec;
+  --muted-foreground: #52605b;
+  --accent: #d97706;
+  --accent-foreground: #ffffff;
+  --border: #e3e6e3;
+  --input: #d7dcd8;
+  --ring: #0f5c4d;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
