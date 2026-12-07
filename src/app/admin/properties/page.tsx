@@ -1,14 +1,21 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminUpcomingNotice } from "@/components/admin/AdminUpcomingNotice";
+import { PropertyDirectoryView } from "@/components/admin/PropertyDirectoryView";
 import { VerificationQueueView } from "@/components/admin/VerificationQueueView";
 import { Button } from "@/components/ui/button";
 import {
   ALL_VERIFICATION_DECISIONS,
+  PROPERTY_LIFECYCLE_STATUSES,
+  type PropertyLifecycleStatus,
   type VerificationDecision,
 } from "@/lib/admin/constants";
-import { getAdminCatalogs, getAdminVerificationQueue } from "@/lib/admin/data";
+import {
+  getAdminCatalogs,
+  getAdminOverviewStats,
+  getAdminPropertyDirectory,
+  getAdminVerificationQueue,
+} from "@/lib/admin/data";
 import { isValidUuid, sanitizeAdminSearchTerm } from "@/lib/admin/validation";
 import { requireRole } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -20,7 +27,18 @@ interface AdminPropertiesPageProps {
     search?: string;
     cityId?: string;
     decision?: string;
+    status?: string;
   }>;
+}
+
+function parseStatusParam(raw?: string): PropertyLifecycleStatus | "all" {
+  if (
+    raw &&
+    (PROPERTY_LIFECYCLE_STATUSES as readonly string[]).includes(raw)
+  ) {
+    return raw as PropertyLifecycleStatus;
+  }
+  return "all";
 }
 
 function parseDecisionParam(raw?: string): VerificationDecision | "all" {
@@ -48,7 +66,7 @@ async function AdminPropertiesContent({
       params.cityId && isValidUuid(params.cityId) ? params.cityId.trim() : "";
     const decision = parseDecisionParam(params.decision);
 
-    const [queueResult, catalogs] = await Promise.all([
+    const [queueResult, catalogs, stats] = await Promise.all([
       getAdminVerificationQueue({
         page: Number.isFinite(page) && page >= 1 ? page : 1,
         decision,
@@ -56,6 +74,7 @@ async function AdminPropertiesContent({
         cityId: cityId || null,
       }),
       getAdminCatalogs(),
+      getAdminOverviewStats(),
     ]);
 
     return (
@@ -64,6 +83,10 @@ async function AdminPropertiesContent({
         activeNav="properties"
         title="Properties & Verification Queue"
         description="Review pending property verification submissions or manage platform listings."
+        badges={{
+          pendingVerifications: stats.pendingVerificationCount,
+          openReports: stats.reports.openCount + stats.reports.underReviewCount,
+        }}
       >
         <div
           role="tablist"
@@ -105,15 +128,38 @@ async function AdminPropertiesContent({
     );
   }
 
+  const page = Number.parseInt(params.page ?? "1", 10);
+  const search = sanitizeAdminSearchTerm(params.search);
+  const cityId =
+    params.cityId && isValidUuid(params.cityId) ? params.cityId.trim() : "";
+  const status = parseStatusParam(params.status);
+
+  const [directoryResult, catalogs, stats] = await Promise.all([
+    getAdminPropertyDirectory({
+      page: Number.isFinite(page) && page >= 1 ? page : 1,
+      status,
+      cityId: cityId || null,
+      search,
+    }),
+    getAdminCatalogs(),
+    getAdminOverviewStats(),
+  ]);
+
   return (
     <AdminShell
       user={user}
       activeNav="properties"
       title="Properties & Verification Queue"
       description="All Properties directory and pending Verification Queue workspace."
+      badges={{
+        pendingVerifications: stats.pendingVerificationCount,
+        openReports: stats.reports.openCount + stats.reports.underReviewCount,
+      }}
       actions={
         <Button asChild size="sm">
-          <Link href="/admin/properties?tab=queue">Open Verification Queue</Link>
+          <Link href="/admin/properties?tab=queue">
+            Open Verification Queue ({stats.pendingVerificationCount})
+          </Link>
         </Button>
       }
     >
@@ -136,13 +182,18 @@ async function AdminPropertiesContent({
           href="/admin/properties?tab=queue"
           className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          Verification Queue
+          Verification Queue ({stats.pendingVerificationCount})
         </Link>
       </div>
 
-      <AdminUpcomingNotice
-        phaseLabel="All Properties Directory Scheduled for Phase 3"
-        summary="The Verification Queue tab is active in Phase 2. The full All Properties directory (status filter, search, and verification status columns) will be implemented in Phase 3."
+      <PropertyDirectoryView
+        result={directoryResult}
+        cities={catalogs.cities.map((c) => ({
+          id: c.id,
+          name: c.name,
+          isActive: c.isActive,
+        }))}
+        filters={{ search, cityId, status }}
       />
     </AdminShell>
   );

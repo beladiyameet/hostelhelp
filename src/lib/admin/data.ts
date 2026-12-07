@@ -219,7 +219,28 @@ export interface AdminPropertyDirectoryItem {
     isVerifiedOwner: boolean;
   } | null;
   roomCount: number;
+  totalBeds: number;
+  availableBeds: number;
   imageCount: number;
+  latestVerificationId: string | null;
+  latestVerificationDecision: VerificationDecision | null;
+}
+
+export interface AdminPropertyDetail {
+  property: AdminVerificationDetail["property"];
+  owner: AdminVerificationDetail["owner"];
+  rooms: AdminVerificationDetail["rooms"];
+  images: AdminVerificationDetail["images"];
+  amenities: AdminVerificationDetail["amenities"];
+  latestVerification: {
+    id: string;
+    decision: VerificationDecision;
+    reviewNotes: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
+  } | null;
+  verificationCount: number;
+  reportCount: number;
 }
 
 export interface AdminUserDirectoryItem {
@@ -237,6 +258,31 @@ export interface AdminUserDirectoryItem {
   updatedAt: string;
   displayName: string;
   hostDisplayName: string | null;
+}
+
+export interface AdminUserDetail {
+  user: AdminUserDirectoryItem;
+  cityName: string | null;
+  collegeName: string | null;
+  stats: {
+    propertyCount: number;
+    approvedPropertyCount: number;
+    inquiriesSentCount: number;
+    inquiriesReceivedCount: number;
+    openReportsAgainstOwnedCount: number;
+  };
+  ownedProperties: {
+    id: string;
+    title: string;
+    locality: string;
+    cityName: string;
+    propertyType: string;
+    status: PropertyLifecycleStatus;
+    isVerified: boolean;
+    isAvailable: boolean;
+    archivedAt: string | null;
+    updatedAt: string;
+  }[];
 }
 
 export interface AdminReportItem {
@@ -591,14 +637,28 @@ export async function getAdminVerificationQueue(options?: {
   };
 }
 
-/**
- * Loads full property moderation context including short-lived signed URLs for
- * private property-images and verification-evidence via authenticated Admin RLS.
- */
-export async function getAdminVerificationDetail(
-  propertyId: string
-): Promise<AdminVerificationDetail | null> {
-  const { supabase } = await requireAdminContext();
+async function loadPropertyBaseContext(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  options: { includeVerificationEvidence: boolean }
+): Promise<{
+  detail: Omit<AdminVerificationDetail, "verificationRecords">;
+  rawVrList: {
+    id: string;
+    property_id: string;
+    submitted_by: string;
+    reviewed_by: string | null;
+    decision: string;
+    checklist: unknown;
+    evidence_notes: string | null;
+    evidence_storage_paths: unknown;
+    review_notes: string | null;
+    reviewed_at: string | null;
+    created_at: string;
+  }[];
+  signedEvidence: Map<string, string | null>;
+  reportCount: number;
+} | null> {
   if (!isValidUuid(propertyId)) {
     return null;
   }
@@ -615,6 +675,10 @@ export async function getAdminVerificationDetail(
     return null;
   }
 
+  const vrColumns = options.includeVerificationEvidence
+    ? "id, property_id, submitted_by, reviewed_by, decision, checklist, evidence_notes, evidence_storage_paths, review_notes, reviewed_at, created_at"
+    : "id, property_id, submitted_by, reviewed_by, decision, review_notes, reviewed_at, created_at";
+
   const [
     cityRes,
     collegeRes,
@@ -625,6 +689,7 @@ export async function getAdminVerificationDetail(
     propAmenitiesRes,
     amenitiesRes,
     vrRes,
+    reportCountRes,
   ] = await Promise.all([
     supabase
       .from("cities")
@@ -670,29 +735,49 @@ export async function getAdminVerificationDetail(
     supabase.from("amenities").select("id, name, category"),
     supabase
       .from("verification_records")
-      .select(
-        "id, property_id, submitted_by, reviewed_by, decision, checklist, evidence_notes, evidence_storage_paths, review_notes, reviewed_at, created_at"
-      )
+      .select(vrColumns)
       .eq("property_id", propertyId)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .eq("property_id", propertyId),
   ]);
 
   const rawImages = imagesRes.data ?? [];
-  const rawVrList = vrRes.data ?? [];
+  const rawVrList = (vrRes.data ?? []) as unknown as {
+    id: string;
+    property_id: string;
+    submitted_by: string;
+    reviewed_by: string | null;
+    decision: string;
+    checklist?: unknown;
+    evidence_notes?: string | null;
+    evidence_storage_paths?: unknown;
+    review_notes: string | null;
+    reviewed_at: string | null;
+    created_at: string;
+  }[];
 
   const validImagePaths = rawImages
     .map((img) => img.storage_path)
     .filter((path) => isScopedPropertyStoragePath(path, prop.owner_id, prop.id));
 
-  const allEvidencePaths = rawVrList
-    .flatMap((vr) =>
-      Array.isArray(vr.evidence_storage_paths) ? vr.evidence_storage_paths : []
-    )
-    .filter((path) => isScopedPropertyStoragePath(path, prop.owner_id, prop.id));
+  const allEvidencePaths = options.includeVerificationEvidence
+    ? rawVrList
+        .flatMap((vr) =>
+          Array.isArray(vr.evidence_storage_paths)
+            ? (vr.evidence_storage_paths as string[])
+            : []
+        )
+        .filter((path) => isScopedPropertyStoragePath(path, prop.owner_id, prop.id))
+    : [];
 
   const [signedImages, signedEvidence] = await Promise.all([
     createSignedUrlBatch(supabase, "property-images", validImagePaths),
-    createSignedUrlBatch(supabase, "verification-evidence", allEvidencePaths),
+    options.includeVerificationEvidence
+      ? createSignedUrlBatch(supabase, "verification-evidence", allEvidencePaths)
+      : Promise.resolve(new Map<string, string | null>()),
   ]);
 
   const amenityById = new Map((amenitiesRes.data ?? []).map((a) => [a.id, a]));
@@ -700,73 +785,104 @@ export async function getAdminVerificationDetail(
   const ownerPub = ownerPubRes.data;
 
   return {
-    property: {
-      id: prop.id,
-      ownerId: prop.owner_id,
-      title: prop.title,
-      slug: prop.slug,
-      description: prop.description,
-      propertyType: prop.property_type,
-      genderPolicy: prop.gender_policy,
-      locality: prop.locality,
-      addressLine: prop.address_line,
-      postalCode: prop.postal_code,
-      nearbyLandmark: prop.nearby_landmark,
-      cityName: cityRes.data?.name ?? "Gujarat",
-      cityState: cityRes.data?.state ?? "Gujarat",
-      collegeName: collegeRes.data?.name ?? null,
-      status: prop.status as PropertyLifecycleStatus,
-      isVerified: Boolean(prop.is_verified),
-      isAvailable: Boolean(prop.is_available),
-      publishedAt: prop.published_at,
-      archivedAt: prop.archived_at,
-      createdAt: prop.created_at,
-      updatedAt: prop.updated_at,
+    detail: {
+      property: {
+        id: prop.id,
+        ownerId: prop.owner_id,
+        title: prop.title,
+        slug: prop.slug,
+        description: prop.description,
+        propertyType: prop.property_type,
+        genderPolicy: prop.gender_policy,
+        locality: prop.locality,
+        addressLine: prop.address_line,
+        postalCode: prop.postal_code,
+        nearbyLandmark: prop.nearby_landmark,
+        cityName: cityRes.data?.name ?? "Gujarat",
+        cityState: cityRes.data?.state ?? "Gujarat",
+        collegeName: collegeRes.data?.name ?? null,
+        status: prop.status as PropertyLifecycleStatus,
+        isVerified: Boolean(prop.is_verified),
+        isAvailable: Boolean(prop.is_available),
+        publishedAt: prop.published_at,
+        archivedAt: prop.archived_at,
+        createdAt: prop.created_at,
+        updatedAt: prop.updated_at,
+      },
+      owner: {
+        id: prop.owner_id,
+        fullName: ownerProf?.full_name ?? "Property Owner",
+        email: ownerProf?.email ?? "",
+        phone: ownerProf?.phone ?? null,
+        organizationName: ownerProf?.organization_name ?? null,
+        displayName: ownerPub?.display_name ?? ownerProf?.full_name ?? "Owner",
+        hostDisplayName: ownerPub?.host_display_name ?? null,
+        isVerifiedOwner: Boolean(ownerProf?.is_verified_owner),
+        isActive: Boolean(ownerProf?.is_active ?? true),
+      },
+      rooms: (roomsRes.data ?? []).map((r) => ({
+        id: r.id,
+        label: r.label,
+        roomType: r.room_type,
+        sharingCapacity: r.sharing_capacity,
+        isAc: Boolean(r.is_ac),
+        hasAttachedBath: Boolean(r.has_attached_bath),
+        monthlyRentInr: r.monthly_rent_inr,
+        securityDepositInr: r.security_deposit_inr,
+        totalBeds: r.total_beds,
+        availableBeds: r.available_beds,
+        isAvailable: Boolean(r.is_available),
+        archivedAt: r.archived_at,
+      })),
+      images: rawImages.map((img) => ({
+        id: img.id,
+        storagePath: img.storage_path,
+        caption: img.caption,
+        altText: img.alt_text,
+        isCover: Boolean(img.is_cover),
+        sortOrder: img.sort_order,
+        signedUrl: signedImages.get(img.storage_path) ?? null,
+      })),
+      amenities: (propAmenitiesRes.data ?? []).map((pa) => {
+        const meta = amenityById.get(pa.amenity_id);
+        return {
+          id: pa.amenity_id,
+          name: meta?.name ?? "Amenity",
+          category: meta?.category ?? "general",
+          notes: pa.notes,
+        };
+      }),
     },
-    owner: {
-      id: prop.owner_id,
-      fullName: ownerProf?.full_name ?? "Property Owner",
-      email: ownerProf?.email ?? "",
-      phone: ownerProf?.phone ?? null,
-      organizationName: ownerProf?.organization_name ?? null,
-      displayName: ownerPub?.display_name ?? ownerProf?.full_name ?? "Owner",
-      hostDisplayName: ownerPub?.host_display_name ?? null,
-      isVerifiedOwner: Boolean(ownerProf?.is_verified_owner),
-      isActive: Boolean(ownerProf?.is_active ?? true),
-    },
-    rooms: (roomsRes.data ?? []).map((r) => ({
-      id: r.id,
-      label: r.label,
-      roomType: r.room_type,
-      sharingCapacity: r.sharing_capacity,
-      isAc: Boolean(r.is_ac),
-      hasAttachedBath: Boolean(r.has_attached_bath),
-      monthlyRentInr: r.monthly_rent_inr,
-      securityDepositInr: r.security_deposit_inr,
-      totalBeds: r.total_beds,
-      availableBeds: r.available_beds,
-      isAvailable: Boolean(r.is_available),
-      archivedAt: r.archived_at,
+    rawVrList: rawVrList.map((vr) => ({
+      ...vr,
+      checklist: vr.checklist ?? {},
+      evidence_notes: vr.evidence_notes ?? null,
+      evidence_storage_paths: vr.evidence_storage_paths ?? [],
     })),
-    images: rawImages.map((img) => ({
-      id: img.id,
-      storagePath: img.storage_path,
-      caption: img.caption,
-      altText: img.alt_text,
-      isCover: Boolean(img.is_cover),
-      sortOrder: img.sort_order,
-      signedUrl: signedImages.get(img.storage_path) ?? null,
-    })),
-    amenities: (propAmenitiesRes.data ?? []).map((pa) => {
-      const meta = amenityById.get(pa.amenity_id);
-      return {
-        id: pa.amenity_id,
-        name: meta?.name ?? "Amenity",
-        category: meta?.category ?? "general",
-        notes: pa.notes,
-      };
-    }),
-    verificationRecords: rawVrList.map((vr) => ({
+    signedEvidence,
+    reportCount: reportCountRes.count ?? 0,
+  };
+}
+
+/**
+ * Loads full property moderation context including short-lived signed URLs for
+ * private property-images and verification-evidence via authenticated Admin RLS.
+ */
+export async function getAdminVerificationDetail(
+  propertyId: string
+): Promise<AdminVerificationDetail | null> {
+  const { supabase } = await requireAdminContext();
+  const context = await loadPropertyBaseContext(supabase, propertyId, {
+    includeVerificationEvidence: true,
+  });
+
+  if (!context) {
+    return null;
+  }
+
+  return {
+    ...context.detail,
+    verificationRecords: context.rawVrList.map((vr) => ({
       id: vr.id,
       propertyId: vr.property_id,
       submittedBy: vr.submitted_by,
@@ -775,16 +891,50 @@ export async function getAdminVerificationDetail(
       checklist: (vr.checklist ?? {}) as Record<string, string>,
       evidenceNotes: vr.evidence_notes,
       evidenceItems: (Array.isArray(vr.evidence_storage_paths)
-        ? vr.evidence_storage_paths
+        ? (vr.evidence_storage_paths as string[])
         : []
       ).map((path) => ({
         storagePath: path,
-        signedUrl: signedEvidence.get(path) ?? null,
+        signedUrl: context.signedEvidence.get(path) ?? null,
       })),
       reviewNotes: vr.review_notes,
       reviewedAt: vr.reviewed_at,
       createdAt: vr.created_at,
     })),
+  };
+}
+
+/**
+ * Loads full property lifecycle details for Admin Property Management without
+ * signing or exposing private verification-evidence media.
+ */
+export async function getAdminPropertyDetail(
+  propertyId: string
+): Promise<AdminPropertyDetail | null> {
+  const { supabase } = await requireAdminContext();
+  const context = await loadPropertyBaseContext(supabase, propertyId, {
+    includeVerificationEvidence: false,
+  });
+
+  if (!context) {
+    return null;
+  }
+
+  const latest = context.rawVrList[0] ?? null;
+
+  return {
+    ...context.detail,
+    latestVerification: latest
+      ? {
+          id: latest.id,
+          decision: latest.decision as VerificationDecision,
+          reviewNotes: latest.review_notes,
+          reviewedAt: latest.reviewed_at,
+          createdAt: latest.created_at,
+        }
+      : null,
+    verificationCount: context.rawVrList.length,
+    reportCount: context.reportCount,
   };
 }
 
@@ -795,6 +945,7 @@ export async function getAdminPropertyDirectory(options?: {
   page?: number;
   pageSize?: number;
   status?: PropertyLifecycleStatus | "all";
+  cityId?: string | null;
   search?: string;
   isVerified?: boolean | null;
 }): Promise<PaginatedAdminResult<AdminPropertyDirectoryItem>> {
@@ -814,12 +965,15 @@ export async function getAdminPropertyDirectory(options?: {
   if (options?.status && options.status !== "all" && isPropertyLifecycleStatus(options.status)) {
     query = query.eq("status", options.status);
   }
+  if (options?.cityId && isValidUuid(options.cityId)) {
+    query = query.eq("city_id", options.cityId.trim());
+  }
   if (typeof options?.isVerified === "boolean") {
     query = query.eq("is_verified", options.isVerified);
   }
   if (search) {
     query = query.or(
-      `title.ilike.%${search}%,locality.ilike.%${search}%,slug.ilike.%${search}%`
+      `title.ilike.%${search}%,locality.ilike.%${search}%,address_line.ilike.%${search}%,slug.ilike.%${search}%`
     );
   }
 
@@ -839,7 +993,7 @@ export async function getAdminPropertyDirectory(options?: {
   const propIds = rows.map((p) => p.id);
   const ownerIds = Array.from(new Set(rows.map((p) => p.owner_id)));
 
-  const [citiesRes, ownersRes, roomsRes, imagesRes] = await Promise.all([
+  const [citiesRes, ownersRes, roomsRes, imagesRes, vrRes] = await Promise.all([
     supabase.from("cities").select("id, name"),
     supabase
       .from("public_profiles")
@@ -847,23 +1001,40 @@ export async function getAdminPropertyDirectory(options?: {
       .in("id", ownerIds),
     supabase
       .from("room_options")
-      .select("property_id")
+      .select("property_id, total_beds, available_beds, is_available")
       .in("property_id", propIds)
       .is("archived_at", null),
     supabase
       .from("property_images")
       .select("property_id")
       .in("property_id", propIds),
+    supabase
+      .from("verification_records")
+      .select("id, property_id, decision, created_at")
+      .in("property_id", propIds)
+      .order("created_at", { ascending: false }),
   ]);
 
   const cityById = new Map((citiesRes.data ?? []).map((c) => [c.id, c.name]));
   const ownerById = new Map((ownersRes.data ?? []).map((o) => [o.id, o]));
   const roomCountByProp = new Map<string, number>();
+  const totalBedsByProp = new Map<string, number>();
+  const availableBedsByProp = new Map<string, number>();
   for (const r of roomsRes.data ?? []) {
     roomCountByProp.set(
       r.property_id,
       (roomCountByProp.get(r.property_id) ?? 0) + 1
     );
+    totalBedsByProp.set(
+      r.property_id,
+      (totalBedsByProp.get(r.property_id) ?? 0) + (r.total_beds ?? 0)
+    );
+    if (r.is_available) {
+      availableBedsByProp.set(
+        r.property_id,
+        (availableBedsByProp.get(r.property_id) ?? 0) + (r.available_beds ?? 0)
+      );
+    }
   }
   const imgCountByProp = new Map<string, number>();
   for (const i of imagesRes.data ?? []) {
@@ -872,9 +1043,22 @@ export async function getAdminPropertyDirectory(options?: {
       (imgCountByProp.get(i.property_id) ?? 0) + 1
     );
   }
+  const latestVrByProp = new Map<
+    string,
+    { id: string; decision: VerificationDecision }
+  >();
+  for (const vr of vrRes.data ?? []) {
+    if (!latestVrByProp.has(vr.property_id)) {
+      latestVrByProp.set(vr.property_id, {
+        id: vr.id,
+        decision: vr.decision as VerificationDecision,
+      });
+    }
+  }
 
   const items: AdminPropertyDirectoryItem[] = rows.map((prop) => {
     const owner = ownerById.get(prop.owner_id);
+    const latestVr = latestVrByProp.get(prop.id);
     return {
       id: prop.id,
       title: prop.title,
@@ -899,7 +1083,11 @@ export async function getAdminPropertyDirectory(options?: {
           }
         : null,
       roomCount: roomCountByProp.get(prop.id) ?? 0,
+      totalBeds: totalBedsByProp.get(prop.id) ?? 0,
+      availableBeds: availableBedsByProp.get(prop.id) ?? 0,
       imageCount: imgCountByProp.get(prop.id) ?? 0,
+      latestVerificationId: latestVr?.id ?? null,
+      latestVerificationDecision: latestVr?.decision ?? null,
     };
   });
 
@@ -995,6 +1183,135 @@ export async function getAdminUserDirectory(options?: {
     page,
     pageSize,
     totalPages: Math.ceil(totalCount / pageSize),
+  };
+}
+
+/**
+ * Loads full user profile and platform activity summary for Admin User Management.
+ * Uses authenticated Admin RLS client only; never touches auth.users secrets.
+ */
+export async function getAdminUserDetail(
+  userId: string
+): Promise<AdminUserDetail | null> {
+  const { supabase } = await requireAdminContext();
+  if (!isValidUuid(userId)) {
+    return null;
+  }
+
+  const { data: row, error } = await supabase
+    .from("profiles")
+    .select(
+      "id, full_name, email, phone, role, user_type, organization_name, city_id, college_id, is_verified_owner, is_active, deleted_at, created_at, updated_at"
+    )
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error || !row) {
+    return null;
+  }
+
+  const [
+    pubRes,
+    cityRes,
+    collegeRes,
+    ownedPropsRes,
+    inquiriesSentRes,
+    inquiriesReceivedRes,
+    citiesListRes,
+  ] = await Promise.all([
+    supabase
+      .from("public_profiles")
+      .select("id, display_name, host_display_name")
+      .eq("id", userId)
+      .maybeSingle(),
+    row.city_id
+      ? supabase
+          .from("cities")
+          .select("id, name")
+          .eq("id", row.city_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    row.college_id
+      ? supabase
+          .from("colleges")
+          .select("id, name")
+          .eq("id", row.college_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("properties")
+      .select(
+        "id, title, locality, city_id, property_type, status, is_verified, is_available, archived_at, updated_at"
+      )
+      .eq("owner_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("seeker_id", userId),
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", userId),
+    supabase.from("cities").select("id, name"),
+  ]);
+
+  const ownedRows = ownedPropsRes.data ?? [];
+  const ownedPropIds = ownedRows.map((p) => p.id);
+
+  let openReportsAgainstOwnedCount = 0;
+  if (ownedPropIds.length > 0) {
+    const { count } = await supabase
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .in("property_id", ownedPropIds)
+      .in("status", ["open", "under_review"]);
+    openReportsAgainstOwnedCount = count ?? 0;
+  }
+
+  const cityById = new Map((citiesListRes.data ?? []).map((c) => [c.id, c.name]));
+
+  return {
+    user: {
+      id: row.id,
+      fullName: row.full_name,
+      email: row.email,
+      phone: row.phone,
+      role: row.role as UserAccountRole,
+      userType: row.user_type,
+      organizationName: row.organization_name,
+      isVerifiedOwner: Boolean(row.is_verified_owner),
+      isActive: Boolean(row.is_active),
+      deletedAt: row.deleted_at,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      displayName: pubRes.data?.display_name ?? row.full_name,
+      hostDisplayName: pubRes.data?.host_display_name ?? null,
+    },
+    cityName: cityRes.data?.name ?? null,
+    collegeName: collegeRes.data?.name ?? null,
+    stats: {
+      propertyCount: ownedRows.length,
+      approvedPropertyCount: ownedRows.filter(
+        (p) => p.status === "approved" && !p.archived_at
+      ).length,
+      inquiriesSentCount: inquiriesSentRes.count ?? 0,
+      inquiriesReceivedCount: inquiriesReceivedRes.count ?? 0,
+      openReportsAgainstOwnedCount,
+    },
+    ownedProperties: ownedRows.map((p) => ({
+      id: p.id,
+      title: p.title,
+      locality: p.locality,
+      cityName: cityById.get(p.city_id) ?? "Gujarat",
+      propertyType: p.property_type,
+      status: p.status as PropertyLifecycleStatus,
+      isVerified: Boolean(p.is_verified),
+      isAvailable: Boolean(p.is_available),
+      archivedAt: p.archived_at,
+      updatedAt: p.updated_at,
+    })),
   };
 }
 
