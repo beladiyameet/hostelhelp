@@ -15,6 +15,7 @@ import {
 import {
   isPropertyLifecycleStatus,
   isReportStatus,
+  isScopedPropertyStoragePath,
   isUserAccountRole,
   isValidUuid,
   normalizePagination,
@@ -424,21 +425,29 @@ export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
 }
 
 /**
- * Loads paginated verification records (defaults to pending queue FIFO) with batched metadata.
+ * Loads paginated verification records (defaults to pending queue FIFO) with batched metadata,
+ * optional property search across name/location/slug, and optional city filter.
  */
 export async function getAdminVerificationQueue(options?: {
   page?: number;
   pageSize?: number;
   decision?: VerificationDecision | "all";
+  search?: string;
+  cityId?: string | null;
 }): Promise<PaginatedAdminResult<AdminVerificationQueueItem>> {
   const { supabase } = await requireAdminContext();
   const { page, pageSize, from, to } = normalizePagination(options);
   const decisionFilter = options?.decision ?? "pending";
+  const search = sanitizeAdminSearchTerm(options?.search);
+  const cityId =
+    options?.cityId && isValidUuid(options.cityId)
+      ? options.cityId.trim()
+      : null;
 
   let query = supabase
     .from("verification_records")
     .select(
-      "id, property_id, submitted_by, reviewed_by, decision, checklist, evidence_notes, evidence_storage_paths, review_notes, reviewed_at, created_at",
+      "id, property_id, submitted_by, reviewed_by, decision, checklist, evidence_notes, evidence_storage_paths, review_notes, reviewed_at, created_at, properties!inner(id)",
       { count: "exact" }
     )
     .order("created_at", { ascending: decisionFilter === "pending" })
@@ -446,6 +455,15 @@ export async function getAdminVerificationQueue(options?: {
 
   if (decisionFilter !== "all") {
     query = query.eq("decision", decisionFilter);
+  }
+  if (cityId) {
+    query = query.eq("properties.city_id", cityId);
+  }
+  if (search) {
+    query = query.or(
+      `title.ilike.%${search}%,locality.ilike.%${search}%,address_line.ilike.%${search}%,slug.ilike.%${search}%`,
+      { referencedTable: "properties" }
+    );
   }
 
   const { data: vrRows, count, error } = await query;
@@ -662,16 +680,18 @@ export async function getAdminVerificationDetail(
   const rawImages = imagesRes.data ?? [];
   const rawVrList = vrRes.data ?? [];
 
-  const allEvidencePaths = rawVrList.flatMap((vr) =>
-    Array.isArray(vr.evidence_storage_paths) ? vr.evidence_storage_paths : []
-  );
+  const validImagePaths = rawImages
+    .map((img) => img.storage_path)
+    .filter((path) => isScopedPropertyStoragePath(path, prop.owner_id, prop.id));
+
+  const allEvidencePaths = rawVrList
+    .flatMap((vr) =>
+      Array.isArray(vr.evidence_storage_paths) ? vr.evidence_storage_paths : []
+    )
+    .filter((path) => isScopedPropertyStoragePath(path, prop.owner_id, prop.id));
 
   const [signedImages, signedEvidence] = await Promise.all([
-    createSignedUrlBatch(
-      supabase,
-      "property-images",
-      rawImages.map((img) => img.storage_path)
-    ),
+    createSignedUrlBatch(supabase, "property-images", validImagePaths),
     createSignedUrlBatch(supabase, "verification-evidence", allEvidencePaths),
   ]);
 

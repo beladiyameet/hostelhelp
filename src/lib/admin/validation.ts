@@ -35,7 +35,7 @@ export interface ValidatedReviewVerificationInput {
   propertyId: string;
   decision: AdminVerificationDecision;
   reviewNotes: string | null;
-  checklist: Partial<Record<VerificationChecklistKey, VerificationChecklistState>> | null;
+  checklist: Record<VerificationChecklistKey, VerificationChecklistState>;
 }
 
 export interface CityMutationInput {
@@ -99,6 +99,47 @@ export function normalizePagination(options?: {
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
   return { page, pageSize, from, to };
+}
+
+const SAFE_STORAGE_FILE_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
+
+/**
+ * Validates that a Storage object path stays strictly scoped to `{ownerId}/{propertyId}/{filename}`
+ * without path traversal, query parameters, or cross-property references.
+ */
+export function isScopedPropertyStoragePath(
+  storagePath: unknown,
+  expectedOwnerId: string,
+  expectedPropertyId: string
+): storagePath is string {
+  if (typeof storagePath !== "string") return false;
+  const trimmed = storagePath.trim();
+  if (
+    !trimmed ||
+    trimmed.startsWith("/") ||
+    trimmed.includes("\\") ||
+    trimmed.includes("..") ||
+    trimmed.includes("?") ||
+    trimmed.includes("#")
+  ) {
+    return false;
+  }
+
+  const segments = trimmed.split("/");
+  if (segments.length !== 3) return false;
+  const [ownerSeg, propSeg, fileSeg] = segments;
+
+  if (!isValidUuid(expectedOwnerId) || !isValidUuid(expectedPropertyId)) {
+    return false;
+  }
+  if (
+    ownerSeg.toLowerCase() !== expectedOwnerId.trim().toLowerCase() ||
+    propSeg.toLowerCase() !== expectedPropertyId.trim().toLowerCase()
+  ) {
+    return false;
+  }
+
+  return SAFE_STORAGE_FILE_REGEX.test(fileSeg);
 }
 
 export function sanitizeAdminSearchTerm(value: string | null | undefined): string {
@@ -188,43 +229,70 @@ export function validateReviewVerificationInput(
       "Provide clear moderation notes (at least 5 characters) when rejecting, requesting changes, or suspending.";
   }
 
-  let validatedChecklist: Partial<
-    Record<VerificationChecklistKey, VerificationChecklistState>
+  let validatedChecklist: Record<
+    VerificationChecklistKey,
+    VerificationChecklistState
   > | null = null;
-  if (input.checklist !== undefined && input.checklist !== null) {
-    if (
-      typeof input.checklist !== "object" ||
-      Array.isArray(input.checklist)
-    ) {
-      fieldErrors.checklist = "Verification checklist must be a key-value map.";
-    } else {
-      const candidate: Partial<
-        Record<VerificationChecklistKey, VerificationChecklistState>
-      > = {};
-      for (const [k, v] of Object.entries(
-        input.checklist as Record<string, unknown>
-      )) {
-        if (!(VERIFICATION_CHECKLIST_KEYS as readonly string[]).includes(k)) {
-          fieldErrors.checklist = `Invalid checklist key "${k}".`;
-          break;
-        }
-        if (
-          typeof v !== "string" ||
-          !(VERIFICATION_CHECKLIST_STATES as readonly string[]).includes(v)
-        ) {
-          fieldErrors.checklist = `Invalid checklist status for "${k}".`;
-          break;
-        }
-        candidate[k as VerificationChecklistKey] =
-          v as VerificationChecklistState;
+  if (
+    input.checklist === undefined ||
+    input.checklist === null ||
+    typeof input.checklist !== "object" ||
+    Array.isArray(input.checklist)
+  ) {
+    fieldErrors.checklist =
+      "Complete the five-item verification checklist before submitting a decision.";
+  } else {
+    const rawEntries = Object.entries(
+      input.checklist as Record<string, unknown>
+    );
+    const candidate = {} as Record<
+      VerificationChecklistKey,
+      VerificationChecklistState
+    >;
+
+    for (const [k, v] of rawEntries) {
+      if (!(VERIFICATION_CHECKLIST_KEYS as readonly string[]).includes(k)) {
+        fieldErrors.checklist = `Invalid checklist key "${k}".`;
+        break;
       }
-      if (!fieldErrors.checklist && Object.keys(candidate).length > 0) {
+      if (
+        typeof v !== "string" ||
+        !(VERIFICATION_CHECKLIST_STATES as readonly string[]).includes(v)
+      ) {
+        fieldErrors.checklist = `Invalid checklist status for "${k}".`;
+        break;
+      }
+      candidate[k as VerificationChecklistKey] =
+        v as VerificationChecklistState;
+    }
+
+    if (!fieldErrors.checklist) {
+      const missingKeys = VERIFICATION_CHECKLIST_KEYS.filter(
+        (key) => !(key in candidate)
+      );
+      const pendingKeys = VERIFICATION_CHECKLIST_KEYS.filter(
+        (key) => candidate[key] === "pending"
+      );
+      const failedKeys = VERIFICATION_CHECKLIST_KEYS.filter(
+        (key) => candidate[key] === "failed"
+      );
+
+      if (missingKeys.length > 0) {
+        fieldErrors.checklist =
+          "All five verification checklist items must be included.";
+      } else if (pendingKeys.length > 0) {
+        fieldErrors.checklist =
+          "Mark every checklist item as Passed or Failed before submitting a decision.";
+      } else if (decision === "approved" && failedKeys.length > 0) {
+        fieldErrors.checklist =
+          "All five checklist items must be Passed before approving a listing.";
+      } else {
         validatedChecklist = candidate;
       }
     }
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
+  if (Object.keys(fieldErrors).length > 0 || !validatedChecklist) {
     return {
       valid: false,
       message: Object.values(fieldErrors)[0] ?? "Invalid review submission.",
