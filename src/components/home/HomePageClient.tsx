@@ -4,10 +4,7 @@ import { useMemo, useState } from "react";
 import { CategoriesSection } from "@/components/home/CategoriesSection";
 import { FeaturedPropertiesSection } from "@/components/home/FeaturedPropertiesSection";
 import { HeroSection } from "@/components/home/HeroSection";
-import { HowItWorksSection } from "@/components/home/HowItWorksSection";
-import { OwnerCtaSection } from "@/components/home/OwnerCtaSection";
 import { PopularCitiesSection } from "@/components/home/PopularCitiesSection";
-import { WhyChooseSection } from "@/components/home/WhyChooseSection";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar, type NavActionType } from "@/components/layout/Navbar";
 import {
@@ -98,10 +95,20 @@ function scrollToSection(id: string) {
   }
 }
 
+interface HomePageClientProps {
+  desktopAuthSlot?: React.ReactNode;
+  mobileAuthSlot?: React.ReactNode;
+  staticMiddleSlot?: React.ReactNode;
+}
+
 /**
  * Coordinates the 9-section HostelHelp homepage, interactive demo filtering, and preview dialogs.
  */
-export function HomePageClient() {
+export function HomePageClient({
+  desktopAuthSlot,
+  mobileAuthSlot,
+  staticMiddleSlot,
+}: HomePageClientProps) {
   const [selectedCity, setSelectedCity] = useState<CitySlug | "all">("all");
   const [selectedCategory, setSelectedCategory] = useState<
     PropertyCategory | "all"
@@ -153,6 +160,8 @@ export function HomePageClient() {
     <div className="flex min-h-screen flex-col">
       {/* 1. Navigation */}
       <Navbar
+        desktopAuthSlot={desktopAuthSlot}
+        mobileAuthSlot={mobileAuthSlot}
         onActionSelect={(action) => setActiveNotice(ACTION_NOTICES[action])}
       />
 
@@ -189,18 +198,7 @@ export function HomePageClient() {
           onSelectCity={handleCityCardClick}
         />
 
-        {/* 6. Facilities and benefits */}
-        <WhyChooseSection />
-
-        {/* 7. How HostelHelp works */}
-        <HowItWorksSection />
-
-        {/* 8. Property owner section */}
-        <OwnerCtaSection
-          onListPropertyClick={() =>
-            setActiveNotice(ACTION_NOTICES["list-property"])
-          }
-        />
+        {staticMiddleSlot}
       </main>
 
       {/* 9. Footer */}

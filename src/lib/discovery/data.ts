@@ -1,0 +1,662 @@
+import "server-only";
+
+import { connection } from "next/server";
+import { getCachedPublicCatalogs } from "@/lib/discovery/catalogs";
+import { getAnonPublicSupabaseClient } from "@/lib/supabase/public";
+import {
+  SEARCH_PAGE_SIZE,
+  UUID_PATTERN,
+  type DiscoveryGenderPolicy,
+  type DiscoveryPropertyType,
+  type DiscoveryRoomType,
+} from "@/lib/discovery/constants";
+import type { DiscoverySearchFilters } from "@/lib/discovery/search-params";
+
+export interface DiscoveryCity {
+  id: string;
+  name: string;
+  slug: string;
+  state: string;
+  tagline: string | null;
+  isLaunchCity: boolean;
+}
+
+export interface DiscoveryCollege {
+  id: string;
+  cityId: string;
+  name: string;
+  shortName: string | null;
+  slug: string;
+  locality: string;
+}
+
+export interface DiscoveryAmenity {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  iconName: string | null;
+}
+
+export interface DiscoveryCatalogs {
+  cities: DiscoveryCity[];
+  colleges: DiscoveryCollege[];
+  amenities: DiscoveryAmenity[];
+}
+
+export interface PublicRoomOptionSummary {
+  id: string;
+  label: string;
+  roomType: DiscoveryRoomType;
+  sharingCapacity: number;
+  isAc: boolean;
+  hasAttachedBath: boolean;
+  monthlyRentInr: number;
+  securityDepositInr: number;
+  availableBeds: number;
+}
+
+export interface PublicPropertyAmenityItem {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  iconName: string | null;
+  notes: string | null;
+}
+
+export interface PublicPropertyImageMeta {
+  id: string;
+  caption: string | null;
+  altText: string | null;
+  isCover: boolean;
+  sortOrder: number;
+  imageUrl: string;
+}
+
+export interface PublicListingSummary {
+  id: string;
+  title: string;
+  slug: string;
+  propertyType: DiscoveryPropertyType;
+  genderPolicy: DiscoveryGenderPolicy;
+  locality: string;
+  nearbyLandmark: string | null;
+  isVerified: boolean;
+  publishedAt: string | null;
+  cityId: string;
+  cityName: string;
+  citySlug: string;
+  cityState: string;
+  collegeName: string | null;
+  collegeShortName: string | null;
+  collegeSlug: string | null;
+  hostDisplayName: string;
+  isVerifiedOwner: boolean;
+  startingRentInr: number;
+  totalAvailableBeds: number;
+  availableRoomCount: number;
+  hasCoverImageMeta: boolean;
+  coverImageId: string | null;
+  coverImageUrl: string | null;
+  coverImageAlt: string | null;
+  roomTypes: DiscoveryRoomType[];
+  amenities: PublicPropertyAmenityItem[];
+  imageCount: number;
+}
+
+export interface PublicListingDetail extends PublicListingSummary {
+  description: string;
+  addressLine: string;
+  postalCode: string | null;
+  roomOptions: PublicRoomOptionSummary[];
+  images: PublicPropertyImageMeta[];
+}
+
+export interface SearchPublicListingsResult {
+  listings: PublicListingSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasError: boolean;
+}
+
+interface PublicListingRow {
+  id: string;
+  city_id: string;
+  nearby_college_id: string | null;
+  title: string;
+  slug: string;
+  description: string;
+  property_type: DiscoveryPropertyType;
+  gender_policy: DiscoveryGenderPolicy;
+  locality: string;
+  address_line: string;
+  postal_code: string | null;
+  nearby_landmark: string | null;
+  is_verified: boolean;
+  published_at: string | null;
+  city_name: string;
+  city_slug: string;
+  city_state: string;
+  college_name: string | null;
+  college_short_name: string | null;
+  college_slug: string | null;
+  host_display_name: string;
+  is_verified_owner: boolean;
+  starting_rent_inr: number;
+  total_available_beds: number;
+  available_room_count: number;
+  cover_image_path: string | null;
+}
+
+export function buildPublicPropertyImageUrl(imageId: string): string {
+  return `/api/property-images/${imageId}`;
+}
+
+/**
+ * Cookie-less anonymous Supabase client for strictly public, RLS-enforced reads.
+ * Never uses service_role and never bypasses public_property_listings or RLS.
+ */
+export async function createPublicAnonClient() {
+  await connection();
+  return getAnonPublicSupabaseClient();
+}
+
+function sanitizePostgrestSearchTerm(value: string): string {
+  return value
+    .replaceAll("\\", "")
+    .replaceAll("%", "")
+    .replaceAll("_", "")
+    .replaceAll(",", " ")
+    .replaceAll("(", " ")
+    .replaceAll(")", " ")
+    .replaceAll("*", "")
+    .trim();
+}
+
+function intersectIdSets(sets: Set<string>[]): string[] {
+  if (sets.length === 0) return [];
+  const [first, ...rest] = sets;
+  const result: string[] = [];
+  for (const id of first) {
+    if (rest.every((set) => set.has(id))) {
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+/**
+ * Returns active Gujarat cities, colleges, and amenities from Next.js cache.
+ */
+export async function getDiscoveryCatalogs(): Promise<DiscoveryCatalogs> {
+  return getCachedPublicCatalogs();
+}
+
+function emptySearchResult(
+  page: number,
+  hasError = false
+): SearchPublicListingsResult {
+  return {
+    listings: [],
+    totalCount: 0,
+    page,
+    pageSize: SEARCH_PAGE_SIZE,
+    totalPages: 0,
+    hasError,
+  };
+}
+
+/**
+ * Searches approved, verified-ready, available listings from public.public_property_listings
+ * with database-level filters, sorting, and pagination.
+ */
+export async function searchPublicListings(
+  filters: DiscoverySearchFilters,
+  catalogs: DiscoveryCatalogs
+): Promise<SearchPublicListingsResult> {
+  const supabase = await createPublicAnonClient();
+  const constraintIdSets: Set<string>[] = [];
+
+  // Resolve roomType / minRent / maxRent against public available room_options
+  if (
+    filters.roomType !== null ||
+    filters.minRent !== null ||
+    filters.maxRent !== null
+  ) {
+    let roomQuery = supabase
+      .from("room_options")
+      .select("property_id")
+      .eq("is_available", true)
+      .gt("available_beds", 0)
+      .is("archived_at", null);
+
+    if (filters.roomType) {
+      roomQuery = roomQuery.eq("room_type", filters.roomType);
+    }
+    if (filters.minRent !== null) {
+      roomQuery = roomQuery.gte("monthly_rent_inr", filters.minRent);
+    }
+    if (filters.maxRent !== null) {
+      roomQuery = roomQuery.lte("monthly_rent_inr", filters.maxRent);
+    }
+
+    const { data: roomMatches, error: roomError } = await roomQuery;
+    if (roomError) {
+      console.error("Error filtering room options:", roomError.message);
+      return emptySearchResult(filters.page, true);
+    }
+
+    const matchedRoomPropertyIds = new Set(
+      (roomMatches ?? []).map((row) => row.property_id as string)
+    );
+    if (matchedRoomPropertyIds.size === 0) {
+      return emptySearchResult(1, false);
+    }
+    constraintIdSets.push(matchedRoomPropertyIds);
+  }
+
+  // Resolve multi-amenity AND filter against public property_amenities
+  if (filters.amenities.length > 0) {
+    const amenityBySlugOrId = new Map<string, string>();
+    for (const amenity of catalogs.amenities) {
+      amenityBySlugOrId.set(amenity.slug.toLowerCase(), amenity.id);
+      amenityBySlugOrId.set(amenity.id.toLowerCase(), amenity.id);
+    }
+
+    const selectedAmenityIds: string[] = [];
+    for (const token of filters.amenities) {
+      const matchedId = amenityBySlugOrId.get(token.toLowerCase());
+      if (!matchedId) {
+        return emptySearchResult(1, false);
+      }
+      if (!selectedAmenityIds.includes(matchedId)) {
+        selectedAmenityIds.push(matchedId);
+      }
+    }
+
+    const { data: paRows, error: paError } = await supabase
+      .from("property_amenities")
+      .select("property_id, amenity_id")
+      .in("amenity_id", selectedAmenityIds);
+
+    if (paError) {
+      console.error("Error filtering property amenities:", paError.message);
+      return emptySearchResult(filters.page, true);
+    }
+
+    const countsByProperty = new Map<string, Set<string>>();
+    for (const row of paRows ?? []) {
+      const propId = row.property_id as string;
+      const amenId = row.amenity_id as string;
+      const current = countsByProperty.get(propId) ?? new Set<string>();
+      current.add(amenId);
+      countsByProperty.set(propId, current);
+    }
+
+    const matchedAmenityPropertyIds = new Set<string>();
+    for (const [propId, matchedSet] of countsByProperty.entries()) {
+      if (matchedSet.size === selectedAmenityIds.length) {
+        matchedAmenityPropertyIds.add(propId);
+      }
+    }
+
+    if (matchedAmenityPropertyIds.size === 0) {
+      return emptySearchResult(1, false);
+    }
+    constraintIdSets.push(matchedAmenityPropertyIds);
+  }
+
+  let intersectedIds: string[] | null = null;
+  if (constraintIdSets.length > 0) {
+    intersectedIds = intersectIdSets(constraintIdSets);
+    if (intersectedIds.length === 0) {
+      return emptySearchResult(1, false);
+    }
+  }
+
+  let listingQuery = supabase
+    .from("public_property_listings")
+    .select(
+      "id, city_id, nearby_college_id, title, slug, description, property_type, gender_policy, locality, address_line, postal_code, nearby_landmark, is_verified, published_at, city_name, city_slug, city_state, college_name, college_short_name, college_slug, host_display_name, is_verified_owner, starting_rent_inr, total_available_beds, available_room_count, cover_image_path",
+      { count: "exact" }
+    );
+
+  if (intersectedIds !== null) {
+    listingQuery = listingQuery.in("id", intersectedIds);
+  }
+
+  if (filters.city) {
+    if (UUID_PATTERN.test(filters.city)) {
+      listingQuery = listingQuery.eq("city_id", filters.city);
+    } else {
+      listingQuery = listingQuery.eq("city_slug", filters.city);
+    }
+  }
+
+  if (filters.college) {
+    if (UUID_PATTERN.test(filters.college)) {
+      listingQuery = listingQuery.eq("nearby_college_id", filters.college);
+    } else {
+      listingQuery = listingQuery.eq("college_slug", filters.college);
+    }
+  }
+
+  if (filters.propertyType) {
+    listingQuery = listingQuery.eq("property_type", filters.propertyType);
+  }
+
+  if (filters.genderPolicy) {
+    listingQuery = listingQuery.eq("gender_policy", filters.genderPolicy);
+  }
+
+  if (filters.locality) {
+    const cleanTerm = sanitizePostgrestSearchTerm(filters.locality);
+    if (!cleanTerm) {
+      return emptySearchResult(1, false);
+    }
+    const pattern = `%${cleanTerm}%`;
+    listingQuery = listingQuery.or(
+      `locality.ilike.${pattern},nearby_landmark.ilike.${pattern},title.ilike.${pattern}`
+    );
+  }
+
+  if (filters.sort === "rent_asc") {
+    listingQuery = listingQuery
+      .order("starting_rent_inr", { ascending: true })
+      .order("published_at", { ascending: false, nullsFirst: false });
+  } else if (filters.sort === "rent_desc") {
+    listingQuery = listingQuery
+      .order("starting_rent_inr", { ascending: false })
+      .order("published_at", { ascending: false, nullsFirst: false });
+  } else {
+    listingQuery = listingQuery
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("starting_rent_inr", { ascending: true });
+  }
+
+  const from = (filters.page - 1) * SEARCH_PAGE_SIZE;
+  const to = from + SEARCH_PAGE_SIZE - 1;
+  listingQuery = listingQuery.range(from, to);
+
+  const { data: rows, error, count } = await listingQuery;
+  if (error) {
+    console.error("Error searching public_property_listings:", error.message);
+    return emptySearchResult(filters.page, true);
+  }
+
+  const totalCount = count ?? 0;
+  const totalPages = totalCount > 0 ? Math.ceil(totalCount / SEARCH_PAGE_SIZE) : 0;
+  const typedRows = (rows ?? []) as PublicListingRow[];
+
+  if (typedRows.length === 0) {
+    return {
+      listings: [],
+      totalCount,
+      page: filters.page,
+      pageSize: SEARCH_PAGE_SIZE,
+      totalPages,
+      hasError: false,
+    };
+  }
+
+  const pagePropertyIds = typedRows.map((row) => row.id);
+
+  // Batch-load safe summary metadata for only the current page (no N+1 queries)
+  const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
+    supabase
+      .from("room_options")
+      .select("property_id, room_type")
+      .in("property_id", pagePropertyIds)
+      .eq("is_available", true)
+      .gt("available_beds", 0)
+      .is("archived_at", null)
+      .order("sort_order", { ascending: true })
+      .order("monthly_rent_inr", { ascending: true }),
+    supabase
+      .from("property_amenities")
+      .select(
+        "property_id, notes, amenity:amenities(id, name, slug, category, icon_name)"
+      )
+      .in("property_id", pagePropertyIds),
+    supabase
+      .from("property_images")
+      .select("id, property_id, caption, alt_text, is_cover, sort_order")
+      .in("property_id", pagePropertyIds)
+      .order("is_cover", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const roomTypesByProperty = new Map<string, Set<DiscoveryRoomType>>();
+  for (const row of roomsRes.data ?? []) {
+    const propId = row.property_id as string;
+    const current =
+      roomTypesByProperty.get(propId) ?? new Set<DiscoveryRoomType>();
+    current.add(row.room_type as DiscoveryRoomType);
+    roomTypesByProperty.set(propId, current);
+  }
+
+  const amenitiesByProperty = new Map<string, PublicPropertyAmenityItem[]>();
+  for (const row of amenitiesRes.data ?? []) {
+    const propId = row.property_id as string;
+    const amenityRel = Array.isArray(row.amenity) ? row.amenity[0] : row.amenity;
+    if (!amenityRel) continue;
+    const list = amenitiesByProperty.get(propId) ?? [];
+    list.push({
+      id: amenityRel.id,
+      name: amenityRel.name,
+      slug: amenityRel.slug,
+      category: amenityRel.category,
+      iconName: amenityRel.icon_name,
+      notes: row.notes,
+    });
+    amenitiesByProperty.set(propId, list);
+  }
+
+  const imageCountByProperty = new Map<string, number>();
+  const coverImageByProperty = new Map<
+    string,
+    { id: string; altText: string | null }
+  >();
+  for (const row of imagesRes.data ?? []) {
+    const propId = row.property_id as string;
+    imageCountByProperty.set(propId, (imageCountByProperty.get(propId) ?? 0) + 1);
+    if (!coverImageByProperty.has(propId)) {
+      coverImageByProperty.set(propId, {
+        id: row.id as string,
+        altText:
+          (row.alt_text as string | null) ??
+          (row.caption as string | null) ??
+          null,
+      });
+    }
+  }
+
+  const listings: PublicListingSummary[] = typedRows.map((row) => {
+    const coverMeta = coverImageByProperty.get(row.id) ?? null;
+    return {
+      id: row.id,
+      title: row.title,
+      slug: row.slug,
+      propertyType: row.property_type,
+      genderPolicy: row.gender_policy,
+      locality: row.locality,
+      nearbyLandmark: row.nearby_landmark,
+      isVerified: row.is_verified,
+      publishedAt: row.published_at,
+      cityId: row.city_id,
+      cityName: row.city_name,
+      citySlug: row.city_slug,
+      cityState: row.city_state,
+      collegeName: row.college_name,
+      collegeShortName: row.college_short_name,
+      collegeSlug: row.college_slug,
+      hostDisplayName: row.host_display_name,
+      isVerifiedOwner: row.is_verified_owner,
+      startingRentInr: row.starting_rent_inr,
+      totalAvailableBeds: row.total_available_beds,
+      availableRoomCount: row.available_room_count,
+      hasCoverImageMeta: Boolean(row.cover_image_path),
+      coverImageId: coverMeta?.id ?? null,
+      coverImageUrl: coverMeta
+        ? buildPublicPropertyImageUrl(coverMeta.id)
+        : null,
+      coverImageAlt: coverMeta?.altText ?? null,
+      roomTypes: Array.from(roomTypesByProperty.get(row.id) ?? []),
+      amenities: (amenitiesByProperty.get(row.id) ?? []).sort((a, b) =>
+        a.name.localeCompare(b.name)
+      ),
+      imageCount: imageCountByProperty.get(row.id) ?? 0,
+    };
+  });
+
+  return {
+    listings,
+    totalCount,
+    page: filters.page,
+    pageSize: SEARCH_PAGE_SIZE,
+    totalPages,
+    hasError: false,
+  };
+}
+
+/**
+ * Fetches full public detail for a single approved, available property.
+ * Returns null for invalid IDs or non-public listings (draft/pending/rejected/suspended/archived).
+ */
+export async function getPublicPropertyDetail(
+  id: string
+): Promise<PublicListingDetail | null> {
+  if (!UUID_PATTERN.test(id)) {
+    return null;
+  }
+
+  const supabase = await createPublicAnonClient();
+
+  const { data: row, error } = await supabase
+    .from("public_property_listings")
+    .select(
+      "id, city_id, nearby_college_id, title, slug, description, property_type, gender_policy, locality, address_line, postal_code, nearby_landmark, is_verified, published_at, city_name, city_slug, city_state, college_name, college_short_name, college_slug, host_display_name, is_verified_owner, starting_rent_inr, total_available_beds, available_room_count, cover_image_path"
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error loading public property detail:", error.message);
+    return null;
+  }
+
+  if (!row) {
+    return null;
+  }
+
+  const typedRow = row as PublicListingRow;
+
+  const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
+    supabase
+      .from("room_options")
+      .select(
+        "id, label, room_type, sharing_capacity, is_ac, has_attached_bath, monthly_rent_inr, security_deposit_inr, available_beds, sort_order"
+      )
+      .eq("property_id", typedRow.id)
+      .eq("is_available", true)
+      .gt("available_beds", 0)
+      .is("archived_at", null)
+      .order("sort_order", { ascending: true })
+      .order("monthly_rent_inr", { ascending: true }),
+    supabase
+      .from("property_amenities")
+      .select(
+        "notes, amenity:amenities(id, name, slug, category, icon_name)"
+      )
+      .eq("property_id", typedRow.id),
+    supabase
+      .from("property_images")
+      .select("id, caption, alt_text, is_cover, sort_order")
+      .eq("property_id", typedRow.id)
+      .order("is_cover", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const roomOptions: PublicRoomOptionSummary[] = (roomsRes.data ?? []).map(
+    (room) => ({
+      id: room.id,
+      label: room.label,
+      roomType: room.room_type as DiscoveryRoomType,
+      sharingCapacity: room.sharing_capacity,
+      isAc: room.is_ac,
+      hasAttachedBath: room.has_attached_bath,
+      monthlyRentInr: room.monthly_rent_inr,
+      securityDepositInr: room.security_deposit_inr,
+      availableBeds: room.available_beds,
+    })
+  );
+
+  const amenities: PublicPropertyAmenityItem[] = [];
+  for (const item of amenitiesRes.data ?? []) {
+    const rel = Array.isArray(item.amenity) ? item.amenity[0] : item.amenity;
+    if (!rel) continue;
+    amenities.push({
+      id: rel.id,
+      name: rel.name,
+      slug: rel.slug,
+      category: rel.category,
+      iconName: rel.icon_name,
+      notes: item.notes,
+    });
+  }
+  amenities.sort((a, b) => a.name.localeCompare(b.name));
+
+  const images: PublicPropertyImageMeta[] = (imagesRes.data ?? []).map(
+    (img) => ({
+      id: img.id,
+      caption: img.caption,
+      altText: img.alt_text,
+      isCover: img.is_cover,
+      sortOrder: img.sort_order,
+      imageUrl: buildPublicPropertyImageUrl(img.id),
+    })
+  );
+
+  const coverImage = images[0] ?? null;
+
+  return {
+    id: typedRow.id,
+    title: typedRow.title,
+    slug: typedRow.slug,
+    description: typedRow.description,
+    propertyType: typedRow.property_type,
+    genderPolicy: typedRow.gender_policy,
+    locality: typedRow.locality,
+    addressLine: typedRow.address_line,
+    postalCode: typedRow.postal_code,
+    nearbyLandmark: typedRow.nearby_landmark,
+    isVerified: typedRow.is_verified,
+    publishedAt: typedRow.published_at,
+    cityId: typedRow.city_id,
+    cityName: typedRow.city_name,
+    citySlug: typedRow.city_slug,
+    cityState: typedRow.city_state,
+    collegeName: typedRow.college_name,
+    collegeShortName: typedRow.college_short_name,
+    collegeSlug: typedRow.college_slug,
+    hostDisplayName: typedRow.host_display_name,
+    isVerifiedOwner: typedRow.is_verified_owner,
+    startingRentInr: typedRow.starting_rent_inr,
+    totalAvailableBeds: typedRow.total_available_beds,
+    availableRoomCount: typedRow.available_room_count,
+    hasCoverImageMeta: Boolean(typedRow.cover_image_path),
+    coverImageId: coverImage?.id ?? null,
+    coverImageUrl: coverImage?.imageUrl ?? null,
+    coverImageAlt: coverImage?.altText ?? coverImage?.caption ?? null,
+    roomTypes: Array.from(new Set(roomOptions.map((room) => room.roomType))),
+    amenities,
+    imageCount: images.length,
+    roomOptions,
+    images,
+  };
+}

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   Building2,
   FileCheck2,
@@ -9,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 interface OwnerCtaSectionProps {
-  onListPropertyClick: () => void;
+  onListPropertyClick?: () => void;
 }
 
 const OWNER_BENEFITS = [
@@ -31,6 +32,7 @@ const OWNER_BENEFITS = [
  * Call-to-action section inviting hostel, PG, and rental property owners to list on HostelHelp.
  */
 export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
+  void onListPropertyClick;
   return (
     <section
       id="owner-cta"
@@ -79,17 +81,14 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
             </ul>
 
             <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-              <Button
-                type="button"
-                size="lg"
-                onClick={onListPropertyClick}
-                className="w-full sm:w-auto"
-              >
-                <PlusCircle className="h-5 w-5" aria-hidden="true" />
-                <span>List Your Property</span>
+              <Button asChild size="lg" className="w-full sm:w-auto">
+                <Link href="/owner/properties/new">
+                  <PlusCircle className="h-5 w-5" aria-hidden="true" />
+                  <span>List Your Property</span>
+                </Link>
               </Button>
               <p className="text-xs text-muted-foreground">
-                Owner listing tools launch in upcoming releases.
+                Create a draft, add rooms and photos, and submit for verification.
               </p>
             </div>
           </div>

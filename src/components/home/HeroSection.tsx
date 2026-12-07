@@ -7,6 +7,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { HeroImageSlider } from "@/components/home/HeroImageSlider";
 import { Button } from "@/components/ui/button";
 import { POPULAR_CITIES } from "@/data/cities";
@@ -163,10 +164,28 @@ export function HeroSection({
                 </div>
               </div>
 
-              <p className="mt-2.5 px-1 text-xs text-muted-foreground">
-                Filters the sample demo listings below. Live search & booking
-                inquiries arrive in upcoming phases.
-              </p>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+                <span>Filters the sample demo listings below.</span>
+                <Link
+                  href={(() => {
+                    const params = new URLSearchParams();
+                    if (selectedCity !== "all") {
+                      params.set("city", selectedCity);
+                    }
+                    if (selectedCategory !== "all") {
+                      params.set(
+                        "propertyType",
+                        selectedCategory.replace("-", "_")
+                      );
+                    }
+                    const qs = params.toString();
+                    return qs ? `/search?${qs}` : "/search";
+                  })()}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Open Live Verified Search &rarr;
+                </Link>
+              </div>
             </form>
 
             {/* Key platform pillars */}

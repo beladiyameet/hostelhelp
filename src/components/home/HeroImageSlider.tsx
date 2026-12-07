@@ -154,7 +154,7 @@ export function HeroImageSlider() {
                 src={slide.imageSrc}
                 alt={slide.imageAlt}
                 fill
-                loading="eager"
+                loading={index === 0 ? "eager" : "lazy"}
                 priority={index === 0}
                 sizes="(max-width: 1024px) 100vw, 48vw"
                 className="object-cover object-center"

@@ -4,12 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, PlusCircle, X } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { GuestAuthActions } from "@/components/layout/GuestAuthActions";
 import { Button } from "@/components/ui/button";
 
 export type NavActionType = "login" | "register" | "list-property";
 
 interface NavbarProps {
   onActionSelect: (action: NavActionType) => void;
+  desktopAuthSlot?: React.ReactNode;
+  mobileAuthSlot?: React.ReactNode;
 }
 
 const NAV_LINKS = [
@@ -21,13 +24,13 @@ const NAV_LINKS = [
 /**
  * Sticky responsive top navigation bar with desktop actions and mobile drawer.
  */
-export function Navbar({ onActionSelect }: NavbarProps) {
+export function Navbar({
+  onActionSelect,
+  desktopAuthSlot,
+  mobileAuthSlot,
+}: NavbarProps) {
+  void onActionSelect;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const handleActionClick = (action: NavActionType) => {
-    setMobileMenuOpen(false);
-    onActionSelect(action);
-  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/95 backdrop-blur-md">
@@ -52,29 +55,12 @@ export function Navbar({ onActionSelect }: NavbarProps) {
 
         {/* Desktop auth & CTA actions */}
         <div className="hidden items-center gap-2.5 lg:flex">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => handleActionClick("login")}
-          >
-            Login
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => handleActionClick("register")}
-          >
-            Register
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => handleActionClick("list-property")}
-          >
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            <span>List Your Property</span>
+          {desktopAuthSlot ?? <GuestAuthActions layout="desktop" />}
+          <Button asChild size="sm">
+            <Link href="/owner/properties/new">
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              <span>List Your Property</span>
+            </Link>
           </Button>
         </div>
 
@@ -115,29 +101,15 @@ export function Navbar({ onActionSelect }: NavbarProps) {
           </nav>
 
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleActionClick("login")}
+            {mobileAuthSlot ?? <GuestAuthActions layout="mobile" />}
+            <Button asChild className="w-full">
+              <Link
+                href="/owner/properties/new"
+                onClick={() => setMobileMenuOpen(false)}
               >
-                Login
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleActionClick("register")}
-              >
-                Register
-              </Button>
-            </div>
-            <Button
-              type="button"
-              onClick={() => handleActionClick("list-property")}
-              className="w-full"
-            >
-              <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              <span>List Your Property</span>
+                <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                <span>List Your Property</span>
+              </Link>
             </Button>
           </div>
         </div>
