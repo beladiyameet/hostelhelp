@@ -1,0 +1,602 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import {
+  AlertCircle,
+  BedDouble,
+  CheckCircle2,
+  Edit3,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import {
+  deleteRoomOptionAction,
+  saveRoomOptionAction,
+  type OwnerActionState,
+} from "@/app/owner/actions";
+import { Button } from "@/components/ui/button";
+import { formatInr } from "@/lib/utils";
+import type { OwnerRoomOption } from "@/lib/owner/data";
+import {
+  getRoomTypeLabel,
+  ROOM_TYPE_OPTIONS,
+  type DbPropertyStatus,
+  type DbRoomType,
+} from "@/lib/owner/validation";
+
+const INITIAL_STATE: OwnerActionState = { status: "idle" };
+
+interface RoomOptionsManagerProps {
+  propertyId: string;
+  propertyStatus: DbPropertyStatus;
+  hasPendingVerification: boolean;
+  isArchived: boolean;
+  rooms: OwnerRoomOption[];
+  canAddRooms: boolean;
+}
+
+/**
+ * Interactive room-option manager backed by public.room_options and DB triggers.
+ */
+export function RoomOptionsManager({
+  propertyId,
+  propertyStatus,
+  hasPendingVerification,
+  isArchived,
+  rooms,
+  canAddRooms,
+}: RoomOptionsManagerProps) {
+  const [state, formAction, isSaving] = useActionState(
+    saveRoomOptionAction,
+    INITIAL_STATE
+  );
+  const [editingRoom, setEditingRoom] = useState<OwnerRoomOption | null>(null);
+  const [showAddForm, setShowAddForm] = useState(rooms.length === 0 && canAddRooms);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteFeedback, setDeleteFeedback] = useState<OwnerActionState>({
+    status: "idle",
+  });
+  const [isDeleting, startDeleteTransition] = useTransition();
+
+  // Controlled form state so editing/switching room preserves fields cleanly
+  const [label, setLabel] = useState("");
+  const [roomType, setRoomType] = useState<DbRoomType>("twin_sharing");
+  const [sharingCapacity, setSharingCapacity] = useState("2");
+  const [isAc, setIsAc] = useState(false);
+  const [hasAttachedBath, setHasAttachedBath] = useState(false);
+  const [monthlyRentInr, setMonthlyRentInr] = useState("");
+  const [securityDepositInr, setSecurityDepositInr] = useState("0");
+  const [totalBeds, setTotalBeds] = useState("2");
+  const [availableBeds, setAvailableBeds] = useState("2");
+  const [isAvailable, setIsAvailable] = useState(true);
+  const [sortOrder, setSortOrder] = useState("0");
+
+  const materialLocked =
+    hasPendingVerification ||
+    propertyStatus === "approved" ||
+    propertyStatus === "suspended" ||
+    isArchived;
+  const activeCount = rooms.filter((r) => r.archived_at === null).length;
+
+  const openAddForm = () => {
+    setEditingRoom(null);
+    setLabel("");
+    setRoomType("twin_sharing");
+    setSharingCapacity("2");
+    setIsAc(false);
+    setHasAttachedBath(false);
+    setMonthlyRentInr("");
+    setSecurityDepositInr("0");
+    setTotalBeds("2");
+    setAvailableBeds("2");
+    setIsAvailable(true);
+    setSortOrder(String(rooms.length));
+    setShowAddForm(true);
+  };
+
+  const openEditForm = (room: OwnerRoomOption) => {
+    setEditingRoom(room);
+    setLabel(room.label);
+    setRoomType(room.room_type);
+    setSharingCapacity(String(room.sharing_capacity));
+    setIsAc(room.is_ac);
+    setHasAttachedBath(room.has_attached_bath);
+    setMonthlyRentInr(String(room.monthly_rent_inr));
+    setSecurityDepositInr(String(room.security_deposit_inr));
+    setTotalBeds(String(room.total_beds));
+    setAvailableBeds(String(room.available_beds));
+    setIsAvailable(room.is_available);
+    setSortOrder(String(room.sort_order));
+    setShowAddForm(true);
+  };
+
+  const handleRoomTypeChange = (nextType: DbRoomType) => {
+    setRoomType(nextType);
+    if (!editingRoom) {
+      const match = ROOM_TYPE_OPTIONS.find((r) => r.value === nextType);
+      if (match) setSharingCapacity(String(match.defaultCapacity));
+    }
+  };
+
+  const handleConfirmDelete = (roomId: string) => {
+    startDeleteTransition(async () => {
+      const res = await deleteRoomOptionAction(propertyId, roomId);
+      setDeleteFeedback(res);
+      setConfirmDeleteId(null);
+      if (editingRoom?.id === roomId && res.status === "success") {
+        setShowAddForm(false);
+        setEditingRoom(null);
+      }
+    });
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div>
+          <h3 className="text-base font-bold text-foreground">
+            Room Options & Bed Inventory
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Add room types, monthly rent, deposits, and live available beds. At
+            least one available room option is required before submission.
+          </p>
+        </div>
+        {canAddRooms ? (
+          <Button type="button" size="sm" onClick={openAddForm}>
+            <Plus className="h-4 w-4" />
+            <span>Add Room Option</span>
+          </Button>
+        ) : null}
+      </div>
+
+      {hasPendingVerification ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          Pending verification: new rooms and material room changes are locked,
+          but you may still adjust <strong>available beds</strong> and{" "}
+          <strong>availability</strong>.
+        </div>
+      ) : propertyStatus === "approved" ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-950">
+          Approved listing: you can update <strong>available beds</strong>,{" "}
+          <strong>availability</strong>, and display order live. Adding new
+          rooms or changing rent/room types requires moving the listing back to
+          Draft.
+        </div>
+      ) : null}
+
+      {deleteFeedback.status === "error" && deleteFeedback.message ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{deleteFeedback.message}</span>
+        </div>
+      ) : null}
+
+      {deleteFeedback.status === "success" && deleteFeedback.message ? (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{deleteFeedback.message}</span>
+        </div>
+      ) : null}
+
+      {showAddForm && (editingRoom !== null || canAddRooms) ? (
+        <form
+          action={formAction}
+          className="space-y-4 rounded-2xl border border-primary/30 bg-card p-5 shadow-xs"
+        >
+          <input type="hidden" name="propertyId" value={propertyId} />
+          {editingRoom ? (
+            <input type="hidden" name="roomId" value={editingRoom.id} />
+          ) : null}
+          <input type="hidden" name="isAc" value={isAc ? "true" : "false"} />
+          <input
+            type="hidden"
+            name="hasAttachedBath"
+            value={hasAttachedBath ? "true" : "false"}
+          />
+          <input
+            type="hidden"
+            name="isAvailable"
+            value={isAvailable ? "true" : "false"}
+          />
+
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-bold text-foreground">
+              {editingRoom
+                ? `Edit Room: ${editingRoom.label}`
+                : "New Room Option"}
+            </h4>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddForm(false);
+                setEditingRoom(null);
+              }}
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+
+          {state.status === "error" && state.message ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{state.message}</span>
+            </div>
+          ) : null}
+
+          {state.status === "success" && state.message ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{state.message}</span>
+            </div>
+          ) : null}
+
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label
+                htmlFor="room-label"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Room Label *
+              </label>
+              <input
+                id="room-label"
+                name="label"
+                type="text"
+                required
+                minLength={2}
+                disabled={materialLocked}
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="e.g. Twin Sharing AC"
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm disabled:opacity-65"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-type"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Room Type *
+              </label>
+              <select
+                id="room-type"
+                name="roomType"
+                disabled={materialLocked}
+                value={roomType}
+                onChange={(e) =>
+                  handleRoomTypeChange(e.target.value as DbRoomType)
+                }
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm disabled:opacity-65"
+              >
+                {ROOM_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-sharing"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Sharing Capacity (1–12) *
+              </label>
+              <input
+                id="room-sharing"
+                name="sharingCapacity"
+                type="number"
+                min={1}
+                max={12}
+                required
+                disabled={materialLocked}
+                value={sharingCapacity}
+                onChange={(e) => setSharingCapacity(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm disabled:opacity-65"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-rent"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Monthly Rent (INR) *
+              </label>
+              <input
+                id="room-rent"
+                name="monthlyRentInr"
+                type="number"
+                min={1}
+                required
+                disabled={materialLocked}
+                value={monthlyRentInr}
+                onChange={(e) => setMonthlyRentInr(e.target.value)}
+                placeholder="e.g. 7500"
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm disabled:opacity-65"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-deposit"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Security Deposit (INR)
+              </label>
+              <input
+                id="room-deposit"
+                name="securityDepositInr"
+                type="number"
+                min={0}
+                required
+                disabled={materialLocked}
+                value={securityDepositInr}
+                onChange={(e) => setSecurityDepositInr(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm disabled:opacity-65"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-total-beds"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Total Beds *
+              </label>
+              <input
+                id="room-total-beds"
+                name="totalBeds"
+                type="number"
+                min={1}
+                required
+                disabled={materialLocked}
+                value={totalBeds}
+                onChange={(e) => setTotalBeds(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm disabled:opacity-65"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-avail-beds"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Available Beds *
+              </label>
+              <input
+                id="room-avail-beds"
+                name="availableBeds"
+                type="number"
+                min={0}
+                max={Number(totalBeds) || undefined}
+                required
+                disabled={isArchived || propertyStatus === "suspended"}
+                value={availableBeds}
+                onChange={(e) => setAvailableBeds(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="room-sort"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                Sort Order
+              </label>
+              <input
+                id="room-sort"
+                name="sortOrder"
+                type="number"
+                min={0}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-4 pt-1">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                disabled={materialLocked}
+                checked={isAc}
+                onChange={(e) => setIsAc(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Air Conditioned (AC)</span>
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                disabled={materialLocked}
+                checked={hasAttachedBath}
+                onChange={(e) => setHasAttachedBath(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Attached Bathroom</span>
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                disabled={isArchived || propertyStatus === "suspended"}
+                checked={isAvailable}
+                onChange={(e) => setIsAvailable(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Available for Booking</span>
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-border pt-3">
+            <Button type="submit" size="sm" disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Saving Room...</span>
+                </>
+              ) : (
+                <span>
+                  {editingRoom ? "Save Room Changes" : "Add Room Option"}
+                </span>
+              )}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      {rooms.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+          <BedDouble className="mx-auto h-7 w-7 text-primary" />
+          <p className="mt-2 text-sm font-semibold text-foreground">
+            No room options added yet
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Add at least one room type (Single, Twin Sharing, Triple Sharing,
+            etc.) with rent and bed availability.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {rooms.map((room) => {
+            const canDeleteThisRoom =
+              !hasPendingVerification &&
+              !isArchived &&
+              propertyStatus !== "suspended" &&
+              !(
+                (propertyStatus === "approved" ||
+                  propertyStatus === "pending") &&
+                activeCount <= 1
+              );
+
+            return (
+              <div
+                key={room.id}
+                className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-foreground">
+                      {room.label}
+                    </span>
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                      {getRoomTypeLabel(room.room_type)}
+                    </span>
+                    {room.is_ac ? (
+                      <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        AC
+                      </span>
+                    ) : null}
+                    {room.has_attached_bath ? (
+                      <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        Attached Bath
+                      </span>
+                    ) : null}
+                    <span
+                      className={
+                        room.is_available && room.available_beds > 0
+                          ? "rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                          : "rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                      }
+                    >
+                      {room.is_available && room.available_beds > 0
+                        ? `${room.available_beds} / ${room.total_beds} beds available`
+                        : "Unavailable / Full"}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    Rent:{" "}
+                    <strong className="text-foreground">
+                      {formatInr(room.monthly_rent_inr)}/mo
+                    </strong>{" "}
+                    · Deposit:{" "}
+                    <strong className="text-foreground">
+                      {formatInr(room.security_deposit_inr)}
+                    </strong>{" "}
+                    · Sharing: {room.sharing_capacity} bed(s)
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {!isArchived && propertyStatus !== "suspended" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditForm(room)}
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      <span>
+                        {materialLocked ? "Update Beds" : "Edit Room"}
+                      </span>
+                    </Button>
+                  ) : null}
+
+                  {canDeleteThisRoom ? (
+                    confirmDeleteId === room.id ? (
+                      <div className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2 py-1">
+                        <span className="text-xs font-medium text-red-900">
+                          Remove?
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isDeleting}
+                          onClick={() => handleConfirmDelete(room.id)}
+                          className="h-7 border-red-300 text-red-700 hover:bg-red-100"
+                        >
+                          {isDeleting ? "..." : "Confirm"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="h-7"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmDeleteId(room.id)}
+                        className="text-red-700 hover:bg-red-50 hover:text-red-800"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remove</span>
+                      </Button>
+                    )
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
