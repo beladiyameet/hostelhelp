@@ -1,0 +1,682 @@
+"use server";
+
+import { revalidatePath, revalidateTag } from "next/cache";
+import { requireRole } from "@/lib/auth/session";
+import {
+  AUTH_PERMANENT_BAN_DURATION,
+  type AdminActionResult,
+  type AdminVerificationDecision,
+  type PropertyLifecycleStatus,
+  type ReportModerationTargetStatus,
+} from "@/lib/admin/constants";
+import {
+  isValidUuid,
+  mapAdminDbError,
+  validateAmenityMutationInput,
+  validateCityMutationInput,
+  validateCollegeMutationInput,
+  validateReportUpdateInput,
+  validateReviewVerificationInput,
+  type AmenityMutationInput,
+  type CityMutationInput,
+  type CollegeMutationInput,
+  type ReviewVerificationInput,
+} from "@/lib/admin/validation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+export interface ReviewPropertyVerificationResult {
+  verificationId: string;
+  propertyId: string;
+  decision: AdminVerificationDecision;
+  propertyStatus: PropertyLifecycleStatus;
+  isVerified: boolean;
+  publishedAt: string | null;
+  reviewedBy: string;
+  reviewedAt: string;
+}
+
+export interface AccountStatusUpdateResult {
+  userId: string;
+  role: string;
+  isActive: boolean;
+  authBanSynced: boolean;
+  updatedAt: string;
+}
+
+export interface VerifiedOwnerUpdateResult {
+  userId: string;
+  isVerifiedOwner: boolean;
+  updatedAt: string;
+}
+
+export interface UpdateReportStatusResult {
+  reportId: string;
+  status: ReportModerationTargetStatus;
+  reviewedBy: string;
+  updatedAt: string;
+}
+
+export interface CatalogMutationResult {
+  id: string;
+  created: boolean;
+}
+
+function revalidateVerificationPaths(propertyId: string) {
+  revalidatePath("/admin");
+  revalidatePath("/admin/verifications");
+  revalidatePath(`/admin/verifications/${propertyId}`);
+  revalidatePath("/admin/properties");
+  revalidatePath("/owner");
+  revalidatePath(`/owner/properties/${propertyId}`);
+  revalidatePath(`/properties/${propertyId}`);
+  revalidatePath("/search");
+}
+
+function revalidateCatalogPaths() {
+  revalidateTag("public-catalogs", "max");
+  revalidatePath("/admin/catalogs");
+  revalidatePath("/search");
+  revalidatePath("/");
+  revalidatePath("/owner/properties");
+}
+
+/**
+ * Atomically reviews a property verification submission and updates the parent property
+ * via the SECURITY INVOKER RPC public.review_property_verification(...).
+ */
+export async function reviewPropertyVerificationAction(
+  input: ReviewVerificationInput
+): Promise<AdminActionResult<ReviewPropertyVerificationResult>> {
+  await requireRole(["admin"], "/admin");
+
+  const validation = validateReviewVerificationInput(input);
+  if (!validation.valid) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: validation.message,
+        fieldErrors: validation.fieldErrors,
+      },
+    };
+  }
+
+  const { verificationId, propertyId, decision, reviewNotes, checklist } =
+    validation.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("review_property_verification", {
+    p_verification_id: verificationId,
+    p_property_id: propertyId,
+    p_decision: decision,
+    p_review_notes: reviewNotes,
+    p_checklist: checklist,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: mapAdminDbError(error),
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.verification_id) {
+    return {
+      ok: false,
+      error: {
+        code: "SERVER_ERROR",
+        message: "Verification review could not be confirmed.",
+      },
+    };
+  }
+
+  revalidateVerificationPaths(propertyId);
+
+  return {
+    ok: true,
+    data: {
+      verificationId: row.verification_id,
+      propertyId: row.property_id,
+      decision: row.decision as AdminVerificationDecision,
+      propertyStatus: row.property_status as PropertyLifecycleStatus,
+      isVerified: Boolean(row.is_verified),
+      publishedAt: row.published_at ?? null,
+      reviewedBy: row.reviewed_by,
+      reviewedAt: row.reviewed_at,
+    },
+  };
+}
+
+/**
+ * Suspends a target user account in PostgreSQL first, then bans the Supabase Auth user.
+ * Never reverts the DB suspension if the Auth ban fails; returns PARTIAL_FAILURE instead.
+ */
+export async function suspendUserAccountAction(input: {
+  targetUserId: string;
+}): Promise<AdminActionResult<AccountStatusUpdateResult>> {
+  const admin = await requireRole(["admin"], "/admin");
+
+  const targetUserId =
+    typeof input?.targetUserId === "string" ? input.targetUserId.trim() : "";
+  if (!isValidUuid(targetUserId)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: "A valid target user ID is required.",
+        fieldErrors: { targetUserId: "A valid user ID is required." },
+      },
+    };
+  }
+
+  if (targetUserId === admin.id) {
+    return {
+      ok: false,
+      error: {
+        code: "SELF_MODIFICATION_FORBIDDEN",
+        message: "You cannot suspend your own administrator account.",
+      },
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error: dbError } = await supabase.rpc(
+    "admin_set_account_active",
+    {
+      p_target_user_id: targetUserId,
+      p_is_active: false,
+    }
+  );
+
+  if (dbError) {
+    return {
+      ok: false,
+      error: mapAdminDbError(dbError),
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.user_id) {
+    return {
+      ok: false,
+      error: {
+        code: "SERVER_ERROR",
+        message: "Profile suspension could not be confirmed.",
+      },
+    };
+  }
+
+  try {
+    const adminAuthClient = createAdminClient();
+    const { error: banError } =
+      await adminAuthClient.auth.admin.updateUserById(targetUserId, {
+        ban_duration: AUTH_PERMANENT_BAN_DURATION,
+      });
+
+    if (banError) {
+      revalidatePath("/admin");
+      revalidatePath("/admin/users");
+      return {
+        ok: false,
+        error: {
+          code: "PARTIAL_FAILURE",
+          message:
+            "Account was suspended in HostelHelp, but banning the Auth session failed. Please retry or revoke sessions manually.",
+          partialData: {
+            userId: targetUserId,
+            dbSuspended: true,
+            authBanned: false,
+          },
+        },
+      };
+    }
+  } catch {
+    revalidatePath("/admin");
+    revalidatePath("/admin/users");
+    return {
+      ok: false,
+      error: {
+        code: "PARTIAL_FAILURE",
+        message:
+          "Account was suspended in HostelHelp, but the Auth ban request failed unexpectedly.",
+        partialData: {
+          userId: targetUserId,
+          dbSuspended: true,
+          authBanned: false,
+        },
+      },
+    };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/users");
+
+  return {
+    ok: true,
+    data: {
+      userId: row.user_id,
+      role: row.role,
+      isActive: Boolean(row.is_active),
+      authBanSynced: true,
+      updatedAt: row.updated_at,
+    },
+  };
+}
+
+/**
+ * Reactivates a suspended account in PostgreSQL first, then lifts the Auth ban.
+ * Never reactivates Auth if DB reactivation failed; reports PARTIAL_FAILURE if Auth unban fails.
+ */
+export async function reactivateUserAccountAction(input: {
+  targetUserId: string;
+}): Promise<AdminActionResult<AccountStatusUpdateResult>> {
+  const admin = await requireRole(["admin"], "/admin");
+
+  const targetUserId =
+    typeof input?.targetUserId === "string" ? input.targetUserId.trim() : "";
+  if (!isValidUuid(targetUserId)) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: "A valid target user ID is required.",
+        fieldErrors: { targetUserId: "A valid user ID is required." },
+      },
+    };
+  }
+
+  if (targetUserId === admin.id) {
+    return {
+      ok: false,
+      error: {
+        code: "SELF_MODIFICATION_FORBIDDEN",
+        message: "You cannot alter your own administrator account status.",
+      },
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error: dbError } = await supabase.rpc(
+    "admin_set_account_active",
+    {
+      p_target_user_id: targetUserId,
+      p_is_active: true,
+    }
+  );
+
+  if (dbError) {
+    return {
+      ok: false,
+      error: mapAdminDbError(dbError),
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.user_id) {
+    return {
+      ok: false,
+      error: {
+        code: "SERVER_ERROR",
+        message: "Profile reactivation could not be confirmed.",
+      },
+    };
+  }
+
+  try {
+    const adminAuthClient = createAdminClient();
+    const { error: unbanError } =
+      await adminAuthClient.auth.admin.updateUserById(targetUserId, {
+        ban_duration: "none",
+      });
+
+    if (unbanError) {
+      revalidatePath("/admin");
+      revalidatePath("/admin/users");
+      return {
+        ok: false,
+        error: {
+          code: "PARTIAL_FAILURE",
+          message:
+            "Account was reactivated in HostelHelp, but lifting the Auth ban failed.",
+          partialData: {
+            userId: targetUserId,
+            dbReactivated: true,
+            authUnbanned: false,
+          },
+        },
+      };
+    }
+  } catch {
+    revalidatePath("/admin");
+    revalidatePath("/admin/users");
+    return {
+      ok: false,
+      error: {
+        code: "PARTIAL_FAILURE",
+        message:
+          "Account was reactivated in HostelHelp, but the Auth unban request failed unexpectedly.",
+        partialData: {
+          userId: targetUserId,
+          dbReactivated: true,
+          authUnbanned: false,
+        },
+      },
+    };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/users");
+
+  return {
+    ok: true,
+    data: {
+      userId: row.user_id,
+      role: row.role,
+      isActive: Boolean(row.is_active),
+      authBanSynced: true,
+      updatedAt: row.updated_at,
+    },
+  };
+}
+
+/**
+ * Updates `profiles.is_verified_owner` (automatically synced to `public_profiles`) for an Owner account.
+ */
+export async function updateVerifiedOwnerStatusAction(input: {
+  targetUserId: string;
+  isVerifiedOwner: boolean;
+}): Promise<AdminActionResult<VerifiedOwnerUpdateResult>> {
+  await requireRole(["admin"], "/admin");
+
+  const targetUserId =
+    typeof input?.targetUserId === "string" ? input.targetUserId.trim() : "";
+  if (!isValidUuid(targetUserId) || typeof input?.isVerifiedOwner !== "boolean") {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: "A valid owner ID and verified status flag are required.",
+      },
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_set_verified_owner", {
+    p_target_user_id: targetUserId,
+    p_is_verified_owner: input.isVerifiedOwner,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: mapAdminDbError(error),
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.user_id) {
+    return {
+      ok: false,
+      error: {
+        code: "SERVER_ERROR",
+        message: "Verified-owner update could not be confirmed.",
+      },
+    };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/users");
+  revalidatePath("/search");
+
+  return {
+    ok: true,
+    data: {
+      userId: row.user_id,
+      isVerifiedOwner: Boolean(row.is_verified_owner),
+      updatedAt: row.updated_at,
+    },
+  };
+}
+
+/**
+ * Moderates an existing property report under reports_auth_update RLS and guard_reports_before_write().
+ */
+export async function updateReportStatusAction(input: {
+  reportId: string;
+  status: string;
+  resolutionNotes?: string | null;
+}): Promise<AdminActionResult<UpdateReportStatusResult>> {
+  await requireRole(["admin"], "/admin");
+
+  const validation = validateReportUpdateInput(input);
+  if (!validation.valid) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: validation.message,
+        fieldErrors: validation.fieldErrors,
+      },
+    };
+  }
+
+  const { reportId, status, resolutionNotes } = validation.data;
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("reports")
+    .update({
+      status,
+      resolution_notes: resolutionNotes,
+    })
+    .eq("id", reportId)
+    .select("id, status, reviewed_by, updated_at")
+    .single();
+
+  if (error) {
+    return {
+      ok: false,
+      error: mapAdminDbError(error),
+    };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/reports");
+
+  return {
+    ok: true,
+    data: {
+      reportId: data.id,
+      status: data.status as ReportModerationTargetStatus,
+      reviewedBy: data.reviewed_by,
+      updatedAt: data.updated_at,
+    },
+  };
+}
+
+/**
+ * Creates or updates a city via authenticated Admin SSR RLS and invalidates public-catalogs cache.
+ */
+export async function upsertCityAction(
+  input: CityMutationInput
+): Promise<AdminActionResult<CatalogMutationResult>> {
+  await requireRole(["admin"], "/admin");
+
+  const validation = validateCityMutationInput(input);
+  if (!validation.valid) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: validation.message,
+        fieldErrors: validation.fieldErrors,
+      },
+    };
+  }
+
+  const v = validation.data;
+  const supabase = await createClient();
+
+  const payload = {
+    name: v.name,
+    slug: v.slug,
+    state: v.state,
+    tagline: v.tagline,
+    is_launch_city: v.isLaunchCity,
+    is_active: v.isActive,
+    display_order: v.displayOrder,
+  };
+
+  if (v.id) {
+    const { data, error } = await supabase
+      .from("cities")
+      .update(payload)
+      .eq("id", v.id)
+      .select("id")
+      .single();
+
+    if (error) {
+      return { ok: false, error: mapAdminDbError(error) };
+    }
+    revalidateCatalogPaths();
+    return { ok: true, data: { id: data.id, created: false } };
+  }
+
+  const { data, error } = await supabase
+    .from("cities")
+    .insert(payload)
+    .select("id")
+    .single();
+
+  if (error) {
+    return { ok: false, error: mapAdminDbError(error) };
+  }
+
+  revalidateCatalogPaths();
+  return { ok: true, data: { id: data.id, created: true } };
+}
+
+/**
+ * Creates or updates a college via authenticated Admin SSR RLS and invalidates public-catalogs cache.
+ */
+export async function upsertCollegeAction(
+  input: CollegeMutationInput
+): Promise<AdminActionResult<CatalogMutationResult>> {
+  await requireRole(["admin"], "/admin");
+
+  const validation = validateCollegeMutationInput(input);
+  if (!validation.valid) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: validation.message,
+        fieldErrors: validation.fieldErrors,
+      },
+    };
+  }
+
+  const v = validation.data;
+  const supabase = await createClient();
+
+  const payload = {
+    city_id: v.cityId,
+    name: v.name,
+    short_name: v.shortName,
+    slug: v.slug,
+    locality: v.locality,
+    latitude: v.latitude,
+    longitude: v.longitude,
+    is_active: v.isActive,
+  };
+
+  if (v.id) {
+    const { data, error } = await supabase
+      .from("colleges")
+      .update(payload)
+      .eq("id", v.id)
+      .select("id")
+      .single();
+
+    if (error) {
+      return { ok: false, error: mapAdminDbError(error) };
+    }
+    revalidateCatalogPaths();
+    return { ok: true, data: { id: data.id, created: false } };
+  }
+
+  const { data, error } = await supabase
+    .from("colleges")
+    .insert(payload)
+    .select("id")
+    .single();
+
+  if (error) {
+    return { ok: false, error: mapAdminDbError(error) };
+  }
+
+  revalidateCatalogPaths();
+  return { ok: true, data: { id: data.id, created: true } };
+}
+
+/**
+ * Creates or updates an amenity via authenticated Admin SSR RLS and invalidates public-catalogs cache.
+ */
+export async function upsertAmenityAction(
+  input: AmenityMutationInput
+): Promise<AdminActionResult<CatalogMutationResult>> {
+  await requireRole(["admin"], "/admin");
+
+  const validation = validateAmenityMutationInput(input);
+  if (!validation.valid) {
+    return {
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: validation.message,
+        fieldErrors: validation.fieldErrors,
+      },
+    };
+  }
+
+  const v = validation.data;
+  const supabase = await createClient();
+
+  const payload = {
+    name: v.name,
+    slug: v.slug,
+    category: v.category,
+    icon_name: v.iconName,
+    is_active: v.isActive,
+  };
+
+  if (v.id) {
+    const { data, error } = await supabase
+      .from("amenities")
+      .update(payload)
+      .eq("id", v.id)
+      .select("id")
+      .single();
+
+    if (error) {
+      return { ok: false, error: mapAdminDbError(error) };
+    }
+    revalidateCatalogPaths();
+    return { ok: true, data: { id: data.id, created: false } };
+  }
+
+  const { data, error } = await supabase
+    .from("amenities")
+    .insert(payload)
+    .select("id")
+    .single();
+
+  if (error) {
+    return { ok: false, error: mapAdminDbError(error) };
+  }
+
+  revalidateCatalogPaths();
+  return { ok: true, data: { id: data.id, created: true } };
+}
