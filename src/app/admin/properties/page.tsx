@@ -16,6 +16,7 @@ import {
   getAdminPropertyDirectory,
   getAdminVerificationQueue,
 } from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { isValidUuid, sanitizeAdminSearchTerm } from "@/lib/admin/validation";
 import { requireRole } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -151,10 +152,7 @@ async function AdminPropertiesContent({
       activeNav="properties"
       title="Properties & Verification Queue"
       description="All Properties directory and pending Verification Queue workspace."
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount + stats.reports.underReviewCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
       actions={
         <Button asChild size="sm">
           <Link href="/admin/properties?tab=queue">

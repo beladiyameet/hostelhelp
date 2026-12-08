@@ -27,7 +27,11 @@ import { VerificationReviewWorkspace } from "@/components/admin/VerificationRevi
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { VERIFICATION_CHECKLIST_KEYS } from "@/lib/admin/constants";
-import { getAdminVerificationDetail } from "@/lib/admin/data";
+import {
+  getAdminOverviewStats,
+  getAdminVerificationDetail,
+} from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { requireRole } from "@/lib/auth/session";
 
 interface VerificationDetailPageProps {
@@ -71,9 +75,10 @@ async function AdminVerificationDetailContent({
 }: VerificationDetailPageProps) {
   const { id } = await params;
   const user = await requireRole(["admin"], `/admin/verifications/${id}`);
-  const [{ returnTo }, detail] = await Promise.all([
+  const [{ returnTo }, detail, stats] = await Promise.all([
     searchParams,
     getAdminVerificationDetail(id),
+    getAdminOverviewStats(),
   ]);
 
   if (!detail) {
@@ -91,6 +96,7 @@ async function AdminVerificationDetailContent({
       activeNav="properties"
       title={property.title}
       description={`${property.locality}, ${property.cityName}, ${property.cityState}`}
+      badges={getAdminSidebarBadges(stats)}
       actions={
         <>
           <Button asChild variant="outline" size="sm">

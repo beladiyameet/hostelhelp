@@ -3,6 +3,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { ReportsDirectoryView } from "@/components/admin/ReportsDirectoryView";
 import { REPORT_STATUSES, type ReportStatus } from "@/lib/admin/constants";
 import { getAdminOverviewStats, getAdminReports } from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { sanitizeAdminSearchTerm } from "@/lib/admin/validation";
 import { requireRole } from "@/lib/auth/session";
 
@@ -44,10 +45,7 @@ async function AdminReportsContent({ searchParams }: AdminReportsPageProps) {
       activeNav="reports"
       title="Listing Reports"
       description="Inspect reported properties, track investigations, and record moderation resolutions."
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount + stats.reports.underReviewCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
     >
       <ReportsDirectoryView
         result={reportsResult}

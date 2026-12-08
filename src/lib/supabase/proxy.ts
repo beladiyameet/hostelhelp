@@ -1,6 +1,42 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ADMIN_DETAIL_ROUTES = [
+  {
+    pattern: /^\/admin\/reports\/([^/]+)$/,
+    table: "reports",
+    notFoundPath: "/admin/report-not-found",
+  },
+  {
+    pattern: /^\/admin\/properties\/([^/]+)$/,
+    table: "properties",
+    notFoundPath: "/admin/property-not-found",
+  },
+  {
+    pattern: /^\/admin\/verifications\/([^/]+)$/,
+    table: "properties",
+    notFoundPath: "/admin/verification-not-found",
+  },
+  {
+    pattern: /^\/admin\/users\/([^/]+)$/,
+    table: "profiles",
+    notFoundPath: "/admin/user-not-found",
+  },
+] as const;
+
+const INTERNAL_ADMIN_NOT_FOUND_PATHS: ReadonlySet<string> = new Set(
+  ADMIN_DETAIL_ROUTES.map((route) => route.notFoundPath)
+);
+
+function copyResponseCookies(from: NextResponse, to: NextResponse) {
+  for (const cookie of from.cookies.getAll()) {
+    to.cookies.set(cookie);
+  }
+}
+
 function hasSupabaseAuthCookie(request: NextRequest): boolean {
   return request.cookies
     .getAll()
@@ -80,6 +116,74 @@ export async function updateSession(request: NextRequest) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
+  }
+
+  let matchedDetailRoute:
+    | (typeof ADMIN_DETAIL_ROUTES)[number]
+    | null = null;
+  let matchedId = "";
+  for (const route of ADMIN_DETAIL_ROUTES) {
+    const match = route.pattern.exec(pathname);
+    if (match) {
+      matchedDetailRoute = route;
+      matchedId = match[1].trim();
+      break;
+    }
+  }
+  const isInternalAdminNotFound = INTERNAL_ADMIN_NOT_FOUND_PATHS.has(pathname);
+
+  if (data?.claims && (matchedDetailRoute || isInternalAdminNotFound)) {
+    const userId = typeof data.claims.sub === "string" ? data.claims.sub : "";
+    const { data: callerProfile } = userId
+      ? await supabase
+          .from("profiles")
+          .select("role, is_active")
+          .eq("id", userId)
+          .maybeSingle()
+      : { data: null };
+
+    if (
+      !callerProfile ||
+      callerProfile.role !== "admin" ||
+      !callerProfile.is_active
+    ) {
+      const target =
+        callerProfile?.is_active && callerProfile.role === "owner"
+          ? "/owner"
+          : callerProfile?.is_active && callerProfile.role === "seeker"
+            ? "/dashboard"
+            : "/login";
+      const redirectRes = NextResponse.redirect(new URL(target, request.url));
+      copyResponseCookies(supabaseResponse, redirectRes);
+      return redirectRes;
+    }
+
+    if (matchedDetailRoute) {
+      let recordExists = false;
+
+      if (UUID_REGEX.test(matchedId)) {
+        const { data: recordRow, error: recordErr } = await supabase
+          .from(matchedDetailRoute.table)
+          .select("id")
+          .eq("id", matchedId)
+          .maybeSingle();
+
+        // Only rewrite to 404 when query succeeds cleanly without finding a row.
+        if (recordErr) {
+          return supabaseResponse;
+        }
+        recordExists = Boolean(recordRow?.id);
+      }
+
+      if (!recordExists) {
+        const rewriteRes = NextResponse.rewrite(
+          new URL(matchedDetailRoute.notFoundPath, request.url),
+          { status: 404 }
+        );
+        copyResponseCookies(supabaseResponse, rewriteRes);
+        return rewriteRes;
+      }
+    }
   }
 
   return supabaseResponse;

@@ -29,6 +29,7 @@ import { getAdminOverviewStats, getAdminPropertyDetail } from "@/lib/admin/data"
 import {
   formatAdminDateTime,
   formatInr,
+  getAdminSidebarBadges,
   humanizeEnumLabel,
   sanitizeAdminReturnPath,
 } from "@/lib/admin/format";
@@ -74,10 +75,7 @@ async function AdminPropertyDetailContent({
       activeNav="properties"
       title={detail.property.title}
       description={`${detail.property.locality}, ${detail.property.cityName} • ${humanizeEnumLabel(detail.property.propertyType)} • ${humanizeEnumLabel(detail.property.genderPolicy)}`}
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount + stats.reports.underReviewCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">

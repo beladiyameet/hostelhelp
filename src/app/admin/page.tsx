@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AdminOverviewView } from "@/components/admin/AdminOverviewView";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { requireRole } from "@/lib/auth/session";
 import {
   getAdminOverviewStats,
@@ -23,10 +24,7 @@ async function AdminOverviewContent() {
       activeNav="overview"
       title="Platform Overview"
       description="Live property lifecycle counts, user directory totals, and moderation items awaiting review."
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
     >
       <AdminOverviewView
         stats={stats}

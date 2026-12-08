@@ -4,7 +4,6 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
 import {
   AUTH_PERMANENT_BAN_DURATION,
-  MAX_REVIEW_NOTES_LENGTH,
   type AdminActionResult,
   type AdminVerificationDecision,
   type PropertyLifecycleStatus,
@@ -22,6 +21,12 @@ import {
   type CollegeMutationInput,
   type ReviewVerificationInput,
 } from "@/lib/admin/validation";
+import {
+  executePropertyLifecycleModeration,
+  type AdminPropertyModerationOperation,
+  type ModeratePropertyLifecycleResult,
+  type PropertyModerationDbClientLike,
+} from "@/lib/admin/property-moderation-service";
 import {
   executeAdminReportModeration,
   type AdminReportsDbClientLike,
@@ -66,22 +71,10 @@ export interface CatalogMutationResult {
   created: boolean;
 }
 
-export type AdminPropertyModerationOperation =
-  | "suspend"
-  | "pause_availability"
-  | "resume_availability"
-  | "archive"
-  | "restore";
-
-export interface ModeratePropertyLifecycleResult {
-  propertyId: string;
-  operation: AdminPropertyModerationOperation;
-  status: PropertyLifecycleStatus;
-  isVerified: boolean;
-  isAvailable: boolean;
-  archivedAt: string | null;
-  updatedAt: string;
-}
+export type {
+  AdminPropertyModerationOperation,
+  ModeratePropertyLifecycleResult,
+};
 
 function revalidateVerificationPaths(propertyId: string) {
   revalidatePath("/admin");
@@ -466,15 +459,6 @@ export async function updateVerifiedOwnerStatusAction(input: {
   };
 }
 
-const VALID_PROPERTY_OPERATIONS: ReadonlySet<AdminPropertyModerationOperation> =
-  new Set([
-    "suspend",
-    "pause_availability",
-    "resume_availability",
-    "archive",
-    "restore",
-  ]);
-
 /**
  * Performs lifecycle moderation operations from Admin Property Management:
  * suspend listing, pause/resume availability, or archive/restore listing.
@@ -485,274 +469,25 @@ export async function moderatePropertyLifecycleAction(input: {
   operation: AdminPropertyModerationOperation;
   reason?: string | null;
 }): Promise<AdminActionResult<ModeratePropertyLifecycleResult>> {
-  await requireRole(["admin"], "/admin");
-
-  const propertyId =
-    typeof input?.propertyId === "string" ? input.propertyId.trim() : "";
-  const operation = input?.operation;
-  const reason =
-    typeof input?.reason === "string" ? input.reason.trim() : "";
-
-  if (!isValidUuid(propertyId) || !VALID_PROPERTY_OPERATIONS.has(operation)) {
-    return {
-      ok: false,
-      error: {
-        code: "INVALID_INPUT",
-        message: "A valid property ID and moderation operation are required.",
-      },
-    };
-  }
-
-  if (operation === "suspend") {
-    if (reason.length < 5) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_INPUT",
-          message: "Provide a clear suspension reason (at least 5 characters).",
-          fieldErrors: {
-            reason: "Suspension reason must be at least 5 characters.",
-          },
-        },
-      };
-    }
-    if (reason.length > MAX_REVIEW_NOTES_LENGTH) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_INPUT",
-          message: `Suspension reason must not exceed ${MAX_REVIEW_NOTES_LENGTH} characters.`,
-          fieldErrors: {
-            reason: `Maximum ${MAX_REVIEW_NOTES_LENGTH} characters allowed.`,
-          },
-        },
-      };
-    }
-  }
-
+  const admin = await requireRole(["admin"], "/admin");
   const supabase = await createClient();
 
-  const { data: prop, error: loadErr } = await supabase
-    .from("properties")
-    .select("id, status, is_verified, is_available, archived_at, updated_at")
-    .eq("id", propertyId)
-    .maybeSingle();
-
-  if (loadErr) {
-    return {
-      ok: false,
-      error: mapAdminDbError(loadErr),
-    };
-  }
-
-  if (!prop) {
-    return {
-      ok: false,
-      error: {
-        code: "NOT_FOUND",
-        message: "Listing was not found.",
-      },
-    };
-  }
-
-  if (operation === "suspend") {
-    if (prop.status === "suspended") {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "This listing is already suspended.",
-        },
-      };
-    }
-
-    const { data: latestVr } = await supabase
-      .from("verification_records")
-      .select("id, decision, checklist")
-      .eq("property_id", propertyId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (
-      latestVr &&
-      (latestVr.decision === "pending" ||
-        latestVr.decision === "approved" ||
-        latestVr.decision === "changes_requested")
-    ) {
-      const { error: rpcError } = await supabase.rpc(
-        "review_property_verification",
-        {
-          p_verification_id: latestVr.id,
-          p_decision: "suspended",
-          p_review_notes: reason,
-          p_checklist: latestVr.checklist ?? {},
-        }
-      );
-
-      if (rpcError) {
-        return {
-          ok: false,
-          error: mapAdminDbError(rpcError),
-        };
-      }
-    } else {
-      const { error: updErr } = await supabase
-        .from("properties")
-        .update({
-          status: "suspended",
-          is_verified: false,
-          is_available: false,
-        })
-        .eq("id", propertyId);
-
-      if (updErr) {
-        return {
-          ok: false,
-          error: mapAdminDbError(updErr),
-        };
-      }
-    }
-  } else if (operation === "pause_availability") {
-    if (prop.archived_at) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "Archived listings are already offline.",
-        },
-      };
-    }
-    if (!prop.is_available) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "Listing availability is already paused.",
-        },
-      };
-    }
-
-    const { error: updErr } = await supabase
-      .from("properties")
-      .update({ is_available: false })
-      .eq("id", propertyId);
-
-    if (updErr) {
-      return {
-        ok: false,
-        error: mapAdminDbError(updErr),
-      };
-    }
-  } else if (operation === "resume_availability") {
-    if (prop.archived_at) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "Restore the archived listing before making it available.",
-        },
-      };
-    }
-    if (prop.status !== "approved") {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "Only approved listings can be marked available to seekers.",
-        },
-      };
-    }
-    if (prop.is_available) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "Listing availability is already active.",
-        },
-      };
-    }
-
-    const { error: updErr } = await supabase
-      .from("properties")
-      .update({ is_available: true })
-      .eq("id", propertyId);
-
-    if (updErr) {
-      return {
-        ok: false,
-        error: mapAdminDbError(updErr),
-      };
-    }
-  } else if (operation === "archive") {
-    if (prop.archived_at) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "This listing is already archived.",
-        },
-      };
-    }
-
-    const { error: updErr } = await supabase
-      .from("properties")
-      .update({
-        archived_at: new Date().toISOString(),
-        is_available: false,
-      })
-      .eq("id", propertyId);
-
-    if (updErr) {
-      return {
-        ok: false,
-        error: mapAdminDbError(updErr),
-      };
-    }
-  } else if (operation === "restore") {
-    if (!prop.archived_at) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_TRANSITION",
-          message: "This listing is not archived.",
-        },
-      };
-    }
-
-    const { error: updErr } = await supabase
-      .from("properties")
-      .update({ archived_at: null })
-      .eq("id", propertyId);
-
-    if (updErr) {
-      return {
-        ok: false,
-        error: mapAdminDbError(updErr),
-      };
-    }
-  }
-
-  const { data: updated } = await supabase
-    .from("properties")
-    .select("id, status, is_verified, is_available, archived_at, updated_at")
-    .eq("id", propertyId)
-    .maybeSingle();
-
-  revalidateVerificationPaths(propertyId);
-
-  return {
-    ok: true,
-    data: {
-      propertyId,
-      operation,
-      status: (updated?.status ?? prop.status) as PropertyLifecycleStatus,
-      isVerified: Boolean(updated?.is_verified ?? false),
-      isAvailable: Boolean(updated?.is_available ?? false),
-      archivedAt: updated?.archived_at ?? null,
-      updatedAt: updated?.updated_at ?? new Date().toISOString(),
+  const result = await executePropertyLifecycleModeration({
+    input,
+    admin: {
+      id: admin.id,
+      role: admin.role,
+      isActive: admin.isActive,
     },
-  };
+    supabase: supabase as unknown as PropertyModerationDbClientLike,
+  });
+
+  if (!result.ok) {
+    return result;
+  }
+
+  revalidateVerificationPaths(result.data.propertyId);
+  return result;
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   type UserAccountRole,
 } from "@/lib/admin/constants";
 import { getAdminOverviewStats, getAdminUserDirectory } from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { sanitizeAdminSearchTerm } from "@/lib/admin/validation";
 import { requireRole } from "@/lib/auth/session";
 
@@ -61,10 +62,7 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
       activeNav="users"
       title="User Management"
       description="Inspect seeker, property owner, and administrator accounts across HostelHelp."
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount + stats.reports.underReviewCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
     >
       <UserDirectoryView
         result={directoryResult}

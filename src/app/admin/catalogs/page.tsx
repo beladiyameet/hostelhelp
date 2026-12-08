@@ -3,6 +3,7 @@ import AdminCatalogsLoading from "@/app/admin/catalogs/loading";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { CatalogsManagementView } from "@/components/admin/CatalogsManagementView";
 import { getAdminCatalogs, getAdminOverviewStats } from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { requireRole } from "@/lib/auth/session";
 
 async function AdminCatalogsContent() {
@@ -19,10 +20,7 @@ async function AdminCatalogsContent() {
       activeNav="catalogs"
       title="Catalogs Management"
       description="Manage Cities, Colleges, and Amenities and control active visibility."
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount + stats.reports.underReviewCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
     >
       <CatalogsManagementView initialData={catalogs} />
     </AdminShell>

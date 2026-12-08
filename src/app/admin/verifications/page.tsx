@@ -8,7 +8,12 @@ import {
   ALL_VERIFICATION_DECISIONS,
   type VerificationDecision,
 } from "@/lib/admin/constants";
-import { getAdminCatalogs, getAdminVerificationQueue } from "@/lib/admin/data";
+import {
+  getAdminCatalogs,
+  getAdminOverviewStats,
+  getAdminVerificationQueue,
+} from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { isValidUuid, sanitizeAdminSearchTerm } from "@/lib/admin/validation";
 import { requireRole } from "@/lib/auth/session";
 
@@ -46,7 +51,7 @@ async function AdminVerificationsContent({
     params.cityId && isValidUuid(params.cityId) ? params.cityId.trim() : "";
   const decision = parseDecisionParam(params.decision);
 
-  const [queueResult, catalogs] = await Promise.all([
+  const [queueResult, catalogs, stats] = await Promise.all([
     getAdminVerificationQueue({
       page: Number.isFinite(page) && page >= 1 ? page : 1,
       decision,
@@ -54,6 +59,7 @@ async function AdminVerificationsContent({
       cityId: cityId || null,
     }),
     getAdminCatalogs(),
+    getAdminOverviewStats(),
   ]);
 
   return (
@@ -62,6 +68,7 @@ async function AdminVerificationsContent({
       activeNav="properties"
       title="Verification Queue"
       description="Inspect submitted listings, filter by city or property, and open submissions for checklist review."
+      badges={getAdminSidebarBadges(stats)}
       actions={
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/properties">

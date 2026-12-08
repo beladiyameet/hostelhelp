@@ -57,3 +57,22 @@ export function sanitizeAdminReturnPath(
   }
   return fallback;
 }
+
+/**
+ * Computes consistent Admin sidebar badge counts from platform overview statistics.
+ */
+export function getAdminSidebarBadges(stats: {
+  pendingVerificationCount: number;
+  reports: {
+    openCount: number;
+    underReviewCount: number;
+  };
+}): {
+  pendingVerifications: number;
+  openReports: number;
+} {
+  return {
+    pendingVerifications: stats.pendingVerificationCount,
+    openReports: stats.reports.openCount + stats.reports.underReviewCount,
+  };
+}

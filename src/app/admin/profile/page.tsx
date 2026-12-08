@@ -1,10 +1,13 @@
 import { Suspense } from "react";
 import { AdminProfileCard } from "@/components/admin/AdminProfileCard";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { getAdminOverviewStats } from "@/lib/admin/data";
+import { getAdminSidebarBadges } from "@/lib/admin/format";
 import { requireRole } from "@/lib/auth/session";
 
 async function AdminProfileContent() {
   const user = await requireRole(["admin"], "/admin/profile");
+  const stats = await getAdminOverviewStats();
 
   return (
     <AdminShell
@@ -12,6 +15,7 @@ async function AdminProfileContent() {
       activeNav="profile"
       title="Admin Profile"
       description="Authenticated administrator account identity and active session controls."
+      badges={getAdminSidebarBadges(stats)}
     >
       <AdminProfileCard user={user} />
     </AdminShell>

@@ -28,6 +28,7 @@ import { getAdminOverviewStats, getAdminUserDetail } from "@/lib/admin/data";
 import {
   formatAdminDate,
   formatAdminDateTime,
+  getAdminSidebarBadges,
   humanizeEnumLabel,
   sanitizeAdminReturnPath,
 } from "@/lib/admin/format";
@@ -65,10 +66,7 @@ async function AdminUserDetailContent({
       activeNav="users"
       title={target.fullName}
       description={`${target.email} • Joined ${formatAdminDate(target.createdAt)}`}
-      badges={{
-        pendingVerifications: stats.pendingVerificationCount,
-        openReports: stats.reports.openCount + stats.reports.underReviewCount,
-      }}
+      badges={getAdminSidebarBadges(stats)}
       actions={
         <Button asChild variant="outline" size="sm">
           <Link href={backHref}>
