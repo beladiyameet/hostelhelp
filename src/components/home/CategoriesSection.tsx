@@ -1,13 +1,12 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, Building, DoorClosed, Home, Users } from "lucide-react";
 import { ACCOMMODATION_CATEGORIES } from "@/data/categories";
-import { cn } from "@/lib/utils";
-import type { CategoryInfo, PropertyCategory } from "@/types/accommodation";
-
-interface CategoriesSectionProps {
-  selectedCategory: PropertyCategory | "all";
-  onSelectCategory: (category: PropertyCategory) => void;
-}
+import {
+  buildDiscoverySearchUrl,
+  parseDiscoverySearchParams,
+} from "@/lib/discovery/search-params";
+import type { CategoryInfo } from "@/types/accommodation";
 
 const CATEGORY_ICONS: Record<CategoryInfo["iconName"], typeof Building> = {
   building: Building,
@@ -17,12 +16,10 @@ const CATEGORY_ICONS: Record<CategoryInfo["iconName"], typeof Building> = {
 };
 
 /**
- * Displays the 4 accommodation categories with visual room photography and filter interaction.
+ * Displays the 4 accommodation categories with visual room photography and
+ * direct links to pre-filtered /search results.
  */
-export function CategoriesSection({
-  selectedCategory,
-  onSelectCategory,
-}: CategoriesSectionProps) {
+export function CategoriesSection() {
   return (
     <section
       id="categories"
@@ -43,26 +40,23 @@ export function CategoriesSection({
         </div>
         <p className="max-w-md text-sm text-muted-foreground">
           Explore hostels, PG accommodation, private rooms, and shared stays.
-          Click any category to filter the listings below.
+          Select any category to browse verified listings.
         </p>
       </div>
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {ACCOMMODATION_CATEGORIES.map((category) => {
           const Icon = CATEGORY_ICONS[category.iconName];
-          const isActive = selectedCategory === category.slug;
+          const searchFilters = parseDiscoverySearchParams({
+            propertyType: category.slug.replace("-", "_"),
+          });
+          const categoryHref = buildDiscoverySearchUrl(searchFilters);
 
           return (
-            <button
+            <Link
               key={category.id}
-              type="button"
-              onClick={() => onSelectCategory(category.slug)}
-              className={cn(
-                "group flex flex-col justify-between overflow-hidden rounded-2xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
-                isActive
-                  ? "border-primary ring-1 ring-primary"
-                  : "border-border hover:border-primary/40"
-              )}
+              href={categoryHref}
+              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div>
                 {/* Category visual preview */}
@@ -75,12 +69,7 @@ export function CategoriesSection({
                     className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   <span
-                    className={cn(
-                      "absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl shadow-sm transition-colors",
-                      isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card/95 text-primary group-hover:bg-primary group-hover:text-primary-foreground"
-                    )}
+                    className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl bg-card/95 text-primary shadow-sm transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                     aria-hidden="true"
                   >
                     <Icon className="h-4 w-4" />
@@ -105,14 +94,14 @@ export function CategoriesSection({
                   {category.idealFor}
                 </span>
                 <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                  <span>{isActive ? "Selected" : "Filter"}</span>
+                  <span>Browse</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"
                   />
                 </span>
               </div>
-            </button>
+            </Link>
           );
         })}
       </div>

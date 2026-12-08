@@ -1,50 +1,24 @@
-import { Info, RotateCcw } from "lucide-react";
-import { PropertyCard } from "@/components/home/PropertyCard";
+import Link from "next/link";
+import { AlertCircle, ArrowRight, Building2, PlusCircle, ShieldCheck } from "lucide-react";
+import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
 import { Button } from "@/components/ui/button";
-import { POPULAR_CITIES } from "@/data/cities";
-import { ACCOMMODATION_CATEGORIES } from "@/data/categories";
-import type {
-  CitySlug,
-  DemoProperty,
-  PropertyCategory,
-} from "@/types/accommodation";
+import type { PublicListingSummary } from "@/lib/discovery/data";
 
 interface FeaturedPropertiesSectionProps {
-  properties: DemoProperty[];
-  selectedCity: CitySlug | "all";
-  selectedCategory: PropertyCategory | "all";
-  onCityChange: (city: CitySlug | "all") => void;
-  onCategoryChange: (category: PropertyCategory | "all") => void;
-  onResetFilters: () => void;
-  onInspectDemo: (property: DemoProperty) => void;
+  listings: PublicListingSummary[];
+  totalCount: number;
+  hasError?: boolean;
 }
 
 /**
- * Displays featured sample properties with transparent demo labeling and client-side filtering.
+ * Displays live publicly eligible property listings fetched from
+ * public_property_listings using existing discovery cards and /properties/[id] links.
  */
 export function FeaturedPropertiesSection({
-  properties,
-  selectedCity,
-  selectedCategory,
-  onCityChange,
-  onCategoryChange,
-  onResetFilters,
-  onInspectDemo,
+  listings,
+  totalCount,
+  hasError = false,
 }: FeaturedPropertiesSectionProps) {
-  const hasActiveFilters =
-    selectedCity !== "all" || selectedCategory !== "all";
-
-  const activeCityName =
-    selectedCity === "all"
-      ? "All cities"
-      : POPULAR_CITIES.find((c) => c.slug === selectedCity)?.name ?? selectedCity;
-
-  const activeCategoryName =
-    selectedCategory === "all"
-      ? "All stay types"
-      : ACCOMMODATION_CATEGORIES.find((cat) => cat.slug === selectedCategory)
-          ?.title ?? selectedCategory;
-
   return (
     <section
       id="featured-properties"
@@ -55,123 +29,91 @@ export function FeaturedPropertiesSection({
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Featured Demo Properties
+              Verified Properties
             </p>
             <h2
               id="featured-properties-heading"
               className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
             >
-              Explore sample stays across Gujarat
+              Explore verified stays across Gujarat
             </h2>
           </div>
 
-          {/* Transparent demo disclaimer */}
-          <div className="inline-flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <span>
-              <strong>Demo Listings Only:</strong> Sample data for Phase 1
-              preview. Not live or verified inventory.
-            </span>
-          </div>
-        </div>
-
-        {/* Quick filter bar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">
-              Showing:
-            </span>
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-              {activeCityName}
-            </span>
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-              {activeCategoryName}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              ({properties.length} sample{" "}
-              {properties.length === 1 ? "listing" : "listings"})
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter demo listings by city"
-              value={selectedCity}
-              onChange={(event) =>
-                onCityChange(event.target.value as CitySlug | "all")
-              }
-              className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="all">All Cities</option>
-              {POPULAR_CITIES.map((city) => (
-                <option key={city.id} value={city.slug}>
-                  {city.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Filter demo listings by property type"
-              value={selectedCategory}
-              onChange={(event) =>
-                onCategoryChange(event.target.value as PropertyCategory | "all")
-              }
-              className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="all">All Types</option>
-              {ACCOMMODATION_CATEGORIES.map((category) => (
-                <option key={category.id} value={category.slug}>
-                  {category.title}
-                </option>
-              ))}
-            </select>
-
-            {hasActiveFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onResetFilters}
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset</span>
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Property grid or honest empty filter state */}
-        {properties.length > 0 ? (
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {properties.map((property) => (
-              <PropertyCard
-                key={property.id}
-                property={property}
-                onInspectDemo={onInspectDemo}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs font-medium text-emerald-900">
+              <ShieldCheck
+                className="h-4 w-4 shrink-0 text-primary"
+                aria-hidden="true"
               />
+              <span>Admin-approved listings with live room availability</span>
+            </div>
+
+            <Button asChild variant="outline" size="sm">
+              <Link href="/search">
+                <span>
+                  {totalCount > 0
+                    ? `View all ${totalCount} ${totalCount === 1 ? "stay" : "stays"}`
+                    : "Explore search"}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {hasError ? (
+          <div
+            role="alert"
+            className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/60 p-8 text-center"
+          >
+            <AlertCircle
+              className="h-7 w-7 text-red-700"
+              aria-hidden="true"
+            />
+            <h3 className="mt-3 text-base font-bold text-foreground">
+              Unable to load featured listings right now
+            </h3>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">
+              Please open the full search directory to view current verified
+              accommodations.
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-4">
+              <Link href="/search">Open Verified Search</Link>
+            </Button>
+          </div>
+        ) : listings.length > 0 ? (
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {listings.map((listing) => (
+              <PropertyListingCard key={listing.id} listing={listing} />
             ))}
           </div>
         ) : (
           <div className="mt-8 rounded-2xl border border-dashed border-border bg-background p-10 text-center">
-            <h3 className="text-lg font-bold text-foreground">
-              No sample listings match this filter yet
+            <Building2
+              className="mx-auto h-8 w-8 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <h3 className="mt-3 text-lg font-bold text-foreground">
+              No verified stays are available right now
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              {activeCityName} stays are part of our Gujarat expansion roadmap.
-              Reset filters to inspect all Phase 1 demo properties.
+              Check back shortly as property owners complete verification, or
+              list your hostel or PG property directly.
             </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onResetFilters}
-              className="mt-5"
-            >
-              Show all sample listings
-            </Button>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <Button asChild variant="outline">
+                <Link href="/search">Browse Search Directory</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/owner/properties/new">
+                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>List Your Property</span>
+                </Link>
+              </Button>
+            </div>
           </div>
         )}
       </div>
     </section>
   );
 }
-

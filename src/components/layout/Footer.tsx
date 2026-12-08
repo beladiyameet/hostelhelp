@@ -1,19 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
-import type { NavActionType } from "@/components/layout/Navbar";
-
-interface FooterProps {
-  onActionSelect: (action: NavActionType | "terms" | "privacy" | "contact") => void;
-}
 
 const FOOTER_LINK_CLASS =
-  "inline-flex items-center gap-1.5 text-sm leading-6 text-emerald-100/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 rounded-sm cursor-pointer";
+  "inline-flex items-center gap-1.5 text-sm leading-6 text-emerald-100/80 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 rounded-sm";
 
 /**
  * Site footer with HostelHelp branding, platform navigation, support links, and copyright.
  */
-export function Footer({ onActionSelect }: FooterProps) {
+export function Footer() {
   return (
     <footer className="border-t border-emerald-950/30 bg-[#0f241f] text-emerald-50">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
@@ -42,28 +37,27 @@ export function Footer({ onActionSelect }: FooterProps) {
             </h2>
             <ul className="mt-4 space-y-2.5">
               <li>
-                <Link href="#top" className={FOOTER_LINK_CLASS}>
+                <Link href="/" className={FOOTER_LINK_CLASS}>
                   Home
                 </Link>
               </li>
               <li>
-                <Link href="#featured-properties" className={FOOTER_LINK_CLASS}>
+                <Link href="/search" className={FOOTER_LINK_CLASS}>
                   Explore Properties
                 </Link>
               </li>
               <li>
-                <Link href="#why-hostelhelp" className={FOOTER_LINK_CLASS}>
+                <Link href="/#why-hostelhelp" className={FOOTER_LINK_CLASS}>
                   About Us
                 </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onActionSelect("list-property")}
+                <Link
+                  href="/owner/properties/new"
                   className={FOOTER_LINK_CLASS}
                 >
                   List Your Property
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
@@ -75,32 +69,20 @@ export function Footer({ onActionSelect }: FooterProps) {
             </h2>
             <ul className="mt-4 space-y-2.5">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onActionSelect("contact")}
-                  className={FOOTER_LINK_CLASS}
-                >
+                <Link href="/contact" className={FOOTER_LINK_CLASS}>
                   <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Contact Us</span>
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onActionSelect("terms")}
-                  className={FOOTER_LINK_CLASS}
-                >
+                <Link href="/terms" className={FOOTER_LINK_CLASS}>
                   Terms of Service
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onActionSelect("privacy")}
-                  className={FOOTER_LINK_CLASS}
-                >
+                <Link href="/privacy" className={FOOTER_LINK_CLASS}>
                   Privacy Policy
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
@@ -112,12 +94,11 @@ export function Footer({ onActionSelect }: FooterProps) {
             </h2>
             <p className="mt-4 text-sm leading-6 text-emerald-100/80">
               Serving student corridors across Surat, Ahmedabad, Vadodara,
-              Rajkot, and Gandhinagar. Official social channels will be added at
-              launch.
+              Rajkot, and Gandhinagar.
             </p>
             <div className="mt-4">
               <Link
-                href="#popular-cities"
+                href="/#popular-cities"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-300 transition-colors hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 rounded-sm"
               >
                 <span>Explore Gujarat cities</span>
@@ -130,7 +111,7 @@ export function Footer({ onActionSelect }: FooterProps) {
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-emerald-800/60 pt-6 text-xs leading-5 text-emerald-100/70 sm:flex-row sm:items-center">
           <p>© 2026 HostelHelp. All rights reserved.</p>
           <p>
-            Sample demo listings are displayed for layout and discovery preview.
+            Verified hostels, PGs, and student rentals across Gujarat.
           </p>
         </div>
       </div>

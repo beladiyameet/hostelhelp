@@ -7,29 +7,21 @@ import { BrandLogo } from "@/components/layout/BrandLogo";
 import { GuestAuthActions } from "@/components/layout/GuestAuthActions";
 import { Button } from "@/components/ui/button";
 
-export type NavActionType = "login" | "register" | "list-property";
-
 interface NavbarProps {
-  onActionSelect: (action: NavActionType) => void;
   desktopAuthSlot?: React.ReactNode;
   mobileAuthSlot?: React.ReactNode;
 }
 
 const NAV_LINKS = [
-  { label: "Home", href: "#top" },
-  { label: "Explore Properties", href: "#featured-properties" },
-  { label: "About Us", href: "#why-hostelhelp" },
+  { label: "Home", href: "/" },
+  { label: "Explore Properties", href: "/search" },
+  { label: "About Us", href: "/#why-hostelhelp" },
 ] as const;
 
 /**
  * Sticky responsive top navigation bar with desktop actions and mobile drawer.
  */
-export function Navbar({
-  onActionSelect,
-  desktopAuthSlot,
-  mobileAuthSlot,
-}: NavbarProps) {
-  void onActionSelect;
+export function Navbar({ desktopAuthSlot, mobileAuthSlot }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (

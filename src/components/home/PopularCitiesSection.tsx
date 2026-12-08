@@ -1,22 +1,36 @@
+import Link from "next/link";
 import { ArrowUpRight, Compass, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { POPULAR_CITIES } from "@/data/cities";
+import type { CachedCityItem, CachedCollegeItem } from "@/lib/discovery/catalogs";
+import {
+  buildDiscoverySearchUrl,
+  parseDiscoverySearchParams,
+} from "@/lib/discovery/search-params";
 import { cn } from "@/lib/utils";
-import type { CitySlug } from "@/types/accommodation";
 
 interface PopularCitiesSectionProps {
-  selectedCity: CitySlug | "all";
-  onSelectCity: (city: CitySlug) => void;
+  cities: CachedCityItem[];
+  colleges: CachedCollegeItem[];
 }
 
 /**
- * Displays the initial launch city (Surat) and Gujarat expansion cities.
- * Driven entirely by src/data/cities.ts so new cities can be added seamlessly.
+ * Displays active Gujarat cities from the cached public catalog and navigates
+ * directly to /search filtered by the selected city.
  */
 export function PopularCitiesSection({
-  selectedCity,
-  onSelectCity,
+  cities,
+  colleges,
 }: PopularCitiesSectionProps) {
+  const collegesByCityId = new Map<string, CachedCollegeItem[]>();
+  for (const college of colleges) {
+    const existing = collegesByCityId.get(college.cityId);
+    if (existing) {
+      existing.push(college);
+    } else {
+      collegesByCityId.set(college.cityId, [college]);
+    }
+  }
+
   return (
     <section
       id="popular-cities"
@@ -36,86 +50,104 @@ export function PopularCitiesSection({
           </h2>
         </div>
         <p className="max-w-md text-sm text-muted-foreground">
-          Pick a city card to preview matching demo properties and popular
-          student neighborhoods.
+          Pick a city card to browse verified hostels, PGs, and student rooms
+          near active campus corridors.
         </p>
       </div>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-        {POPULAR_CITIES.map((city) => {
-          const isSelected = selectedCity === city.slug;
+      {cities.length > 0 ? (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          {cities.map((city) => {
+            const cityColleges = collegesByCityId.get(city.id) ?? [];
+            const highlights = cityColleges
+              .slice(0, 3)
+              .map((col) => col.shortName ?? col.locality);
+            const cityHref = buildDiscoverySearchUrl(
+              parseDiscoverySearchParams({ city: city.slug })
+            );
 
-          return (
-            <button
-              key={city.id}
-              type="button"
-              onClick={() => onSelectCity(city.slug)}
-              className={cn(
-                "group flex flex-col justify-between rounded-2xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
-                city.isLaunchCity
-                  ? "border-primary/50 bg-gradient-to-b from-secondary/60 to-card"
-                  : "border-border",
-                isSelected && "ring-2 ring-primary"
-              )}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl",
-                      city.isLaunchCity
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-primary"
-                    )}
-                    aria-hidden="true"
-                  >
-                    <MapPin className="h-4 w-4" />
-                  </span>
-                  {city.isLaunchCity ? (
-                    <Badge variant="primary">Launch City</Badge>
-                  ) : (
-                    <ArrowUpRight
-                      className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-
-                <h3 className="mt-4 text-lg font-bold text-foreground">
-                  {city.name}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {city.tagline}
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {city.areaHighlights.map((area) => (
+            return (
+              <Link
+                key={city.id}
+                href={cityHref}
+                className={cn(
+                  "group flex flex-col justify-between rounded-2xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  city.isLaunchCity
+                    ? "border-primary/50 bg-gradient-to-b from-secondary/60 to-card"
+                    : "border-border"
+                )}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      key={area}
-                      className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground"
+                      className={cn(
+                        "flex h-9 w-9 items-center justify-center rounded-xl",
+                        city.isLaunchCity
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-primary"
+                      )}
+                      aria-hidden="true"
                     >
-                      {area}
+                      <MapPin className="h-4 w-4" />
                     </span>
-                  ))}
-                </div>
-              </div>
+                    {city.isLaunchCity ? (
+                      <Badge variant="primary">Launch City</Badge>
+                    ) : (
+                      <ArrowUpRight
+                        className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
 
-              <p className="mt-4 border-t border-border/70 pt-3 text-[11px] font-medium text-muted-foreground">
-                {city.demoScopeLabel}
-              </p>
-            </button>
-          );
-        })}
-      </div>
+                  <h3 className="mt-4 text-lg font-bold text-foreground">
+                    {city.name}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {city.tagline ??
+                      `Verified hostels, PGs, and student stays across ${city.name}.`}
+                  </p>
+
+                  {highlights.length > 0 ? (
+                    <div className="mt-3 flex flex-wrap gap-1">
+                      {highlights.map((label, idx) => (
+                        <span
+                          key={`${city.id}-hl-${idx}`}
+                          className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground"
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
+                <p className="mt-4 border-t border-border/70 pt-3 text-[11px] font-medium text-muted-foreground">
+                  {cityColleges.length > 0
+                    ? `${cityColleges.length} ${cityColleges.length === 1 ? "campus" : "campuses"} · ${city.state}`
+                    : `Browse stays in ${city.name}`}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-8 rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          No active cities are currently configured. Browse{" "}
+          <Link href="/search" className="font-semibold text-primary hover:underline">
+            all listings
+          </Link>
+          .
+        </div>
+      )}
 
       <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
         <Compass className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <span>
-          Future Gujarat rollouts including Anand and additional university
-          towns are supported by the multi-city data model.
+          Multi-city expansion across Gujarat is managed dynamically through the
+          active city catalog.
         </span>
       </div>
     </section>
   );
 }
-

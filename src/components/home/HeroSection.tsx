@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   CheckCircle2,
@@ -7,19 +10,21 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
-import Link from "next/link";
 import { HeroImageSlider } from "@/components/home/HeroImageSlider";
 import { Button } from "@/components/ui/button";
-import { POPULAR_CITIES } from "@/data/cities";
-import { ACCOMMODATION_CATEGORIES } from "@/data/categories";
-import type { CitySlug, PropertyCategory } from "@/types/accommodation";
+import type { CachedCityItem } from "@/lib/discovery/catalogs";
+import {
+  PROPERTY_TYPES,
+  PROPERTY_TYPE_LABELS,
+  type DiscoveryPropertyType,
+} from "@/lib/discovery/constants";
+import {
+  buildDiscoverySearchUrl,
+  parseDiscoverySearchParams,
+} from "@/lib/discovery/search-params";
 
 interface HeroSectionProps {
-  selectedCity: CitySlug | "all";
-  selectedCategory: PropertyCategory | "all";
-  onCityChange: (city: CitySlug | "all") => void;
-  onCategoryChange: (category: PropertyCategory | "all") => void;
-  onSearchSubmit: () => void;
+  cities: CachedCityItem[];
 }
 
 const VALUE_PILLS = [
@@ -29,19 +34,26 @@ const VALUE_PILLS = [
 ] as const;
 
 /**
- * Hero section featuring the clear HostelHelp value proposition, city/type search,
- * and responsive accommodation showcase slider.
+ * Hero section featuring the clear HostelHelp value proposition, live city/type
+ * search routing to /search, and responsive accommodation showcase slider.
  */
-export function HeroSection({
-  selectedCity,
-  selectedCategory,
-  onCityChange,
-  onCategoryChange,
-  onSearchSubmit,
-}: HeroSectionProps) {
+export function HeroSection({ cities }: HeroSectionProps) {
+  const router = useRouter();
+  const [selectedCity, setSelectedCity] = useState<string>("all");
+  const [selectedPropertyType, setSelectedPropertyType] = useState<
+    DiscoveryPropertyType | "all"
+  >("all");
+
+  const resolvedFilters = parseDiscoverySearchParams({
+    city: selectedCity !== "all" ? selectedCity : undefined,
+    propertyType:
+      selectedPropertyType !== "all" ? selectedPropertyType : undefined,
+  });
+  const searchHref = buildDiscoverySearchUrl(resolvedFilters);
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSearchSubmit();
+    router.push(searchHref);
   };
 
   return (
@@ -109,13 +121,11 @@ export function HeroSection({
                   <select
                     id="hero-city-select"
                     value={selectedCity}
-                    onChange={(event) =>
-                      onCityChange(event.target.value as CitySlug | "all")
-                    }
+                    onChange={(event) => setSelectedCity(event.target.value)}
                     className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="all">All Gujarat Cities</option>
-                    {POPULAR_CITIES.map((city) => (
+                    {cities.map((city) => (
                       <option key={city.id} value={city.slug}>
                         {city.name}
                         {city.isLaunchCity ? " (Launch City)" : ""}
@@ -138,18 +148,18 @@ export function HeroSection({
                   </label>
                   <select
                     id="hero-category-select"
-                    value={selectedCategory}
+                    value={selectedPropertyType}
                     onChange={(event) =>
-                      onCategoryChange(
-                        event.target.value as PropertyCategory | "all"
+                      setSelectedPropertyType(
+                        event.target.value as DiscoveryPropertyType | "all"
                       )
                     }
                     className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="all">All Stay Types</option>
-                    {ACCOMMODATION_CATEGORIES.map((category) => (
-                      <option key={category.id} value={category.slug}>
-                        {category.title}
+                    {PROPERTY_TYPES.map((propertyType) => (
+                      <option key={propertyType} value={propertyType}>
+                        {PROPERTY_TYPE_LABELS[propertyType]}
                       </option>
                     ))}
                   </select>
@@ -165,25 +175,12 @@ export function HeroSection({
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-                <span>Filters the sample demo listings below.</span>
+                <span>Search verified stays across active Gujarat cities.</span>
                 <Link
-                  href={(() => {
-                    const params = new URLSearchParams();
-                    if (selectedCity !== "all") {
-                      params.set("city", selectedCity);
-                    }
-                    if (selectedCategory !== "all") {
-                      params.set(
-                        "propertyType",
-                        selectedCategory.replace("-", "_")
-                      );
-                    }
-                    const qs = params.toString();
-                    return qs ? `/search?${qs}` : "/search";
-                  })()}
+                  href={searchHref}
                   className="font-semibold text-primary underline-offset-4 hover:underline"
                 >
-                  Open Live Verified Search &rarr;
+                  More Search Filters &rarr;
                 </Link>
               </div>
             </form>
