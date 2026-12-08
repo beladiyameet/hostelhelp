@@ -1,10 +1,17 @@
 import { Suspense } from "react";
+import AdminCatalogsLoading from "@/app/admin/catalogs/loading";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminUpcomingNotice } from "@/components/admin/AdminUpcomingNotice";
+import { CatalogsManagementView } from "@/components/admin/CatalogsManagementView";
+import { getAdminCatalogs, getAdminOverviewStats } from "@/lib/admin/data";
 import { requireRole } from "@/lib/auth/session";
 
-async function AdminCatalogsPlaceholderContent() {
+async function AdminCatalogsContent() {
   const user = await requireRole(["admin"], "/admin/catalogs");
+
+  const [catalogs, stats] = await Promise.all([
+    getAdminCatalogs(),
+    getAdminOverviewStats(),
+  ]);
 
   return (
     <AdminShell
@@ -12,19 +19,20 @@ async function AdminCatalogsPlaceholderContent() {
       activeNav="catalogs"
       title="Catalogs Management"
       description="Manage Cities, Colleges, and Amenities and control active visibility."
+      badges={{
+        pendingVerifications: stats.pendingVerificationCount,
+        openReports: stats.reports.openCount + stats.reports.underReviewCount,
+      }}
     >
-      <AdminUpcomingNotice
-        phaseLabel="Scheduled for Phase 4"
-        summary="This module will provide tabbed management for Cities, Colleges, and Amenities with create/edit dialogs and active/inactive toggling."
-      />
+      <CatalogsManagementView initialData={catalogs} />
     </AdminShell>
   );
 }
 
 export default function AdminCatalogsPage() {
   return (
-    <Suspense fallback={null}>
-      <AdminCatalogsPlaceholderContent />
+    <Suspense fallback={<AdminCatalogsLoading />}>
+      <AdminCatalogsContent />
     </Suspense>
   );
 }
