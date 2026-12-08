@@ -338,6 +338,12 @@ export function validateReportUpdateInput(raw: {
     typeof raw?.resolutionNotes === "string"
       ? raw.resolutionNotes.trim()
       : "";
+  if (status === "resolved" || status === "dismissed") {
+    if (notes.length < 5) {
+      fieldErrors.resolutionNotes =
+        "Moderation notes are required (at least 5 characters) when resolving or dismissing a report.";
+    }
+  }
   if (notes.length > MAX_REVIEW_NOTES_LENGTH) {
     fieldErrors.resolutionNotes = `Resolution notes cannot exceed ${MAX_REVIEW_NOTES_LENGTH} characters.`;
   }

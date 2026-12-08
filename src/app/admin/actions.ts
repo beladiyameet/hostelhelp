@@ -16,13 +16,16 @@ import {
   validateAmenityMutationInput,
   validateCityMutationInput,
   validateCollegeMutationInput,
-  validateReportUpdateInput,
   validateReviewVerificationInput,
   type AmenityMutationInput,
   type CityMutationInput,
   type CollegeMutationInput,
   type ReviewVerificationInput,
 } from "@/lib/admin/validation";
+import {
+  executeAdminReportModeration,
+  type AdminReportsDbClientLike,
+} from "@/lib/admin/report-moderation-service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -760,50 +763,35 @@ export async function updateReportStatusAction(input: {
   status: string;
   resolutionNotes?: string | null;
 }): Promise<AdminActionResult<UpdateReportStatusResult>> {
-  await requireRole(["admin"], "/admin");
-
-  const validation = validateReportUpdateInput(input);
-  if (!validation.valid) {
-    return {
-      ok: false,
-      error: {
-        code: "INVALID_INPUT",
-        message: validation.message,
-        fieldErrors: validation.fieldErrors,
-      },
-    };
-  }
-
-  const { reportId, status, resolutionNotes } = validation.data;
+  const admin = await requireRole(["admin"], "/admin");
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("reports")
-    .update({
-      status,
-      resolution_notes: resolutionNotes,
-    })
-    .eq("id", reportId)
-    .select("id, status, reviewed_by, updated_at")
-    .single();
+  const result = await executeAdminReportModeration({
+    input,
+    admin: {
+      id: admin.id,
+      role: admin.role,
+      isActive: admin.isActive,
+    },
+    supabase: supabase as unknown as AdminReportsDbClientLike,
+  });
 
-  if (error) {
-    return {
-      ok: false,
-      error: mapAdminDbError(error),
-    };
+  if (!result.ok) {
+    return result;
   }
 
   revalidatePath("/admin");
   revalidatePath("/admin/reports");
+  revalidatePath(`/admin/reports/${result.data.reportId}`);
+  revalidatePath(`/admin/properties/${result.data.propertyId}`);
 
   return {
     ok: true,
     data: {
-      reportId: data.id,
-      status: data.status as ReportModerationTargetStatus,
-      reviewedBy: data.reviewed_by,
-      updatedAt: data.updated_at,
+      reportId: result.data.reportId,
+      status: result.data.status,
+      reviewedBy: result.data.reviewedBy,
+      updatedAt: result.data.updatedAt,
     },
   };
 }

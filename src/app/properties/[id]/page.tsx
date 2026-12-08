@@ -21,6 +21,7 @@ import { DiscoveryNavbar } from "@/components/discovery/DiscoveryNavbar";
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
 import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySection";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
+import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -507,6 +508,11 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                   cityName={property.cityName}
                   roomOptions={property.roomOptions}
                 />
+              </Suspense>
+
+              {/* Seeker Report Listing Section */}
+              <Suspense fallback={null}>
+                <PropertyReportSection propertyId={property.id} />
               </Suspense>
             </CardContent>
           </Card>

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getCurrentUser, type AuthenticatedUser } from "@/lib/auth/session";
 import {
   ADMIN_SIGNED_MEDIA_TTL_SECONDS,
+  REPORT_REASONS,
   type AdminAmenityCategory,
   type PropertyLifecycleStatus,
   type ReportReason,
@@ -301,6 +302,28 @@ export interface AdminReportItem {
   resolutionNotes: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminReportDetail extends AdminReportItem {
+  reporterRole: UserAccountRole | null;
+  reporterIsActive: boolean | null;
+  reviewerRole: UserAccountRole | null;
+  property: {
+    id: string;
+    title: string;
+    slug: string;
+    locality: string;
+    cityName: string;
+    propertyType: string;
+    genderPolicy: string;
+    status: PropertyLifecycleStatus;
+    isVerified: boolean;
+    isAvailable: boolean;
+    archivedAt: string | null;
+    ownerId: string;
+    ownerDisplayName: string | null;
+  } | null;
+  propertyReportCount: number;
 }
 
 export interface AdminCatalogData {
@@ -1322,9 +1345,11 @@ export async function getAdminReports(options?: {
   page?: number;
   pageSize?: number;
   status?: ReportStatus | "all";
+  search?: string;
 }): Promise<PaginatedAdminResult<AdminReportItem>> {
   const { supabase } = await requireAdminContext();
   const { page, pageSize, from, to } = normalizePagination(options);
+  const search = sanitizeAdminSearchTerm(options?.search);
 
   let query = supabase
     .from("reports")
@@ -1339,10 +1364,44 @@ export async function getAdminReports(options?: {
     query = query.eq("status", options.status);
   }
 
+  if (search) {
+    const normalizedSearch = search.toLowerCase();
+    const underscoreSearch = normalizedSearch.replaceAll(" ", "_");
+    const matchingReasons = REPORT_REASONS.filter(
+      (r) =>
+        r.includes(underscoreSearch) ||
+        r.replaceAll("_", " ").includes(normalizedSearch)
+    );
+
+    const { data: matchingProps, error: propSearchError } = await supabase
+      .from("properties")
+      .select("id")
+      .or(`title.ilike.%${search}%,locality.ilike.%${search}%`)
+      .limit(200);
+
+    if (propSearchError) {
+      throw new Error("Failed to search property metadata for reports.");
+    }
+
+    const matchingPropIds = (matchingProps ?? []).map((p) => p.id);
+    const orClauses: string[] = [`details.ilike.%${search}%`];
+    for (const matchedReason of matchingReasons) {
+      orClauses.push(`reason.eq.${matchedReason}`);
+    }
+    if (matchingPropIds.length > 0) {
+      orClauses.push(`property_id.in.(${matchingPropIds.join(",")})`);
+    }
+    query = query.or(orClauses.join(","));
+  }
+
   const { data: rows, count, error } = await query;
+  if (error) {
+    throw new Error("Failed to load moderation reports.");
+  }
+
   const totalCount = count ?? 0;
 
-  if (error || !rows || rows.length === 0) {
+  if (!rows || rows.length === 0) {
     return {
       items: [],
       totalCount,
@@ -1411,6 +1470,145 @@ export async function getAdminReports(options?: {
     page,
     pageSize,
     totalPages: Math.ceil(totalCount / pageSize),
+  };
+}
+
+/**
+ * Loads full report details and limited non-sensitive property/reporter context
+ * via authenticated Admin RLS. Excludes private verification evidence and contact secrets.
+ */
+export async function getAdminReportDetail(
+  reportId: string
+): Promise<AdminReportDetail | null> {
+  const { supabase } = await requireAdminContext();
+  if (!isValidUuid(reportId)) {
+    return null;
+  }
+
+  const { data: row, error } = await supabase
+    .from("reports")
+    .select(
+      "id, property_id, reporter_id, reason, details, status, reviewed_by, resolution_notes, created_at, updated_at"
+    )
+    .eq("id", reportId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("Failed to load report details.");
+  }
+  if (!row) {
+    return null;
+  }
+
+  const [propRes, reportCountRes] = await Promise.all([
+    supabase
+      .from("properties")
+      .select(
+        "id, owner_id, city_id, title, slug, locality, property_type, gender_policy, status, is_verified, is_available, archived_at"
+      )
+      .eq("id", row.property_id)
+      .maybeSingle(),
+    supabase
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .eq("property_id", row.property_id),
+  ]);
+
+  const prop = propRes.data;
+  const profileIds = Array.from(
+    new Set(
+      [row.reporter_id, row.reviewed_by, prop?.owner_id].filter(
+        (id): id is string => Boolean(id)
+      )
+    )
+  );
+  const roleLookupIds = Array.from(
+    new Set(
+      [row.reporter_id, row.reviewed_by].filter((id): id is string =>
+        Boolean(id)
+      )
+    )
+  );
+
+  const [pubProfilesRes, roleProfilesRes, cityRes] = await Promise.all([
+    profileIds.length > 0
+      ? supabase
+          .from("public_profiles")
+          .select("id, display_name, host_display_name")
+          .in("id", profileIds)
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            display_name: string;
+            host_display_name: string | null;
+          }[],
+          error: null,
+        }),
+    roleLookupIds.length > 0
+      ? supabase
+          .from("profiles")
+          .select("id, role, is_active")
+          .in("id", roleLookupIds)
+      : Promise.resolve({
+          data: [] as { id: string; role: string; is_active: boolean }[],
+          error: null,
+        }),
+    prop?.city_id
+      ? supabase
+          .from("cities")
+          .select("id, name")
+          .eq("id", prop.city_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+
+  const pubById = new Map((pubProfilesRes.data ?? []).map((p) => [p.id, p]));
+  const roleById = new Map((roleProfilesRes.data ?? []).map((p) => [p.id, p]));
+
+  const reporterPub = row.reporter_id ? pubById.get(row.reporter_id) : null;
+  const reporterMeta = row.reporter_id ? roleById.get(row.reporter_id) : null;
+  const reviewerPub = row.reviewed_by ? pubById.get(row.reviewed_by) : null;
+  const reviewerMeta = row.reviewed_by ? roleById.get(row.reviewed_by) : null;
+  const ownerPub = prop?.owner_id ? pubById.get(prop.owner_id) : null;
+
+  return {
+    id: row.id,
+    propertyId: row.property_id,
+    propertyTitle: prop?.title ?? null,
+    propertyLocality: prop?.locality ?? null,
+    propertyStatus: prop ? (prop.status as PropertyLifecycleStatus) : null,
+    reporterId: row.reporter_id,
+    reporterDisplayName: reporterPub?.display_name ?? null,
+    reporterRole: reporterMeta ? (reporterMeta.role as UserAccountRole) : null,
+    reporterIsActive: reporterMeta ? Boolean(reporterMeta.is_active) : null,
+    reason: row.reason as ReportReason,
+    details: row.details,
+    status: row.status as ReportStatus,
+    reviewedBy: row.reviewed_by,
+    reviewerDisplayName: reviewerPub?.display_name ?? null,
+    reviewerRole: reviewerMeta ? (reviewerMeta.role as UserAccountRole) : null,
+    resolutionNotes: row.resolution_notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    property: prop
+      ? {
+          id: prop.id,
+          title: prop.title,
+          slug: prop.slug,
+          locality: prop.locality,
+          cityName: cityRes.data?.name ?? "Gujarat",
+          propertyType: prop.property_type,
+          genderPolicy: prop.gender_policy,
+          status: prop.status as PropertyLifecycleStatus,
+          isVerified: Boolean(prop.is_verified),
+          isAvailable: Boolean(prop.is_available),
+          archivedAt: prop.archived_at,
+          ownerId: prop.owner_id,
+          ownerDisplayName:
+            ownerPub?.host_display_name ?? ownerPub?.display_name ?? null,
+        }
+      : null,
+    propertyReportCount: reportCountRes.count ?? 0,
   };
 }
 
