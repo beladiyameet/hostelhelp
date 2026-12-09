@@ -1,0 +1,41 @@
+export const NOTIFICATION_TYPES = [
+  "inquiry_received",
+  "message_received",
+  "listing_approved",
+  "listing_rejected",
+  "listing_suspended",
+  "report_update",
+  "system",
+] as const;
+
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const NOTIFICATION_ENTITY_TYPES = [
+  "property",
+  "room_option",
+  "inquiry",
+  "conversation",
+  "verification_record",
+  "report",
+] as const;
+
+export type NotificationEntityType = (typeof NOTIFICATION_ENTITY_TYPES)[number];
+
+export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
+  inquiry_received: "New Inquiry",
+  message_received: "New Message",
+  listing_approved: "Listing Approved",
+  listing_rejected: "Verification Update",
+  listing_suspended: "Listing Suspended",
+  report_update: "Report Update",
+  system: "Account Update",
+};
+
+export const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 20;
+export const MAX_NOTIFICATIONS_PAGE_SIZE = 50;
+
+export interface NotificationActionResult<T = undefined> {
+  ok: boolean;
+  message?: string;
+  data?: T;
+}

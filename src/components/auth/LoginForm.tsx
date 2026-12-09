@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -10,7 +10,11 @@ import {
   Loader2,
   LogIn,
 } from "lucide-react";
-import { loginAction, type AuthActionState } from "@/app/auth/actions";
+import {
+  loginAction,
+  resendVerificationEmailAction,
+  type AuthActionState,
+} from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
 
 interface LoginFormProps {
@@ -37,18 +41,43 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
+  const [resendState, setResendState] =
+    useState<AuthActionState>(INITIAL_STATE);
+  const [isResending, startResendTransition] = useTransition();
 
   const errorBanner =
     clientError ??
     (state.status === "error" ? state.message : undefined) ??
     initialError;
 
+  const canResendVerification = Boolean(
+    errorBanner &&
+      errorBanner.toLowerCase().includes("confirm your email") &&
+      email.trim().includes("@")
+  );
+
+  const handleResendVerification = () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes("@")) return;
+    startResendTransition(async () => {
+      const payload = new FormData();
+      payload.set("email", trimmedEmail);
+      const nextState = await resendVerificationEmailAction(
+        INITIAL_STATE,
+        payload
+      );
+      setResendState(nextState);
+    });
+  };
+
   const successBanner =
     initialMessage === "signed_out"
       ? "You have been signed out safely."
-      : state.status === "success"
-        ? state.message
-        : undefined;
+      : initialMessage === "password_updated"
+        ? "Your password has been updated. Please sign in with your new password."
+        : state.status === "success"
+          ? state.message
+          : undefined;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     const trimmedEmail = email.trim();
@@ -76,7 +105,41 @@ export function LoginForm({
           className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-900"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
-          <span>{errorBanner}</span>
+          <div className="space-y-2">
+            <p>{errorBanner}</p>
+            {canResendVerification ? (
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={isResending}
+                className="text-xs font-semibold text-red-950 underline underline-offset-2 hover:text-red-700 disabled:opacity-60 cursor-pointer"
+              >
+                {isResending
+                  ? "Sending verification email..."
+                  : "Resend verification email"}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {resendState.status === "error" && resendState.message ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-900"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+          <span>{resendState.message}</span>
+        </div>
+      ) : null}
+
+      {resendState.status === "success" && resendState.message ? (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <span>{resendState.message}</span>
         </div>
       ) : null}
 
@@ -111,12 +174,20 @@ export function LoginForm({
       </div>
 
       <div>
-        <label
-          htmlFor="login-password"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Password
-        </label>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label
+            htmlFor="login-password"
+            className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
+            Password
+          </label>
+          <Link
+            href="/forgot-password"
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <div className="relative">
           <input
             id="login-password"

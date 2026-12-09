@@ -151,6 +151,9 @@ interface PublicListingRow {
   cover_image_path: string | null;
 }
 
+const PUBLIC_LISTING_SELECT =
+  "id, city_id, nearby_college_id, title, slug, description, property_type, gender_policy, locality, address_line, postal_code, nearby_landmark, is_verified, published_at, city_name, city_slug, city_state, college_name, college_short_name, college_slug, host_display_name, is_verified_owner, starting_rent_inr, total_available_beds, available_room_count, cover_image_path";
+
 export function buildPublicPropertyImageUrl(imageId: string): string {
   return `/api/property-images/${imageId}`;
 }
@@ -319,10 +322,7 @@ export async function searchPublicListings(
 
   let listingQuery = supabase
     .from("public_property_listings")
-    .select(
-      "id, city_id, nearby_college_id, title, slug, description, property_type, gender_policy, locality, address_line, postal_code, nearby_landmark, is_verified, published_at, city_name, city_slug, city_state, college_name, college_short_name, college_slug, host_display_name, is_verified_owner, starting_rent_inr, total_available_beds, available_room_count, cover_image_path",
-      { count: "exact" }
-    );
+    .select(PUBLIC_LISTING_SELECT, { count: "exact" });
 
   if (intersectedIds !== null) {
     listingQuery = listingQuery.in("id", intersectedIds);
@@ -402,9 +402,32 @@ export async function searchPublicListings(
     };
   }
 
+  const listings = await hydratePublicListingRows(supabase, typedRows);
+
+  return {
+    listings,
+    totalCount,
+    page: filters.page,
+    pageSize: SEARCH_PAGE_SIZE,
+    totalPages,
+    hasError: false,
+  };
+}
+
+/**
+ * Hydrates public listing rows with batched room types, amenities, and cover image metadata.
+ */
+async function hydratePublicListingRows(
+  supabase: ReturnType<typeof getAnonPublicSupabaseClient>,
+  typedRows: PublicListingRow[]
+): Promise<PublicListingSummary[]> {
+  if (typedRows.length === 0) {
+    return [];
+  }
+
   const pagePropertyIds = typedRows.map((row) => row.id);
 
-  // Batch-load safe summary metadata for only the current page (no N+1 queries)
+  // Batch-load safe summary metadata for only the requested IDs (no N+1 queries)
   const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
     supabase
       .from("room_options")
@@ -475,7 +498,7 @@ export async function searchPublicListings(
     }
   }
 
-  const listings: PublicListingSummary[] = typedRows.map((row) => {
+  return typedRows.map((row) => {
     const coverMeta = coverImageByProperty.get(row.id) ?? null;
     return {
       id: row.id,
@@ -512,15 +535,40 @@ export async function searchPublicListings(
       imageCount: imageCountByProperty.get(row.id) ?? 0,
     };
   });
+}
 
-  return {
-    listings,
-    totalCount,
-    page: filters.page,
-    pageSize: SEARCH_PAGE_SIZE,
-    totalPages,
-    hasError: false,
-  };
+/**
+ * Fetches publicly eligible listing summaries for a specific list of property IDs.
+ * Listings that are suspended, archived, unapproved, or full are naturally omitted.
+ */
+export async function getPublicListingSummariesByIds(
+  propertyIds: string[]
+): Promise<{ listings: PublicListingSummary[]; hasError: boolean }> {
+  const uniqueIds = Array.from(
+    new Set(propertyIds.filter((id) => UUID_PATTERN.test(id)))
+  );
+
+  if (uniqueIds.length === 0) {
+    return { listings: [], hasError: false };
+  }
+
+  const supabase = await createPublicAnonClient();
+  const { data: rows, error } = await supabase
+    .from("public_property_listings")
+    .select(PUBLIC_LISTING_SELECT)
+    .in("id", uniqueIds);
+
+  if (error) {
+    console.error(
+      "Error fetching public_property_listings by ID:",
+      error.message
+    );
+    return { listings: [], hasError: true };
+  }
+
+  const typedRows = (rows ?? []) as PublicListingRow[];
+  const listings = await hydratePublicListingRows(supabase, typedRows);
+  return { listings, hasError: false };
 }
 
 /**

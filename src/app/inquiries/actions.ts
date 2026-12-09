@@ -24,6 +24,14 @@ import {
   type SendMessageInput,
   type UpdateInquiryStatusInput,
 } from "@/lib/inquiries/validation";
+import {
+  safeNotifyNewInquiry,
+  safeNotifyNewMessage,
+} from "@/lib/notifications/emit";
+import {
+  sendConversationMessageEmail,
+  sendInquiryCreatedEmails,
+} from "@/lib/email/events";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CreateInquiryResult {
@@ -59,8 +67,10 @@ function revalidateInquiryPaths(options?: {
 }) {
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/inquiries");
+  revalidatePath("/dashboard/notifications");
   revalidatePath("/owner");
   revalidatePath("/owner/inquiries");
+  revalidatePath("/owner/notifications");
   if (options?.conversationId) {
     revalidatePath(`/dashboard/inquiries/${options.conversationId}`);
     revalidatePath(`/owner/inquiries/${options.conversationId}`);
@@ -228,6 +238,27 @@ export async function createInquiryAction(
     };
   }
 
+  await safeNotifyNewInquiry({
+    propertyId: payload.propertyId,
+    seekerId: user.id,
+    conversationId: conversation.id,
+    created: true,
+    reusedExisting: false,
+  });
+
+  await sendInquiryCreatedEmails({
+    inquiryId: inserted.id,
+    conversationId: conversation.id,
+    propertyId: payload.propertyId,
+    roomOptionId: payload.roomOptionId ?? null,
+    seekerId: user.id,
+    seekerEmail: user.email,
+    seekerFullName: user.fullName,
+    seekerDisplayName: user.displayName,
+    occupantCount: payload.occupantCount,
+    preferredMoveInDate: payload.preferredMoveInDate ?? null,
+  });
+
   revalidateInquiryPaths({
     propertyId: payload.propertyId,
     conversationId: conversation.id,
@@ -311,6 +342,18 @@ export async function sendMessageAction(
       },
     };
   }
+
+  const notifyOutcome = await safeNotifyNewMessage({
+    conversationId,
+    senderId: user.id,
+  });
+
+  await sendConversationMessageEmail({
+    messageId: row.id,
+    conversationId,
+    senderId: user.id,
+    coalescedUnread: notifyOutcome.reason === "coalesced_existing_unread",
+  });
 
   revalidateInquiryPaths({ conversationId });
 

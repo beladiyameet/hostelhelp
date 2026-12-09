@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  PASSWORD_RESET_GENERIC_SUCCESS,
+  buildPasswordRecoveryRedirectUrl,
+  executeRequestPasswordReset,
+  executeUpdatePassword,
+  validateNewPasswordInput,
+  validateResetEmailInput,
+} from "@/lib/auth/password-reset";
+
+describe("Module A: Password Reset", () => {
+  it("normalizes and validates reset email input", () => {
+    const ok = validateResetEmailInput("  Student.User@Example.COM ");
+    assert.deepEqual(ok, { ok: true, email: "student.user@example.com" });
+
+    assert.equal(validateResetEmailInput("").ok, false);
+    assert.equal(validateResetEmailInput("not-an-email").ok, false);
+    assert.equal(validateResetEmailInput("user@domain").ok, false);
+  });
+
+  it("builds recovery redirect URL pointing to /auth/callback?next=/reset-password", () => {
+    assert.equal(
+      buildPasswordRecoveryRedirectUrl("https://hostelhelp.in/"),
+      "https://hostelhelp.in/auth/callback?next=%2Freset-password"
+    );
+  });
+
+  it("sends reset link with callback redirect and preserves email privacy", async () => {
+    let capturedEmail = "";
+    let capturedRedirect = "";
+
+    const res = await executeRequestPasswordReset({
+      email: "  Seeker@Gujarat.edu ",
+      origin: "http://127.0.0.1:3000",
+      resetPasswordForEmail: async (email, options) => {
+        capturedEmail = email;
+        capturedRedirect = options.redirectTo;
+        return { error: null };
+      },
+    });
+
+    assert.equal(capturedEmail, "seeker@gujarat.edu");
+    assert.equal(
+      capturedRedirect,
+      "http://127.0.0.1:3000/auth/callback?next=%2Freset-password"
+    );
+    assert.deepEqual(res, {
+      status: "success",
+      message: PASSWORD_RESET_GENERIC_SUCCESS,
+    });
+
+    // Even if Supabase reports an unknown account / generic failure, never leak account existence.
+    const maskedRes = await executeRequestPasswordReset({
+      email: "missing@example.com",
+      origin: "http://127.0.0.1:3000",
+      resetPasswordForEmail: async () => ({
+        error: { message: "User not found" },
+      }),
+    });
+    assert.deepEqual(maskedRes, {
+      status: "success",
+      message: PASSWORD_RESET_GENERIC_SUCCESS,
+    });
+
+    // Rate-limit errors are surfaced safely without disclosing account status.
+    const rateLimited = await executeRequestPasswordReset({
+      email: "seeker@example.com",
+      origin: "http://127.0.0.1:3000",
+      resetPasswordForEmail: async () => ({
+        error: { status: 429, message: "Too many requests" },
+      }),
+    });
+    assert.equal(rateLimited.status, "error");
+    assert.match(rateLimited.message ?? "", /too many reset requests/i);
+
+    // Genuine SMTP/server delivery failures must not falsely report email sent.
+    let loggedFailureCount = 0;
+    const smtpFailure = await executeRequestPasswordReset({
+      email: "seeker@example.com",
+      origin: "http://localhost:3000",
+      resetPasswordForEmail: async () => ({
+        error: {
+          status: 500,
+          code: "unexpected_failure",
+          message: "Error sending recovery email",
+        },
+      }),
+      onDeliveryFailure: () => {
+        loggedFailureCount += 1;
+      },
+    });
+    assert.equal(smtpFailure.status, "error");
+    assert.equal(loggedFailureCount, 1);
+    assert.match(smtpFailure.message ?? "", /mail or url configuration issue/i);
+
+    // Disallowed redirect URL errors must surface safely instead of masking.
+    const redirectRejected = await executeRequestPasswordReset({
+      email: "seeker@example.com",
+      origin: "http://localhost:3000",
+      resetPasswordForEmail: async () => ({
+        error: {
+          status: 400,
+          message: "redirect_to url is not allowed",
+        },
+      }),
+    });
+    assert.equal(redirectRejected.status, "error");
+
+    // Node undici transport errors ("fetch failed") must surface unreachable-service error.
+    const unreachableAuth = await executeRequestPasswordReset({
+      email: "seeker@example.com",
+      origin: "http://localhost:3000",
+      resetPasswordForEmail: async () => ({
+        error: {
+          name: "AuthRetryableFetchError",
+          message: "fetch failed",
+        },
+      }),
+    });
+    assert.equal(unreachableAuth.status, "error");
+    assert.match(
+      unreachableAuth.message ?? "",
+      /unable to reach the authentication service/i
+    );
+  });
+
+  it("validates new password policy and matching confirmation", () => {
+    assert.equal(validateNewPasswordInput("12345", "12345").ok, false);
+    assert.equal(validateNewPasswordInput("secret1", "secret2").ok, false);
+    assert.deepEqual(validateNewPasswordInput("StrongPass1", "StrongPass1"), {
+      ok: true,
+      password: "StrongPass1",
+    });
+  });
+
+  it("rejects password update when recovery session is missing or profile is inactive", async () => {
+    let updated = false;
+
+    const missingSession = await executeUpdatePassword({
+      password: "NewPassword1",
+      confirmPassword: "NewPassword1",
+      getAuthContext: async () => ({ userId: null, isActiveProfile: false }),
+      updateUserPassword: async () => {
+        updated = true;
+        return { error: null };
+      },
+    });
+    assert.equal(updated, false);
+    assert.equal(missingSession.status, "error");
+    assert.match(missingSession.message ?? "", /missing or has expired/i);
+
+    const inactiveProfile = await executeUpdatePassword({
+      password: "NewPassword1",
+      confirmPassword: "NewPassword1",
+      getAuthContext: async () => ({
+        userId: "11111111-1111-4111-8111-111111111111",
+        isActiveProfile: false,
+      }),
+      updateUserPassword: async () => {
+        updated = true;
+        return { error: null };
+      },
+    });
+    assert.equal(updated, false);
+    assert.equal(inactiveProfile.status, "error");
+    assert.match(inactiveProfile.message ?? "", /inactive or unavailable/i);
+  });
+
+  it("maps same-password error and succeeds for valid recovery session", async () => {
+    const samePassword = await executeUpdatePassword({
+      password: "ExistingPassword1",
+      confirmPassword: "ExistingPassword1",
+      getAuthContext: async () => ({
+        userId: "11111111-1111-4111-8111-111111111111",
+        isActiveProfile: true,
+        role: "seeker",
+      }),
+      updateUserPassword: async () => ({
+        error: {
+          code: "same_password",
+          message: "New password should be different from the old password.",
+        },
+      }),
+    });
+    assert.equal(samePassword.status, "error");
+    assert.match(samePassword.message ?? "", /differs from your current/i);
+
+    let persistedPassword = "";
+    const ok = await executeUpdatePassword({
+      password: "FreshPassword9",
+      confirmPassword: "FreshPassword9",
+      getAuthContext: async () => ({
+        userId: "11111111-1111-4111-8111-111111111111",
+        isActiveProfile: true,
+        role: "seeker",
+      }),
+      updateUserPassword: async (pw) => {
+        persistedPassword = pw;
+        return { error: null };
+      },
+    });
+    assert.equal(persistedPassword, "FreshPassword9");
+    assert.equal(ok.status, "success");
+    assert.equal(ok.redirectTo, "/login?message=password_updated");
+  });
+});

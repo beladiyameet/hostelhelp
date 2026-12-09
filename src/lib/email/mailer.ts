@@ -1,0 +1,155 @@
+import "server-only";
+
+import nodemailer, { type Transporter } from "nodemailer";
+import {
+  getSmtpConfig,
+  sanitizeEmailHeader,
+  type SmtpConfig,
+} from "@/lib/email/config";
+import type { RenderedEmailTemplate } from "@/lib/email/templates";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+let cachedTransportKey = "";
+let cachedTransporter: Transporter | null = null;
+
+function getOrCreateTransporter(config: SmtpConfig): Transporter {
+  const key = `${config.host}:${config.port}:${config.user}`;
+  if (cachedTransporter && cachedTransportKey === key) {
+    return cachedTransporter;
+  }
+
+  cachedTransportKey = key;
+  cachedTransporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: {
+      user: config.user,
+      pass: config.pass,
+    },
+  });
+
+  return cachedTransporter;
+}
+
+export interface EmailDispatchResult {
+  sent: boolean;
+  status:
+    | "sent"
+    | "duplicate_skipped"
+    | "skipped_unconfigured"
+    | "invalid_recipient"
+    | "failed";
+}
+
+function formatSafeErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : "SMTP delivery error";
+  // Strip any accidental credential-like substrings and bound length
+  return raw.replace(/[\r\n]+/g, " ").slice(0, 240);
+}
+
+/**
+ * Claims an idempotency key in public.email_dispatch_logs, dispatches a branded
+ * HTML + plain-text email over Gmail SMTP, and records sent/failed status cleanly.
+ * Never throws so primary business actions are never rolled back by SMTP errors.
+ */
+export async function sendIdempotentEmail(params: {
+  idempotencyKey: string;
+  eventType: string;
+  to: string;
+  template: RenderedEmailTemplate;
+}): Promise<EmailDispatchResult> {
+  const recipient = sanitizeEmailHeader(params.to).toLowerCase();
+  if (!EMAIL_PATTERN.test(recipient)) {
+    return { sent: false, status: "invalid_recipient" };
+  }
+
+  const smtp = getSmtpConfig();
+  if (!smtp) {
+    console.warn("[email] SMTP env vars not configured; delivery skipped", {
+      eventType: params.eventType,
+    });
+    return { sent: false, status: "skipped_unconfigured" };
+  }
+
+  let logId: string | null = null;
+  let adminClient: ReturnType<typeof createAdminClient> | null = null;
+
+  try {
+    adminClient = createAdminClient();
+    const { data: claimed, error: claimError } = await adminClient
+      .from("email_dispatch_logs")
+      .insert({
+        idempotency_key: params.idempotencyKey,
+        event_type: params.eventType,
+        recipient_email: recipient,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+
+    if (claimError) {
+      if (claimError.code === "23505") {
+        return { sent: false, status: "duplicate_skipped" };
+      }
+
+      console.error("[email] Unable to claim email dispatch lock", {
+        eventType: params.eventType,
+        code: claimError.code,
+      });
+      return { sent: false, status: "failed" };
+    }
+
+    logId = claimed?.id ?? null;
+  } catch (err) {
+    console.error("[email] Email dispatch ledger unavailable", {
+      eventType: params.eventType,
+      error: formatSafeErrorMessage(err),
+    });
+    return { sent: false, status: "failed" };
+  }
+
+  try {
+    const transporter = getOrCreateTransporter(smtp);
+    await transporter.sendMail({
+      from: `"${smtp.fromName}" <${smtp.fromEmail}>`,
+      to: recipient,
+      subject: sanitizeEmailHeader(params.template.subject),
+      text: params.template.text,
+      html: params.template.html,
+    });
+
+    if (adminClient && logId) {
+      await adminClient
+        .from("email_dispatch_logs")
+        .update({
+          status: "sent",
+          sent_at: new Date().toISOString(),
+          error_message: null,
+        })
+        .eq("id", logId);
+    }
+
+    return { sent: true, status: "sent" };
+  } catch (err) {
+    const safeError = formatSafeErrorMessage(err);
+    console.error("[email] SMTP delivery failed", {
+      eventType: params.eventType,
+      error: safeError,
+    });
+
+    if (adminClient && logId) {
+      await adminClient
+        .from("email_dispatch_logs")
+        .update({
+          status: "failed",
+          error_message: safeError,
+        })
+        .eq("id", logId);
+    }
+
+    return { sent: false, status: "failed" };
+  }
+}

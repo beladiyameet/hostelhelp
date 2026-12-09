@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Building2, PlusCircle, ShieldCheck } from "lucide-react";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
+import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
 import { Button } from "@/components/ui/button";
 import type { PublicListingSummary } from "@/lib/discovery/data";
 
@@ -84,7 +86,18 @@ export function FeaturedPropertiesSection({
         ) : listings.length > 0 ? (
           <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {listings.map((listing) => (
-              <PropertyListingCard key={listing.id} listing={listing} />
+              <PropertyListingCard
+                key={listing.id}
+                listing={listing}
+                favouriteSlot={
+                  <Suspense fallback={null}>
+                    <FavouriteButtonSlot
+                      propertyId={listing.id}
+                      loginRedirectPath="/"
+                    />
+                  </Suspense>
+                }
+              />
             ))}
           </div>
         ) : (

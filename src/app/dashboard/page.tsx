@@ -1,15 +1,27 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Compass, MessageSquare, ShieldCheck } from "lucide-react";
+import { Compass, Heart, MessageSquare, ShieldCheck } from "lucide-react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
+import { SeekerProfileForm } from "@/components/dashboard/SeekerProfileForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
+import { getCachedPublicCatalogs } from "@/lib/discovery/catalogs";
 import { getUnreadInboxCounts } from "@/lib/inquiries/data";
+import {
+  getSeekerEditableProfile,
+  getSeekerSavedCount,
+} from "@/lib/seeker/data";
 
 async function SeekerDashboardContent() {
   const user = await requireRole(["seeker"], "/dashboard");
-  const unreadCounts = await getUnreadInboxCounts();
+  const [unreadCounts, savedCount, editableProfile, catalogs] =
+    await Promise.all([
+      getUnreadInboxCounts(),
+      getSeekerSavedCount(user.id),
+      getSeekerEditableProfile(user.id),
+      getCachedPublicCatalogs(),
+    ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -79,7 +91,33 @@ async function SeekerDashboardContent() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card>
+            <CardContent className="flex h-full flex-col justify-between gap-4 p-6">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-foreground">
+                    Saved Stays
+                  </h2>
+                  <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-secondary-foreground">
+                    {savedCount} saved
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  Review your shortlisted hostels, PGs, and rooms across Gujarat
+                  and jump straight back in.
+                </p>
+              </div>
+
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link href="/dashboard/favourites">
+                  <Heart className="h-4 w-4" aria-hidden="true" />
+                  <span>View Saved Stays</span>
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardContent className="flex h-full flex-col justify-between gap-4 p-6">
               <div>
@@ -129,6 +167,21 @@ async function SeekerDashboardContent() {
             </CardContent>
           </Card>
         </div>
+
+        {editableProfile ? (
+          <SeekerProfileForm
+            initialProfile={editableProfile}
+            cities={catalogs.cities}
+            colleges={catalogs.colleges}
+          />
+        ) : (
+          <Card className="border-amber-200 bg-amber-50/70">
+            <CardContent className="p-5 text-sm text-amber-900">
+              Your editable profile details could not be loaded right now.
+              Please refresh the page to try again.
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );

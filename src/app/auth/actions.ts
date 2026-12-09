@@ -4,14 +4,21 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
+  executeRequestPasswordReset,
+  executeUpdatePassword,
+} from "@/lib/auth/password-reset";
+import { validateRegistrationInput } from "@/lib/auth/registration";
+import {
   getDashboardPathForRole,
   resolveRoleRedirectTarget,
 } from "@/lib/auth/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserRole } from "@/types/accommodation";
 
 export interface AuthActionState {
   status: "idle" | "error" | "success";
   message?: string;
+  submittedEmail?: string;
 }
 
 const PUBLIC_ROLES = new Set(["seeker", "owner"]);
@@ -46,7 +53,11 @@ function mapAuthError(errorMessage: string): string {
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "Too many authentication attempts. Please wait a moment and try again.";
   }
-  if (lower.includes("failed to fetch") || lower.includes("network")) {
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("fetch failed") ||
+    lower.includes("network")
+  ) {
     return "Unable to reach the authentication service right now. Please try again.";
   }
   if (lower.includes("password")) {
@@ -122,70 +133,42 @@ export async function registerAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
-  const fullName = String(formData.get("fullName") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  const confirmPassword = String(formData.get("confirmPassword") ?? "");
-  const rawRole = String(formData.get("role") ?? "seeker").trim().toLowerCase();
-  const rawUserType = String(formData.get("userType") ?? "student")
-    .trim()
-    .toLowerCase();
-  const hostDisplayName = String(formData.get("hostDisplayName") ?? "").trim();
+  const validation = validateRegistrationInput({
+    fullName: formData.get("fullName"),
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+    role: formData.get("role"),
+    userType: formData.get("userType"),
+    hostDisplayName: formData.get("hostDisplayName"),
+  });
 
-  if (fullName.length < 2) {
+  if (!validation.valid) {
     return {
       status: "error",
-      message: "Full name must be at least 2 characters.",
-    };
-  }
-  if (!email || !email.includes("@")) {
-    return { status: "error", message: "Please enter a valid email address." };
-  }
-  if (password.length < 6) {
-    return {
-      status: "error",
-      message: "Password must be at least 6 characters.",
-    };
-  }
-  if (password !== confirmPassword) {
-    return {
-      status: "error",
-      message: "Passwords do not match.",
-    };
-  }
-  if (!PUBLIC_ROLES.has(rawRole)) {
-    return {
-      status: "error",
-      message: "Only Seeker and Property Owner accounts can be registered.",
+      message: validation.message,
     };
   }
 
-  const role = rawRole as "seeker" | "owner";
-  if (role === "seeker" && !SEEKER_TYPES.has(rawUserType)) {
-    return {
-      status: "error",
-      message: "Please choose Student or Working Professional.",
-    };
-  }
-
-  if (
-    role === "owner" &&
-    hostDisplayName.length > 0 &&
-    hostDisplayName.length < 2
-  ) {
-    return {
-      status: "error",
-      message: "Host display name must be at least 2 characters when provided.",
-    };
-  }
+  const {
+    fullName,
+    email,
+    phone,
+    password,
+    role,
+    userType,
+    hostDisplayName,
+  } = validation.data;
 
   const metadata: Record<string, string> = {
     full_name: fullName,
+    phone,
     role,
   };
-  if (role === "seeker") {
-    metadata.user_type = rawUserType;
-  } else if (hostDisplayName.length >= 2) {
+  if (role === "seeker" && userType) {
+    metadata.user_type = userType;
+  } else if (role === "owner" && hostDisplayName) {
     metadata.host_display_name = hostDisplayName;
   }
 
@@ -222,6 +205,39 @@ export async function registerAction(
     };
   }
 
+  // Persist the validated phone number into public.profiles without altering handle_new_user().
+  if (data.user?.id) {
+    if (data.session) {
+      const { error: phoneUpdateError } = await supabase
+        .from("profiles")
+        .update({ phone })
+        .eq("id", data.user.id);
+
+      if (phoneUpdateError) {
+        console.error("[auth] Failed to save registration phone via session", {
+          code: phoneUpdateError.code,
+        });
+      }
+    } else {
+      try {
+        const adminClient = createAdminClient();
+        const { error: phoneUpdateError } = await adminClient
+          .from("profiles")
+          .update({ phone })
+          .eq("id", data.user.id)
+          .is("phone", null);
+
+        if (phoneUpdateError) {
+          console.error("[auth] Failed to save registration phone", {
+            code: phoneUpdateError.code,
+          });
+        }
+      } catch {
+        // Fallback sync also runs in /auth/callback upon email confirmation.
+      }
+    }
+  }
+
   // If confirmation emails are disabled (default local dev), session is created immediately.
   if (data.session) {
     redirect(nextDefault);
@@ -231,6 +247,79 @@ export async function registerAction(
     status: "success",
     message:
       "Account created! Check your email for the confirmation link before signing in.",
+    submittedEmail: email,
+  };
+}
+
+/**
+ * Resends the Supabase signup confirmation email for an unverified account,
+ * respecting rate limits and keeping responses anti-enumeration safe.
+ */
+export async function resendVerificationEmailAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email || !email.includes("@")) {
+    return {
+      status: "error",
+      message: "Please enter a valid email address first.",
+    };
+  }
+
+  const origin = await resolveRequestOrigin();
+  const emailRedirectTo = `${origin}/auth/callback`;
+  const supabase = await createClient();
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo,
+    },
+  });
+
+  if (error) {
+    const lower = error.message.toLowerCase();
+    if (
+      lower.includes("rate limit") ||
+      lower.includes("too many requests") ||
+      lower.includes("for security purposes") ||
+      error.status === 429
+    ) {
+      return {
+        status: "error",
+        message:
+          "Too many verification email requests. Please wait a moment before trying again.",
+        submittedEmail: email,
+      };
+    }
+
+    if (
+      lower.includes("failed to fetch") ||
+      lower.includes("fetch failed") ||
+      lower.includes("network") ||
+      lower.includes("smtp") ||
+      lower.includes("error sending confirmation email")
+    ) {
+      console.error("[auth] Resend verification email delivery failed", {
+        code: error.code ?? null,
+        status: error.status ?? null,
+      });
+      return {
+        status: "error",
+        message:
+          "Unable to send the verification email right now. Please try again shortly.",
+        submittedEmail: email,
+      };
+    }
+  }
+
+  return {
+    status: "success",
+    message:
+      "If an unverified account exists for that email address, a new verification link has been sent. Please check your inbox and spam folder.",
+    submittedEmail: email,
   };
 }
 
@@ -241,4 +330,83 @@ export async function logoutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login?message=signed_out");
+}
+
+/**
+ * Requests a Supabase password recovery email routed back through /auth/callback.
+ */
+export async function requestPasswordResetAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const origin = await resolveRequestOrigin();
+  const supabase = await createClient();
+
+  return executeRequestPasswordReset({
+    email: formData.get("email"),
+    origin,
+    resetPasswordForEmail: async (email, options) =>
+      supabase.auth.resetPasswordForEmail(email, options),
+    onDeliveryFailure: (details) => {
+      console.error("[auth] Password reset email request failed", details);
+    },
+  });
+}
+
+/**
+ * Updates the password for the verified active recovery session and redirects to login.
+ */
+export async function updatePasswordAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const supabase = await createClient();
+
+  const result = await executeUpdatePassword({
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+    getAuthContext: async () => {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        return { userId: null, isActiveProfile: false };
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role, is_active, deleted_at")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (
+        profileError ||
+        !profile ||
+        !profile.is_active ||
+        profile.deleted_at !== null
+      ) {
+        return { userId: user.id, isActiveProfile: false };
+      }
+
+      return {
+        userId: user.id,
+        isActiveProfile: true,
+        role: profile.role as UserRole,
+      };
+    },
+    updateUserPassword: async (password) =>
+      supabase.auth.updateUser({ password }),
+  });
+
+  if (result.status !== "success") {
+    return {
+      status: result.status,
+      message: result.message,
+    };
+  }
+
+  await supabase.auth.signOut({ scope: "local" }).catch(() => null);
+  redirect(result.redirectTo ?? "/login?message=password_updated");
 }

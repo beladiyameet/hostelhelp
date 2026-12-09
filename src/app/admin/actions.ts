@@ -28,9 +28,19 @@ import {
   type PropertyModerationDbClientLike,
 } from "@/lib/admin/property-moderation-service";
 import {
+  sendPropertyLifecycleStatusEmail,
+  sendPropertyVerificationOutcomeEmail,
+} from "@/lib/email/events";
+import {
   executeAdminReportModeration,
   type AdminReportsDbClientLike,
 } from "@/lib/admin/report-moderation-service";
+import {
+  safeNotifyListingSuspended,
+  safeNotifyListingVerification,
+  safeNotifyOwnerVerificationGranted,
+  safeNotifyReportModeration,
+} from "@/lib/notifications/emit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -83,6 +93,7 @@ function revalidateVerificationPaths(propertyId: string) {
   revalidatePath("/admin/properties");
   revalidatePath(`/admin/properties/${propertyId}`);
   revalidatePath("/owner");
+  revalidatePath("/owner/notifications");
   revalidatePath(`/owner/properties/${propertyId}`);
   revalidatePath(`/properties/${propertyId}`);
   revalidatePath("/search");
@@ -152,6 +163,18 @@ export async function reviewPropertyVerificationAction(
       },
     };
   }
+
+  await safeNotifyListingVerification({
+    propertyId,
+    decision,
+  });
+
+  await sendPropertyVerificationOutcomeEmail({
+    verificationId: row.verification_id,
+    propertyId: row.property_id,
+    decision: row.decision as AdminVerificationDecision,
+    reviewNotes,
+  });
 
   revalidateVerificationPaths(propertyId);
 
@@ -269,7 +292,16 @@ export async function suspendUserAccountAction(input: {
     };
   }
 
+  if (Boolean(row.is_verified_owner)) {
+    await safeNotifyOwnerVerificationGranted({
+      ownerId: targetUserId,
+      isVerifiedOwner: true,
+    });
+  }
+
   revalidateUserPaths(targetUserId);
+  revalidatePath("/owner");
+  revalidatePath("/owner/notifications");
   revalidatePath("/admin/properties");
   revalidatePath("/search");
 
@@ -384,7 +416,16 @@ export async function reactivateUserAccountAction(input: {
     };
   }
 
+  if (Boolean(row.is_verified_owner)) {
+    await safeNotifyOwnerVerificationGranted({
+      ownerId: targetUserId,
+      isVerifiedOwner: true,
+    });
+  }
+
   revalidateUserPaths(targetUserId);
+  revalidatePath("/owner");
+  revalidatePath("/owner/notifications");
   revalidatePath("/admin/properties");
   revalidatePath("/search");
 
@@ -445,7 +486,16 @@ export async function updateVerifiedOwnerStatusAction(input: {
     };
   }
 
+  if (Boolean(row.is_verified_owner)) {
+    await safeNotifyOwnerVerificationGranted({
+      ownerId: targetUserId,
+      isVerifiedOwner: true,
+    });
+  }
+
   revalidateUserPaths(targetUserId);
+  revalidatePath("/owner");
+  revalidatePath("/owner/notifications");
   revalidatePath("/admin/properties");
   revalidatePath("/search");
 
@@ -486,6 +536,20 @@ export async function moderatePropertyLifecycleAction(input: {
     return result;
   }
 
+  if (result.data.operation === "suspend") {
+    await safeNotifyListingSuspended({
+      propertyId: result.data.propertyId,
+      operation: result.data.operation,
+    });
+  }
+
+  await sendPropertyLifecycleStatusEmail({
+    propertyId: result.data.propertyId,
+    operation: result.data.operation,
+    reason: input.reason ?? null,
+    updatedAt: result.data.updatedAt,
+  });
+
   revalidateVerificationPaths(result.data.propertyId);
   return result;
 }
@@ -515,10 +579,17 @@ export async function updateReportStatusAction(input: {
     return result;
   }
 
+  await safeNotifyReportModeration({
+    reportId: result.data.reportId,
+    status: result.data.status,
+  });
+
   revalidatePath("/admin");
   revalidatePath("/admin/reports");
   revalidatePath(`/admin/reports/${result.data.reportId}`);
   revalidatePath(`/admin/properties/${result.data.propertyId}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/notifications");
 
   return {
     ok: true,

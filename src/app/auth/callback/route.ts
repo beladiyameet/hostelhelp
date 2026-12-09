@@ -5,6 +5,8 @@ import {
   getDashboardPathForRole,
   resolveRoleRedirectTarget,
 } from "@/lib/auth/session";
+import { validateRequiredPhoneNumber } from "@/lib/seeker/profile";
+import { sendVerifiedWelcomeEmail } from "@/lib/email/events";
 import type { UserRole } from "@/types/accommodation";
 
 const VALID_OTP_TYPES = new Set<EmailOtpType>([
@@ -56,12 +58,48 @@ export async function GET(request: NextRequest) {
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, phone, full_name")
       .eq("id", user.id)
       .maybeSingle();
 
     if (profile?.role) {
       resolvedRole = profile.role as UserRole;
+    }
+
+    if (profile && !profile.phone && user.user_metadata?.phone) {
+      const metadataPhone = validateRequiredPhoneNumber(
+        user.user_metadata.phone
+      );
+      if (metadataPhone.valid) {
+        await supabase
+          .from("profiles")
+          .update({ phone: metadataPhone.phone })
+          .eq("id", user.id)
+          .is("phone", null);
+      }
+    }
+
+    if (
+      user.email &&
+      user.email_confirmed_at &&
+      type !== "recovery" &&
+      nextParam !== "/reset-password"
+    ) {
+      const fallbackRole =
+        resolvedRole ??
+        (user.user_metadata?.role === "owner" ? "owner" : "seeker");
+      const fallbackName =
+        (profile?.full_name as string | undefined) ||
+        (user.user_metadata?.full_name as string | undefined) ||
+        "HostelHelp User";
+
+      await sendVerifiedWelcomeEmail({
+        userId: user.id,
+        email: user.email,
+        fullName: fallbackName,
+        role: fallbackRole,
+        origin,
+      });
     }
   }
 

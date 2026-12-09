@@ -12,8 +12,13 @@ import {
   Loader2,
   UserPlus,
 } from "lucide-react";
-import { registerAction, type AuthActionState } from "@/app/auth/actions";
+import {
+  registerAction,
+  resendVerificationEmailAction,
+  type AuthActionState,
+} from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
+import { validateRegistrationInput } from "@/lib/auth/registration";
 import { cn } from "@/lib/utils";
 
 const INITIAL_STATE: AuthActionState = { status: "idle" };
@@ -27,12 +32,17 @@ export function RegisterForm() {
     registerAction,
     INITIAL_STATE
   );
+  const [resendState, resendFormAction, isResending] = useActionState(
+    resendVerificationEmailAction,
+    INITIAL_STATE
+  );
   const [role, setRole] = useState<"seeker" | "owner">("seeker");
   const [userType, setUserType] = useState<"student" | "working_professional">(
     "student"
   );
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,45 +53,29 @@ export function RegisterForm() {
     clientError ?? (state.status === "error" ? state.message : undefined);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    const trimmedFullName = fullName.trim();
-    const trimmedEmail = email.trim();
-    const trimmedHostName = hostDisplayName.trim();
+    const check = validateRegistrationInput({
+      fullName,
+      email,
+      phone,
+      password,
+      confirmPassword,
+      role,
+      userType,
+      hostDisplayName,
+    });
 
-    if (trimmedFullName.length < 2) {
+    if (!check.valid) {
       event.preventDefault();
-      setClientError("Full name must be at least 2 characters.");
+      setClientError(check.message);
       return;
     }
-    if (!trimmedEmail || !trimmedEmail.includes("@")) {
-      event.preventDefault();
-      setClientError("Please enter a valid email address.");
-      return;
-    }
-    if (password.length < 6) {
-      event.preventDefault();
-      setClientError("Password must be at least 6 characters.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      event.preventDefault();
-      setClientError("Passwords do not match.");
-      return;
-    }
-    if (
-      role === "owner" &&
-      trimmedHostName.length > 0 &&
-      trimmedHostName.length < 2
-    ) {
-      event.preventDefault();
-      setClientError(
-        "Host display name must be at least 2 characters when provided."
-      );
-      return;
-    }
+
     setClientError(null);
   };
 
   if (state.status === "success") {
+    const verificationEmail = state.submittedEmail ?? email;
+
     return (
       <div className="space-y-4">
         <div
@@ -94,9 +88,58 @@ export function RegisterForm() {
           />
           <span>{state.message}</span>
         </div>
-        <Button asChild className="h-11 w-full">
-          <Link href="/login">Continue to Sign In</Link>
-        </Button>
+
+        {resendState.status === "error" && resendState.message ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-900"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+              aria-hidden="true"
+            />
+            <span>{resendState.message}</span>
+          </div>
+        ) : null}
+
+        {resendState.status === "success" && resendState.message ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"
+          >
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+              aria-hidden="true"
+            />
+            <span>{resendState.message}</span>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-2.5">
+          <Button asChild className="h-11 w-full">
+            <Link href="/login">Continue to Sign In</Link>
+          </Button>
+          {verificationEmail ? (
+            <form action={resendFormAction}>
+              <input type="hidden" name="email" value={verificationEmail} />
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={isResending}
+                className="h-10 w-full"
+              >
+                {isResending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Sending verification link...</span>
+                  </>
+                ) : (
+                  <span>Resend verification email</span>
+                )}
+              </Button>
+            </form>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -259,10 +302,40 @@ export function RegisterForm() {
           autoComplete="email"
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (clientError) setClientError(null);
+          }}
           placeholder="you@example.com"
           className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
+      </div>
+
+      <div>
+        <label
+          htmlFor="register-phone"
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+        >
+          Phone Number
+        </label>
+        <input
+          id="register-phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          value={phone}
+          onChange={(event) => {
+            setPhone(event.target.value);
+            if (clientError) setClientError(null);
+          }}
+          placeholder="e.g. +919876543210"
+          className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Required (10 to 15 digits, optional leading +).
+        </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

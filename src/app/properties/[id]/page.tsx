@@ -19,6 +19,7 @@ import {
 import { DiscoveryFooter } from "@/components/discovery/DiscoveryFooter";
 import { DiscoveryNavbar } from "@/components/discovery/DiscoveryNavbar";
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
+import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
 import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySection";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
@@ -495,6 +496,15 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                   )}
                 </div>
               </div>
+
+              {/* Save / Favourite Action */}
+              <Suspense fallback={null}>
+                <FavouriteButtonSlot
+                  propertyId={property.id}
+                  loginRedirectPath={`/properties/${property.id}`}
+                  variant="full"
+                />
+              </Suspense>
 
               {/* Inquiry Section */}
               <Suspense

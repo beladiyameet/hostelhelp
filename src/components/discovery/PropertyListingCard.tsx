@@ -23,13 +23,17 @@ import { formatInr } from "@/lib/utils";
 
 interface PropertyListingCardProps {
   listing: PublicListingSummary;
+  favouriteSlot?: React.ReactNode;
 }
 
 /**
  * Public discovery listing card rendering strictly RLS-permitted fields.
  * Private Storage images are represented safely without unauthorized fetches or service-role bypasses.
  */
-export function PropertyListingCard({ listing }: PropertyListingCardProps) {
+export function PropertyListingCard({
+  listing,
+  favouriteSlot,
+}: PropertyListingCardProps) {
   const visibleAmenities = listing.amenities.slice(0, 4);
   const remainingAmenityCount = Math.max(
     0,
@@ -208,13 +212,16 @@ export function PropertyListingCard({ listing }: PropertyListingCardProps) {
       </CardContent>
 
       <CardFooter className="border-t border-border/70 bg-muted/20 p-4">
-        <Link
-          href={`/properties/${listing.id}`}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[#0c4a3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span>View Rooms &amp; Details</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        <div className="flex w-full items-center gap-2">
+          <Link
+            href={`/properties/${listing.id}`}
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[#0c4a3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>View Rooms &amp; Details</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          {favouriteSlot}
+        </div>
       </CardFooter>
     </Card>
   );

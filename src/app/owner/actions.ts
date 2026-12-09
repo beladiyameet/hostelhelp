@@ -14,6 +14,7 @@ import {
   type DbPropertyType,
   type DbRoomType,
 } from "@/lib/owner/validation";
+import { sendPropertySubmittedEmails } from "@/lib/email/events";
 
 export interface OwnerActionState {
   status: "idle" | "error" | "success";
@@ -1190,22 +1191,39 @@ export async function submitPropertyForVerificationAction(
     return { status: "error", message: mapDbError(statusErr.message) };
   }
 
-  const { error: vrErr } = await supabase.from("verification_records").insert({
-    property_id: propertyId,
-    submitted_by: user.id,
-    evidence_notes: evidenceNotes || null,
-    evidence_storage_paths: evidencePaths,
-  });
+  const { data: vrRow, error: vrErr } = await supabase
+    .from("verification_records")
+    .insert({
+      property_id: propertyId,
+      submitted_by: user.id,
+      evidence_notes: evidenceNotes || null,
+      evidence_storage_paths: evidencePaths,
+    })
+    .select("id")
+    .single();
 
-  if (vrErr) {
+  if (vrErr || !vrRow?.id) {
     // Roll back status change so property is not stranded pending without a verification record
     await supabase
       .from("properties")
       .update({ status: previousStatus })
       .eq("id", propertyId)
       .eq("owner_id", user.id);
-    return { status: "error", message: mapDbError(vrErr.message) };
+    return {
+      status: "error",
+      message: mapDbError(
+        vrErr?.message ?? "Verification submission could not be confirmed."
+      ),
+    };
   }
+
+  await sendPropertySubmittedEmails({
+    propertyId,
+    verificationRecordId: vrRow.id,
+    ownerEmail: user.email,
+    ownerFullName: user.fullName,
+    hostDisplayName: effectiveHostName,
+  });
 
   revalidateOwnerPaths(propertyId);
   return {

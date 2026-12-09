@@ -7,6 +7,7 @@ import { DiscoveryNavbar } from "@/components/discovery/DiscoveryNavbar";
 import { PaginationControls } from "@/components/discovery/PaginationControls";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
 import { SearchFiltersPanel } from "@/components/discovery/SearchFiltersPanel";
+import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,6 +61,19 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
     : null;
 
   const filterSyncKey = JSON.stringify(filters);
+  const queryBuilder = new URLSearchParams();
+  for (const [key, val] of Object.entries(rawParams)) {
+    if (typeof val === "string" && val.length > 0) {
+      queryBuilder.set(key, val);
+    } else if (Array.isArray(val)) {
+      for (const item of val) {
+        if (item.length > 0) queryBuilder.append(key, item);
+      }
+    }
+  }
+  const searchReturnPath = queryBuilder.toString()
+    ? `/search?${queryBuilder.toString()}`
+    : "/search";
 
   return (
     <SearchFiltersPanel
@@ -118,7 +132,18 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
         <>
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {results.listings.map((listing) => (
-              <PropertyListingCard key={listing.id} listing={listing} />
+              <PropertyListingCard
+                key={listing.id}
+                listing={listing}
+                favouriteSlot={
+                  <Suspense fallback={null}>
+                    <FavouriteButtonSlot
+                      propertyId={listing.id}
+                      loginRedirectPath={searchReturnPath}
+                    />
+                  </Suspense>
+                }
+              />
             ))}
           </div>
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Bell,
   Building2,
   LayoutDashboard,
   LogOut,
@@ -12,13 +13,14 @@ import { logoutAction } from "@/app/auth/actions";
 import { InboxUnreadBadge } from "@/components/inquiries/InboxUnreadBadge";
 import { OwnerInboxRealtimeListener } from "@/components/inquiries/OwnerInboxRealtimeListener";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { NotificationUnreadBadge } from "@/components/notifications/NotificationUnreadBadge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AuthenticatedUser } from "@/lib/auth/session";
 
 interface OwnerPortalHeaderProps {
   user: AuthenticatedUser;
-  activeTab: "overview" | "properties" | "new" | "inquiries";
+  activeTab: "overview" | "properties" | "new" | "inquiries" | "notifications";
 }
 
 const OWNER_NAV_ITEMS = [
@@ -27,28 +29,35 @@ const OWNER_NAV_ITEMS = [
     href: "/owner",
     label: "Dashboard",
     icon: LayoutDashboard,
-    hasUnreadBadge: false,
+    badgeKind: "none",
   },
   {
     key: "properties",
     href: "/owner/properties",
     label: "My Properties",
     icon: Building2,
-    hasUnreadBadge: false,
+    badgeKind: "none",
   },
   {
     key: "inquiries",
     href: "/owner/inquiries",
     label: "Inquiries",
     icon: MessageSquare,
-    hasUnreadBadge: true,
+    badgeKind: "inbox",
+  },
+  {
+    key: "notifications",
+    href: "/owner/notifications",
+    label: "Notifications",
+    icon: Bell,
+    badgeKind: "notifications",
   },
   {
     key: "new",
     href: "/owner/properties/new",
     label: "Add Property",
     icon: PlusCircle,
-    hasUnreadBadge: false,
+    badgeKind: "none",
   },
 ] as const;
 
@@ -85,9 +94,14 @@ export function OwnerPortalHeader({
                 >
                   <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span>{item.label}</span>
-                  {item.hasUnreadBadge && (
+                  {item.badgeKind === "inbox" && (
                     <Suspense fallback={null}>
                       <InboxUnreadBadge />
+                    </Suspense>
+                  )}
+                  {item.badgeKind === "notifications" && (
+                    <Suspense fallback={null}>
+                      <NotificationUnreadBadge />
                     </Suspense>
                   )}
                 </Link>
@@ -136,9 +150,14 @@ export function OwnerPortalHeader({
             >
               <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{item.label}</span>
-              {item.hasUnreadBadge && (
+              {item.badgeKind === "inbox" && (
                 <Suspense fallback={null}>
                   <InboxUnreadBadge />
+                </Suspense>
+              )}
+              {item.badgeKind === "notifications" && (
+                <Suspense fallback={null}>
+                  <NotificationUnreadBadge />
                 </Suspense>
               )}
             </Link>
