@@ -33,6 +33,7 @@ type StatusFilter =
   | "pending"
   | "approved"
   | "rejected"
+  | "suspended"
   | "archived";
 
 const PAGE_SIZE = 8;
@@ -104,6 +105,13 @@ export function OwnerPropertiesBrowser({
       ).length,
     },
     {
+      key: "suspended",
+      label: "Suspended",
+      count: properties.filter(
+        (p) => p.status === "suspended" && p.archived_at === null
+      ).length,
+    },
+    {
       key: "archived",
       label: "Archived",
       count: properties.filter((p) => p.archived_at !== null).length,
@@ -136,17 +144,22 @@ export function OwnerPropertiesBrowser({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+        <div
+          role="group"
+          aria-label="Filter properties by status"
+          className="flex flex-wrap gap-1.5"
+        >
           {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
+              aria-pressed={filter === t.key}
               onClick={() => {
                 setFilter(t.key);
                 setPage(1);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer sm:min-h-0",
                 filter === t.key
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -267,7 +280,8 @@ export function OwnerPropertiesBrowser({
                     </span>
                   </div>
 
-                  {prop.status === "rejected" && prop.latestReviewNotes ? (
+                  {(prop.status === "rejected" || prop.status === "suspended") &&
+                  prop.latestReviewNotes ? (
                     <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-900">
                       <strong>Reviewer feedback:</strong>{" "}
                       {prop.latestReviewNotes}

@@ -92,21 +92,21 @@ async function OwnerDashboardContent() {
         {/* Metrics */}
         <section
           aria-label="Property summary metrics"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
         >
           {statCards.map((stat) => {
             const Icon = stat.icon;
             return (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-border bg-card p-4 shadow-xs"
+                className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-xs"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-muted-foreground">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 text-xs font-semibold text-muted-foreground">
                     {stat.label}
                   </span>
                   <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-xl ${stat.tone}`}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
