@@ -31,13 +31,16 @@ export function DiscoveryFooter() {
 
           <nav
             aria-label="Discovery Footer Navigation"
-            className="flex flex-wrap items-center gap-5 text-xs font-medium text-stone-300"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-stone-300"
           >
             <Link href="/" className="hover:text-white">
               Home
             </Link>
             <Link href="/search" className="hover:text-white">
               Search Stays
+            </Link>
+            <Link href="/#why-hostelhelp" className="hover:text-white">
+              About Us
             </Link>
             <Link href="/search?city=surat" className="hover:text-white">
               Surat
@@ -48,14 +51,24 @@ export function DiscoveryFooter() {
             <Link href="/search?city=vadodara" className="hover:text-white">
               Vadodara
             </Link>
-            <Link href="/register" className="hover:text-white">
+            <Link href="/owner/properties/new" className="hover:text-white">
               List Your Property
+            </Link>
+            <Link href="/contact" className="hover:text-white">
+              Contact Us
+            </Link>
+            <Link href="/terms" className="hover:text-white">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-white">
+              Privacy
             </Link>
           </nav>
         </div>
 
-        <div className="mt-8 border-t border-white/10 pt-5 text-xs text-stone-400">
-          HostelHelp Gujarat · Verified student accommodation discovery
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-5 text-xs text-stone-400 sm:flex-row sm:items-center">
+          <span>© 2026 HostelHelp. All rights reserved.</span>
+          <span>HostelHelp Gujarat · Verified student accommodation discovery</span>
         </div>
       </div>
     </footer>
