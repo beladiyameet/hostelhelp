@@ -28,6 +28,11 @@ export function ForgotPasswordForm() {
   const successBanner = state.status === "success" ? state.message : undefined;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (isPending) {
+      event.preventDefault();
+      return;
+    }
+
     const check = validateResetEmailInput(email);
     if (!check.ok) {
       event.preventDefault();
@@ -42,6 +47,7 @@ export function ForgotPasswordForm() {
     <form
       action={formAction}
       onSubmit={handleSubmit}
+      aria-busy={isPending}
       className="space-y-4"
       noValidate
     >
@@ -81,6 +87,7 @@ export function ForgotPasswordForm() {
           type="email"
           autoComplete="email"
           required
+          readOnly={isPending}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);

@@ -127,6 +127,8 @@ export async function executeRequestPasswordReset(
 
     if (
       error.status === 429 ||
+      code === "over_email_send_rate_limit" ||
+      code === "over_request_rate_limit" ||
       lower.includes("rate limit") ||
       lower.includes("too many requests") ||
       lower.includes("for security purposes, you can only request")

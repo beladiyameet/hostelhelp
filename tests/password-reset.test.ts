@@ -63,7 +63,7 @@ describe("Module A: Password Reset", () => {
       message: PASSWORD_RESET_GENERIC_SUCCESS,
     });
 
-    // Rate-limit errors are surfaced safely without disclosing account status.
+    // Rate-limit errors (429 and GoTrue rate-limit codes) are surfaced safely without disclosing account status.
     const rateLimited = await executeRequestPasswordReset({
       email: "seeker@example.com",
       origin: "http://127.0.0.1:3000",
@@ -73,6 +73,16 @@ describe("Module A: Password Reset", () => {
     });
     assert.equal(rateLimited.status, "error");
     assert.match(rateLimited.message ?? "", /too many reset requests/i);
+
+    const emailQuotaLimited = await executeRequestPasswordReset({
+      email: "seeker@example.com",
+      origin: "http://localhost:3000",
+      resetPasswordForEmail: async () => ({
+        error: { code: "over_email_send_rate_limit", message: "Quota exceeded" },
+      }),
+    });
+    assert.equal(emailQuotaLimited.status, "error");
+    assert.match(emailQuotaLimited.message ?? "", /too many reset requests/i);
 
     // Genuine SMTP/server delivery failures must not falsely report email sent.
     let loggedFailureCount = 0;
