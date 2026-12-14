@@ -78,8 +78,7 @@ export function ReportsDirectoryView({
 
   return (
     <div className="space-y-6">
-      <div
-        role="tablist"
+      <nav
         aria-label="Filter reports by status"
         className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card p-1.5"
       >
@@ -88,11 +87,10 @@ export function ReportsDirectoryView({
           return (
             <Link
               key={tab.value}
-              role="tab"
-              aria-selected={isSelected}
+              aria-current={isSelected ? "page" : undefined}
               href={buildStatusHref(tab.value)}
               className={cn(
-                "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isSelected
                   ? "bg-secondary font-semibold text-secondary-foreground"
                   : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -102,7 +100,7 @@ export function ReportsDirectoryView({
             </Link>
           );
         })}
-      </div>
+      </nav>
 
       <Card>
         <CardContent className="p-4 sm:p-5">

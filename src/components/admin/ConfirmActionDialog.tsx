@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { useAccessibleDialog } from "@/components/admin/useAccessibleDialog";
 import { Button } from "@/components/ui/button";
 
 interface ConfirmActionDialogProps {
@@ -32,16 +33,20 @@ export function ConfirmActionDialog({
   isPending = false,
   children,
 }: ConfirmActionDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isPending) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, isPending, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useAccessibleDialog({
+    open,
+    containerRef: dialogRef,
+    onClose,
+    closeDisabled: isPending,
+    getInitialFocus: () =>
+      bodyRef.current?.querySelector<HTMLElement>(
+        "textarea:not([disabled]), input:not([disabled]), select:not([disabled])"
+      ) ?? cancelButtonRef.current,
+  });
 
   if (!open) return null;
 
@@ -51,12 +56,15 @@ export function ConfirmActionDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-action-title"
+      aria-describedby="confirm-action-description"
       onClick={() => {
         if (!isPending) onClose();
       }}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -89,14 +97,22 @@ export function ConfirmActionDialog({
           </button>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        <p
+          id="confirm-action-description"
+          className="mt-3 text-sm leading-relaxed text-muted-foreground"
+        >
           {description}
         </p>
 
-        {children ? <div className="mt-4">{children}</div> : null}
+        {children ? (
+          <div ref={bodyRef} className="mt-4">
+            {children}
+          </div>
+        ) : null}
 
         <div className="mt-6 flex flex-wrap justify-end gap-2.5">
           <Button
+            ref={cancelButtonRef}
             type="button"
             variant="outline"
             onClick={onClose}
@@ -114,6 +130,7 @@ export function ConfirmActionDialog({
             }
             onClick={onConfirm}
             disabled={isPending}
+            aria-busy={isPending}
           >
             {isPending ? "Processing..." : confirmLabel}
           </Button>

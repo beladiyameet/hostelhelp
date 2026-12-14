@@ -90,7 +90,7 @@ export function UserAccountControls({
   };
 
   const handleConfirm = () => {
-    if (!pendingDialog) return;
+    if (!pendingDialog || isPending) return;
     const activeOp = pendingDialog;
     setDialogError(null);
 
@@ -211,7 +211,8 @@ export function UserAccountControls({
 
   const feedbackBox = banner ? (
     <div
-      role="status"
+      role={banner.type === "error" ? "alert" : "status"}
+      aria-live={banner.type === "error" ? "assertive" : "polite"}
       className={
         banner.type === "success"
           ? "flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
@@ -311,7 +312,10 @@ export function UserAccountControls({
             isPending={isPending}
           >
             {dialogError ? (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              >
                 {dialogError}
               </p>
             ) : null}
@@ -416,7 +420,10 @@ export function UserAccountControls({
           isPending={isPending}
         >
           {dialogError ? (
-            <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
               {dialogError}
             </p>
           ) : null}

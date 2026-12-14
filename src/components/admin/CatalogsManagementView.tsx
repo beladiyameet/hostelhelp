@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -76,6 +76,7 @@ export function CatalogsManagementView({
   const [isToggling, startToggleTransition] = useTransition();
 
   const [activeTab, setActiveTab] = useState<CatalogEntityKind>("cities");
+  const tabRefs = useRef<Partial<Record<CatalogEntityKind, HTMLButtonElement | null>>>({});
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [collegeCityFilter, setCollegeCityFilter] = useState<string>("all");
@@ -188,6 +189,7 @@ export function CatalogsManagementView({
   ];
 
   function executeToggleStatus(target: PendingToggleTarget) {
+    if (isToggling) return;
     const nextActive = !target.item.isActive;
     setFeedback(null);
 
@@ -277,6 +279,28 @@ export function CatalogsManagementView({
       (activeTab === "amenities" && amenityCategoryFilter !== "all")
   );
 
+  function handleTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % tabMeta.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + tabMeta.length) % tabMeta.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabMeta.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextKey = tabMeta[nextIndex].key;
+    setActiveTab(nextKey);
+    setFeedback(null);
+    tabRefs.current[nextKey]?.focus();
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Tabs + Create CTA */}
@@ -286,20 +310,27 @@ export function CatalogsManagementView({
           aria-label="Catalog entity sections"
           className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card p-1.5"
         >
-          {tabMeta.map(({ key, label, total, activeCount, Icon }) => {
+          {tabMeta.map(({ key, label, total, activeCount, Icon }, index) => {
             const isSelected = activeTab === key;
             return (
               <button
                 key={key}
+                ref={(el) => {
+                  tabRefs.current[key] = el;
+                }}
+                id={`catalog-tab-${key}`}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                aria-controls={`catalog-panel-${key}`}
+                tabIndex={isSelected ? 0 : -1}
                 onClick={() => {
                   setActiveTab(key);
                   setFeedback(null);
                 }}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                  "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
                     ? "bg-secondary font-semibold text-secondary-foreground"
                     : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -329,6 +360,7 @@ export function CatalogsManagementView({
       {feedback ? (
         <div
           role={feedback.type === "error" ? "alert" : "status"}
+          aria-live={feedback.type === "error" ? "assertive" : "polite"}
           className={cn(
             "flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium",
             feedback.type === "success"
@@ -343,6 +375,13 @@ export function CatalogsManagementView({
         </div>
       ) : null}
 
+      <div
+        id={`catalog-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`catalog-tab-${activeTab}`}
+        tabIndex={0}
+        className="space-y-6 focus:outline-none"
+      >
       {/* Search & Filter Bar */}
       <Card>
         <CardContent className="p-4 sm:p-5">
@@ -692,6 +731,7 @@ export function CatalogsManagementView({
           </div>
         )
       ) : null}
+      </div>
 
       {editTarget ? (
         <CatalogFormDialog

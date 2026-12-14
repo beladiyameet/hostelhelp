@@ -84,35 +84,33 @@ async function AdminPropertiesContent({
         activeNav="properties"
         title="Properties & Verification Queue"
         description="Review pending property verification submissions or manage platform listings."
-        badges={{
-          pendingVerifications: stats.pendingVerificationCount,
-          openReports: stats.reports.openCount + stats.reports.underReviewCount,
-        }}
+        badges={getAdminSidebarBadges(stats)}
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/properties">View All Properties</Link>
+          </Button>
+        }
       >
-        <div
-          role="tablist"
+        <nav
           aria-label="Properties Views"
           className="inline-flex rounded-xl border border-border bg-card p-1"
         >
           <Link
-            role="tab"
-            aria-selected={false}
             href="/admin/properties"
             className={cn(
-              "rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              "rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             )}
           >
             All Properties
           </Link>
           <Link
-            role="tab"
-            aria-selected={true}
+            aria-current="page"
             href="/admin/properties?tab=queue"
-            className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
+            className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Verification Queue
+            Verification Queue ({stats.pendingVerificationCount})
           </Link>
-        </div>
+        </nav>
 
         <VerificationQueueView
           result={queueResult}
@@ -161,28 +159,24 @@ async function AdminPropertiesContent({
         </Button>
       }
     >
-      <div
-        role="tablist"
+      <nav
         aria-label="Properties Views"
         className="inline-flex rounded-xl border border-border bg-card p-1"
       >
         <Link
-          role="tab"
-          aria-selected={true}
+          aria-current="page"
           href="/admin/properties"
-          className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
+          className="rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           All Properties
         </Link>
         <Link
-          role="tab"
-          aria-selected={false}
           href="/admin/properties?tab=queue"
-          className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Verification Queue ({stats.pendingVerificationCount})
         </Link>
-      </div>
+      </nav>
 
       <PropertyDirectoryView
         result={directoryResult}

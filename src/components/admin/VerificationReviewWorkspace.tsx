@@ -268,6 +268,7 @@ export function VerificationReviewWorkspace({
           {successMessage ? (
             <div
               role="status"
+              aria-live="polite"
               className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-900"
             >
               <CheckCircle2
@@ -331,7 +332,7 @@ export function VerificationReviewWorkspace({
               </div>
 
               {fieldErrors.checklist ? (
-                <p className="text-xs font-semibold text-red-700">
+                <p role="alert" className="text-xs font-semibold text-red-700">
                   {fieldErrors.checklist}
                 </p>
               ) : null}
@@ -415,7 +416,7 @@ export function VerificationReviewWorkspace({
                     Select Moderation Decision
                   </legend>
                   {fieldErrors.decision ? (
-                    <p className="text-xs font-semibold text-red-700">
+                    <p role="alert" className="text-xs font-semibold text-red-700">
                       {fieldErrors.decision}
                     </p>
                   ) : null}
@@ -503,7 +504,7 @@ export function VerificationReviewWorkspace({
                   />
 
                   {fieldErrors.reviewNotes ? (
-                    <p className="text-xs font-semibold text-red-700">
+                    <p role="alert" className="text-xs font-semibold text-red-700">
                       {fieldErrors.reviewNotes}
                     </p>
                   ) : null}
@@ -513,6 +514,7 @@ export function VerificationReviewWorkspace({
                   type="submit"
                   className="w-full"
                   disabled={isPending || !selectedDecision}
+                  aria-busy={isPending}
                 >
                   {isPending ? (
                     <>

@@ -177,7 +177,8 @@ export function ReportModerationActions({
       <CardContent className="space-y-4">
         {feedback ? (
           <div
-            role="status"
+            role={feedback.type === "error" ? "alert" : "status"}
+            aria-live={feedback.type === "error" ? "assertive" : "polite"}
             className={
               feedback.type === "success"
                 ? "flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"

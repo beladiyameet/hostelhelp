@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/auth/actions";
+import { useAccessibleDialog } from "@/components/admin/useAccessibleDialog";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { cn } from "@/lib/utils";
 
@@ -180,17 +181,15 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
   const pathname = usePathname();
   const [openForPathname, setOpenForPathname] = useState<string | null>(null);
   const mobileOpen = openForPathname === pathname;
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpenForPathname(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen]);
+  useAccessibleDialog({
+    open: mobileOpen,
+    containerRef: drawerRef,
+    onClose: () => setOpenForPathname(null),
+    getInitialFocus: () => closeButtonRef.current,
+  });
 
   return (
     <>
@@ -207,7 +206,8 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
             onClick={() => setOpenForPathname(pathname)}
             aria-label="Open admin navigation"
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-controls="admin-mobile-drawer"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -221,6 +221,7 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
       {/* Mobile Slide-Over Drawer */}
       {mobileOpen ? (
         <div
+          id="admin-mobile-drawer"
           className="fixed inset-0 z-50 flex lg:hidden"
           role="dialog"
           aria-modal="true"
@@ -230,13 +231,18 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
             className="fixed inset-0 bg-foreground/40 backdrop-blur-xs"
             onClick={() => setOpenForPathname(null)}
           />
-          <div className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-border bg-card p-4 shadow-xl">
+          <div
+            ref={drawerRef}
+            tabIndex={-1}
+            className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-border bg-card p-4 shadow-xl focus:outline-none"
+          >
             <div className="mb-3 flex justify-end">
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setOpenForPathname(null)}
                 aria-label="Close admin navigation"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

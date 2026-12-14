@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Building2, GraduationCap, Sparkles, X } from "lucide-react";
 import {
   upsertAmenityAction,
   upsertCityAction,
   upsertCollegeAction,
 } from "@/app/admin/actions";
+import { useAccessibleDialog } from "@/components/admin/useAccessibleDialog";
 import { Button } from "@/components/ui/button";
 import {
   ADMIN_AMENITY_CATEGORIES,
@@ -135,16 +136,19 @@ export function CatalogFormDialog({
 
   // Shared status
   const [isActive, setIsActive] = useState(target.item?.isActive ?? true);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isPending) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isPending, onClose]);
+  useAccessibleDialog({
+    open: true,
+    containerRef: dialogRef,
+    onClose,
+    closeDisabled: isPending,
+    getInitialFocus: () =>
+      formRef.current?.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+      ) ?? null,
+  });
 
   const isEdit = Boolean(target.item);
   const { singular, Icon } = getKindMeta(target.kind);
@@ -165,6 +169,7 @@ export function CatalogFormDialog({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isPending) return;
 
     setErrorMessage(null);
     setFieldErrors({});
@@ -250,12 +255,15 @@ export function CatalogFormDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="catalog-form-title"
+      aria-describedby="catalog-form-description"
       onClick={() => {
         if (!isPending) onClose();
       }}
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -273,7 +281,10 @@ export function CatalogFormDialog({
               >
                 {dialogTitle}
               </h2>
-              <p className="text-xs text-muted-foreground">
+              <p
+                id="catalog-form-description"
+                className="text-xs text-muted-foreground"
+              >
                 Changes automatically refresh public discovery and listing catalogs.
               </p>
             </div>
@@ -289,7 +300,7 @@ export function CatalogFormDialog({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form ref={formRef} onSubmit={handleSubmit} className="mt-5 space-y-4">
           {target.kind === "cities" ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -689,7 +700,7 @@ export function CatalogFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending} aria-busy={isPending}>
               {isPending
                 ? "Saving..."
                 : isEdit

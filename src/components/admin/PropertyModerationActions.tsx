@@ -68,7 +68,7 @@ export function PropertyModerationActions({
   };
 
   const handleConfirm = () => {
-    if (!pendingDialog) return;
+    if (!pendingDialog || isPending) return;
 
     if (pendingDialog === "suspend" && suspensionReason.trim().length < 5) {
       setDialogError(
@@ -176,7 +176,8 @@ export function PropertyModerationActions({
       <CardContent className="space-y-4">
         {feedback ? (
           <div
-            role="status"
+            role={feedback.type === "error" ? "alert" : "status"}
+            aria-live={feedback.type === "error" ? "assertive" : "polite"}
             className={
               feedback.type === "success"
                 ? "flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
@@ -301,7 +302,10 @@ export function PropertyModerationActions({
             ) : null}
 
             {dialogError ? (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              >
                 {dialogError}
               </p>
             ) : null}
