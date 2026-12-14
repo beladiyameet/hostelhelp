@@ -31,23 +31,15 @@ import {
   getAdminOverviewStats,
   getAdminVerificationDetail,
 } from "@/lib/admin/data";
-import { getAdminSidebarBadges } from "@/lib/admin/format";
+import {
+  getAdminSidebarBadges,
+  sanitizeAdminReturnPath,
+} from "@/lib/admin/format";
 import { requireRole } from "@/lib/auth/session";
 
 interface VerificationDetailPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ returnTo?: string }>;
-}
-
-function sanitizeAdminReturnPath(raw?: string): string {
-  if (
-    raw &&
-    raw.startsWith("/admin/") &&
-    !raw.startsWith("//")
-  ) {
-    return raw;
-  }
-  return "/admin/properties?tab=queue";
 }
 
 function formatDateTime(iso: string | null): string {
@@ -85,7 +77,10 @@ async function AdminVerificationDetailContent({
     notFound();
   }
 
-  const backHref = sanitizeAdminReturnPath(returnTo);
+  const backHref = sanitizeAdminReturnPath(
+    returnTo,
+    "/admin/properties?tab=queue"
+  );
   const { property, owner, rooms, images, amenities, verificationRecords } =
     detail;
   const latestRecord = verificationRecords[0] ?? null;

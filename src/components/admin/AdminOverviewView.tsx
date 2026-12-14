@@ -437,7 +437,11 @@ export function AdminOverviewView({
                       size="sm"
                       className="shrink-0"
                     >
-                      <Link href="/admin/reports">Inspect</Link>
+                      <Link
+                        href={`/admin/reports/${report.id}?returnTo=%2Fadmin`}
+                      >
+                        Inspect
+                      </Link>
                     </Button>
                   </div>
                 ))

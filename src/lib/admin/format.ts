@@ -48,14 +48,45 @@ export function humanizeEnumLabel(value: string | null | undefined): string {
     .join(" ");
 }
 
+const ADMIN_RETURN_PATH_BASE = "https://hostelhelp.local";
+
+/**
+ * Allows only safe internal Admin return targets (`/admin` or `/admin/...`),
+ * blocking external origins, protocol-relative paths, backslashes,
+ * control characters, and path traversal outside `/admin`.
+ */
 export function sanitizeAdminReturnPath(
   raw: string | undefined,
   fallback: string
 ): string {
-  if (raw && raw.startsWith("/admin/") && !raw.startsWith("//")) {
-    return raw;
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+
+  if (
+    !trimmed ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(trimmed) ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//")
+  ) {
+    return fallback;
   }
-  return fallback;
+
+  try {
+    const parsed = new URL(trimmed, ADMIN_RETURN_PATH_BASE);
+    if (parsed.origin !== ADMIN_RETURN_PATH_BASE) {
+      return fallback;
+    }
+    if (
+      parsed.pathname !== "/admin" &&
+      !parsed.pathname.startsWith("/admin/")
+    ) {
+      return fallback;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 /**

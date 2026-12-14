@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MAX_REVIEW_NOTES_LENGTH } from "@/lib/admin/constants";
-import { getAdminSidebarBadges } from "@/lib/admin/format";
+import {
+  getAdminSidebarBadges,
+  sanitizeAdminReturnPath,
+} from "@/lib/admin/format";
 import {
   executePropertyLifecycleModeration,
   type PropertyModerationDbClientLike,
@@ -348,5 +351,65 @@ describe("Admin Property Suspension & Moderation", () => {
       pendingVerifications: 4,
       openReports: 5,
     });
+  });
+
+  it("sanitizes internal Admin return paths while rejecting unsafe inputs", () => {
+    const reportsFallback = "/admin/reports";
+    const queueFallback = "/admin/properties?tab=queue";
+
+    // Accepted internal /admin and nested /admin/... paths
+    assert.equal(sanitizeAdminReturnPath("/admin", reportsFallback), "/admin");
+    assert.equal(sanitizeAdminReturnPath("/admin/", reportsFallback), "/admin/");
+    assert.equal(
+      sanitizeAdminReturnPath("/admin?section=reports", reportsFallback),
+      "/admin?section=reports"
+    );
+    assert.equal(
+      sanitizeAdminReturnPath("/admin/reports", reportsFallback),
+      "/admin/reports"
+    );
+    assert.equal(
+      sanitizeAdminReturnPath(
+        "/admin/properties?tab=queue&page=2",
+        queueFallback
+      ),
+      "/admin/properties?tab=queue&page=2"
+    );
+    assert.equal(
+      sanitizeAdminReturnPath(
+        "/admin/reports/11111111-1111-4111-8111-111111111111?returnTo=%2Fadmin",
+        reportsFallback
+      ),
+      "/admin/reports/11111111-1111-4111-8111-111111111111?returnTo=%2Fadmin"
+    );
+
+    // Rejected external, protocol-relative, traversal, non-admin, and malformed paths
+    for (const unsafe of [
+      undefined,
+      "",
+      "   ",
+      "https://evil.example/admin",
+      "http://localhost:3000/admin",
+      "//example.com/admin",
+      "//example.com",
+      "/\\example.com",
+      "/admin\\@example.com",
+      "/admin-evil",
+      "/administrator",
+      "/dashboard",
+      "/admin/../dashboard",
+      "/admin/reports/../../owner",
+      "javascript:alert(1)",
+      "/admin\nLocation: https://evil.example",
+    ]) {
+      assert.equal(
+        sanitizeAdminReturnPath(unsafe, reportsFallback),
+        reportsFallback
+      );
+      assert.equal(
+        sanitizeAdminReturnPath(unsafe, queueFallback),
+        queueFallback
+      );
+    }
   });
 });
