@@ -1,5 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildLoginRedirectPath,
+  isProtectedAppPath,
+  isSupabaseSessionCookieName,
+} from "@/lib/auth/redirects";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,10 +45,7 @@ function copyResponseCookies(from: NextResponse, to: NextResponse) {
 function hasSupabaseAuthCookie(request: NextRequest): boolean {
   return request.cookies
     .getAll()
-    .some(
-      (cookie) =>
-        cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token")
-    );
+    .some((cookie) => isSupabaseSessionCookieName(cookie.name));
 }
 
 /**
@@ -54,20 +56,16 @@ function hasSupabaseAuthCookie(request: NextRequest): boolean {
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  const isProtectedPath =
-    pathname === "/dashboard" ||
-    pathname.startsWith("/dashboard/") ||
-    pathname === "/owner" ||
-    pathname.startsWith("/owner/") ||
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+  const isProtectedPath = isProtectedAppPath(pathname);
 
-  // Fast exit for visitors without any Supabase auth cookie
+  // Fast exit for visitors without any Supabase auth session cookie
   if (!hasSupabaseAuthCookie(request)) {
     if (isProtectedPath) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
-      return NextResponse.redirect(loginUrl);
+      const loginPath = buildLoginRedirectPath(
+        pathname,
+        request.nextUrl.search
+      );
+      return NextResponse.redirect(new URL(loginPath, request.url));
     }
     return NextResponse.next({ request });
   }
@@ -113,9 +111,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   if (!data?.claims && isProtectedPath) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
-    return NextResponse.redirect(loginUrl);
+    const loginPath = buildLoginRedirectPath(pathname, request.nextUrl.search);
+    return NextResponse.redirect(new URL(loginPath, request.url));
   }
 
   let matchedDetailRoute:

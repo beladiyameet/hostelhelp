@@ -21,10 +21,8 @@ async function OwnerConversationContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, user] = await Promise.all([
-    params,
-    requireRole(["owner"], "/owner/inquiries"),
-  ]);
+  const { id } = await params;
+  const user = await requireRole(["owner"], `/owner/inquiries/${id}`);
 
   if (!isValidUuid(id)) {
     notFound();

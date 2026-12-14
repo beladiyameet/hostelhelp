@@ -62,6 +62,9 @@ export function LoginForm({
     startResendTransition(async () => {
       const payload = new FormData();
       payload.set("email", trimmedEmail);
+      if (nextPath) {
+        payload.set("next", nextPath);
+      }
       const nextState = await resendVerificationEmailAction(
         INITIAL_STATE,
         payload

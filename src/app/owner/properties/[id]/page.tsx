@@ -15,10 +15,10 @@ async function OwnerPropertyDetailContent({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ id }, queryParams, user] = await Promise.all([
-    params,
+  const { id } = await params;
+  const [queryParams, user] = await Promise.all([
     searchParams,
-    requireRole(["owner"], "/owner/properties"),
+    requireRole(["owner"], `/owner/properties/${id}`),
   ]);
 
   const [property, catalogs] = await Promise.all([

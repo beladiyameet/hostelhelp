@@ -86,5 +86,5 @@ export function resolveEmailAppBaseUrl(): string {
     return `https://${vercelUrl.replace(/\/+$/, "")}`;
   }
 
-  return "http://127.0.0.1:3000";
+  return "http://localhost:3000";
 }

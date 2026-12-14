@@ -75,6 +75,7 @@ export function RegisterForm() {
 
   if (state.status === "success") {
     const verificationEmail = state.submittedEmail ?? email;
+    const verificationRole = state.submittedRole ?? role;
 
     return (
       <div className="space-y-4">
@@ -122,6 +123,7 @@ export function RegisterForm() {
           {verificationEmail ? (
             <form action={resendFormAction}>
               <input type="hidden" name="email" value={verificationEmail} />
+              <input type="hidden" name="role" value={verificationRole} />
               <Button
                 type="submit"
                 variant="outline"

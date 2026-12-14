@@ -21,10 +21,8 @@ async function SeekerConversationContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, user] = await Promise.all([
-    params,
-    requireRole(["seeker"], "/dashboard/inquiries"),
-  ]);
+  const { id } = await params;
+  const user = await requireRole(["seeker"], `/dashboard/inquiries/${id}`);
 
   if (!isValidUuid(id)) {
     notFound();

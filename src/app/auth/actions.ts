@@ -12,6 +12,10 @@ import {
   getDashboardPathForRole,
   resolveRoleRedirectTarget,
 } from "@/lib/auth/session";
+import {
+  buildResendVerificationRedirectUrl,
+  resolveAppOrigin,
+} from "@/lib/auth/redirects";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserRole } from "@/types/accommodation";
 
@@ -19,6 +23,7 @@ export interface AuthActionState {
   status: "idle" | "error" | "success";
   message?: string;
   submittedEmail?: string;
+  submittedRole?: "seeker" | "owner";
 }
 
 const PUBLIC_ROLES = new Set(["seeker", "owner"]);
@@ -26,14 +31,12 @@ const SEEKER_TYPES = new Set(["student", "working_professional"]);
 
 async function resolveRequestOrigin(): Promise<string> {
   const headerStore = await headers();
-  const origin = headerStore.get("origin");
-  if (origin) return origin;
-
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  if (host) return `${proto}://${host}`;
-
-  return "http://127.0.0.1:3000";
+  return resolveAppOrigin({
+    origin: headerStore.get("origin"),
+    forwardedHost: headerStore.get("x-forwarded-host"),
+    forwardedProto: headerStore.get("x-forwarded-proto"),
+    host: headerStore.get("host"),
+  });
 }
 
 function mapAuthError(errorMessage: string): string {
@@ -248,18 +251,24 @@ export async function registerAction(
     message:
       "Account created! Check your email for the confirmation link before signing in.",
     submittedEmail: email,
+    submittedRole: role,
   };
 }
 
 /**
  * Resends the Supabase signup confirmation email for an unverified account,
- * respecting rate limits and keeping responses anti-enumeration safe.
+ * preserving role/next context while respecting rate limits and privacy.
  */
 export async function resendVerificationEmailAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const roleRaw = formData.get("role");
+  const nextRaw = formData.get("next");
+  const submittedRole =
+    roleRaw === "owner" || roleRaw === "seeker" ? roleRaw : undefined;
+
   if (!email || !email.includes("@")) {
     return {
       status: "error",
@@ -268,7 +277,11 @@ export async function resendVerificationEmailAction(
   }
 
   const origin = await resolveRequestOrigin();
-  const emailRedirectTo = `${origin}/auth/callback`;
+  const emailRedirectTo = buildResendVerificationRedirectUrl({
+    origin,
+    role: submittedRole,
+    next: typeof nextRaw === "string" ? nextRaw : null,
+  });
   const supabase = await createClient();
 
   const { error } = await supabase.auth.resend({
