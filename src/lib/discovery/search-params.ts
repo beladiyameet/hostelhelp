@@ -26,8 +26,52 @@ export interface DiscoverySearchFilters {
 }
 
 const MAX_LOCALITY_LENGTH = 80;
-const MAX_RENT_INR = 500_000;
+export const MAX_RENT_INR = 500_000;
 const MAX_PAGE_NUMBER = 1_000;
+
+export type RentRangeValidationResult =
+  | { ok: true; minRent: number | null; maxRent: number | null }
+  | { ok: false; message: string };
+
+/**
+ * Validates user-entered Min/Max monthly rent bounds before submitting /search filters.
+ */
+export function validateDiscoveryRentRange(
+  minRaw: string,
+  maxRaw: string
+): RentRangeValidationResult {
+  const trimmedMin = minRaw.trim();
+  const trimmedMax = maxRaw.trim();
+
+  if (trimmedMin && !/^\d+$/.test(trimmedMin)) {
+    return { ok: false, message: "Minimum rent cannot be negative." };
+  }
+  if (trimmedMax && !/^\d+$/.test(trimmedMax)) {
+    return { ok: false, message: "Maximum rent cannot be negative." };
+  }
+
+  const parsedMin = trimmedMin ? Number.parseInt(trimmedMin, 10) : null;
+  const parsedMax = trimmedMax ? Number.parseInt(trimmedMax, 10) : null;
+
+  if (
+    (parsedMin !== null && (!Number.isSafeInteger(parsedMin) || parsedMin > MAX_RENT_INR)) ||
+    (parsedMax !== null && (!Number.isSafeInteger(parsedMax) || parsedMax > MAX_RENT_INR))
+  ) {
+    return {
+      ok: false,
+      message: "Rent budget cannot exceed ₹5,00,000 per month.",
+    };
+  }
+
+  if (parsedMin !== null && parsedMax !== null && parsedMin > parsedMax) {
+    return {
+      ok: false,
+      message: "Minimum rent cannot exceed maximum rent.",
+    };
+  }
+
+  return { ok: true, minRent: parsedMin, maxRent: parsedMax };
+}
 
 function pickFirst(value: string | string[] | undefined): string | null {
   if (typeof value === "string") {

@@ -31,6 +31,7 @@ import type { DiscoveryCatalogs } from "@/lib/discovery/data";
 import {
   buildDiscoverySearchUrl,
   countActiveDiscoveryFilters,
+  validateDiscoveryRentRange,
   type DiscoverySearchFilters,
 } from "@/lib/discovery/search-params";
 
@@ -54,6 +55,7 @@ export function SearchFiltersPanel({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [rentError, setRentError] = useState<string | null>(null);
 
   const [city, setCity] = useState(filters.city ?? "");
   const [college, setCollege] = useState(filters.college ?? "");
@@ -143,11 +145,24 @@ export function SearchFiltersPanel({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    const validation = validateDiscoveryRentRange(minRent, maxRent);
+    if (!validation.ok) {
+      setRentError(validation.message);
+      return;
+    }
+
+    setRentError(null);
     setMobileFiltersOpen(false);
-    navigateWithFilters({ page: 1 });
+    navigateWithFilters({
+      minRent: validation.minRent,
+      maxRent: validation.maxRent,
+      page: 1,
+    });
   };
 
   const handleResetAll = () => {
+    setRentError(null);
     setMobileFiltersOpen(false);
     startTransition(() => {
       router.push("/search");
@@ -178,8 +193,10 @@ export function SearchFiltersPanel({
     if (key === "amenities" && value) {
       next.amenities = filters.amenities.filter((item) => item !== value);
     } else if (key === "minRent") {
+      setRentError(null);
       next.minRent = null;
     } else if (key === "maxRent") {
+      setRentError(null);
       next.maxRent = null;
     } else if (key === "city") {
       next.city = null;
@@ -291,7 +308,12 @@ export function SearchFiltersPanel({
               max={500000}
               step={500}
               value={minRent}
-              onChange={(event) => setMinRent(event.target.value)}
+              onChange={(event) => {
+                setMinRent(event.target.value);
+                if (rentError) setRentError(null);
+              }}
+              aria-invalid={Boolean(rentError)}
+              aria-describedby={rentError ? `${idPrefix}-rent-error` : undefined}
               placeholder="Min ₹"
               className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
@@ -308,12 +330,26 @@ export function SearchFiltersPanel({
               max={500000}
               step={500}
               value={maxRent}
-              onChange={(event) => setMaxRent(event.target.value)}
+              onChange={(event) => {
+                setMaxRent(event.target.value);
+                if (rentError) setRentError(null);
+              }}
+              aria-invalid={Boolean(rentError)}
+              aria-describedby={rentError ? `${idPrefix}-rent-error` : undefined}
               placeholder="Max ₹"
               className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         </div>
+        {rentError ? (
+          <p
+            id={`${idPrefix}-rent-error`}
+            role="alert"
+            className="mt-1.5 text-xs font-medium text-red-700"
+          >
+            {rentError}
+          </p>
+        ) : null}
       </div>
 
       <div>
