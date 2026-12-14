@@ -107,12 +107,18 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Validates and refreshes JWT claims across requests when an auth cookie exists.
-  const { data } = await supabase.auth.getClaims();
+  // Authoritatively validates and refreshes the JWT with Supabase Auth when an auth cookie exists.
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  const verifiedUser = !authError && user ? user : null;
 
-  if (!data?.claims && isProtectedPath) {
+  if (!verifiedUser && isProtectedPath) {
     const loginPath = buildLoginRedirectPath(pathname, request.nextUrl.search);
-    return NextResponse.redirect(new URL(loginPath, request.url));
+    const redirectRes = NextResponse.redirect(new URL(loginPath, request.url));
+    copyResponseCookies(supabaseResponse, redirectRes);
+    return redirectRes;
   }
 
   let matchedDetailRoute:
@@ -129,20 +135,18 @@ export async function updateSession(request: NextRequest) {
   }
   const isInternalAdminNotFound = INTERNAL_ADMIN_NOT_FOUND_PATHS.has(pathname);
 
-  if (data?.claims && (matchedDetailRoute || isInternalAdminNotFound)) {
-    const userId = typeof data.claims.sub === "string" ? data.claims.sub : "";
-    const { data: callerProfile } = userId
-      ? await supabase
-          .from("profiles")
-          .select("role, is_active")
-          .eq("id", userId)
-          .maybeSingle()
-      : { data: null };
+  if (verifiedUser && (matchedDetailRoute || isInternalAdminNotFound)) {
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("role, is_active, deleted_at")
+      .eq("id", verifiedUser.id)
+      .maybeSingle();
 
     if (
       !callerProfile ||
       callerProfile.role !== "admin" ||
-      !callerProfile.is_active
+      !callerProfile.is_active ||
+      callerProfile.deleted_at !== null
     ) {
       const target =
         callerProfile?.is_active && callerProfile.role === "owner"
