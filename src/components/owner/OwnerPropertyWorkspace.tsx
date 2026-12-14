@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -53,6 +53,9 @@ export function OwnerPropertyWorkspace({
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(
     justCreated ? "rooms" : "details"
   );
+  const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>(
+    {}
+  );
 
   const statusMeta = PROPERTY_STATUS_META[property.status];
 
@@ -75,6 +78,27 @@ export function OwnerPropertyWorkspace({
     },
     { key: "submit", label: "Verify & Submit", icon: Send },
   ];
+
+  function handleTabKeyDown(
+    e: KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const nextTab = tabs[nextIndex];
+    setActiveTab(nextTab.key);
+    tabRefs.current[nextTab.key]?.focus();
+  }
 
   return (
     <div className="space-y-6">
@@ -133,31 +157,43 @@ export function OwnerPropertyWorkspace({
         aria-label="Manage property sections"
         className="flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2 shadow-xs"
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;
           return (
             <button
               key={tab.key}
+              ref={(el) => {
+                tabRefs.current[tab.key] = el;
+              }}
+              id={`owner-workspace-tab-${tab.key}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={`owner-workspace-panel-${tab.key}`}
+              tabIndex={active ? 0 : -1}
               onClick={() => setActiveTab(tab.key)}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer sm:text-sm",
+                "inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer sm:min-h-0 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
                   ? "bg-primary text-primary-foreground shadow-2xs"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      <div>
+      <div
+        id={`owner-workspace-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`owner-workspace-tab-${activeTab}`}
+        tabIndex={0}
+      >
         {activeTab === "details" ? (
           <PropertyDetailsForm
             mode="edit"

@@ -25,9 +25,22 @@ export function HostBrandForm({ initialHostDisplayName }: HostBrandFormProps) {
   );
   const [hostName, setHostName] = useState(initialHostDisplayName ?? "");
 
+  const hasError = state.status === "error" && Boolean(state.message);
+  const hasSuccess = state.status === "success" && Boolean(state.message);
+  const describedBy = hasError
+    ? "owner-host-brand-error"
+    : hasSuccess
+      ? "owner-host-brand-success"
+      : undefined;
+
   return (
     <form
       action={formAction}
+      onSubmit={(e) => {
+        if (isPending) {
+          e.preventDefault();
+        }
+      }}
       className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row sm:items-end sm:justify-between"
     >
       <div className="flex-1 space-y-1.5">
@@ -56,26 +69,43 @@ export function HostBrandForm({ initialHostDisplayName }: HostBrandFormProps) {
           maxLength={80}
           value={hostName}
           onChange={(e) => setHostName(e.target.value)}
+          aria-invalid={hasError ? true : undefined}
+          aria-describedby={describedBy}
           placeholder="e.g. Scholars Residency Group"
           className="h-10 w-full max-w-md rounded-xl border border-input bg-background px-3.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
 
-        {state.status === "error" && state.message ? (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-red-700">
-            <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+        {hasError ? (
+          <p
+            id="owner-host-brand-error"
+            role="alert"
+            className="flex items-center gap-1.5 text-xs font-medium text-red-700"
+          >
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{state.message}</span>
           </p>
         ) : null}
 
-        {state.status === "success" && state.message ? (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+        {hasSuccess ? (
+          <p
+            id="owner-host-brand-success"
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-1.5 text-xs font-medium text-emerald-700"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{state.message}</span>
           </p>
         ) : null}
       </div>
 
-      <Button type="submit" variant="outline" size="sm" disabled={isPending}>
+      <Button
+        type="submit"
+        variant="outline"
+        size="sm"
+        disabled={isPending}
+        aria-busy={isPending}
+      >
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

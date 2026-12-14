@@ -68,6 +68,8 @@ export function OwnerPortalHeader({
   user,
   activeTab,
 }: OwnerPortalHeaderProps) {
+  const brandName = user.hostDisplayName ?? user.displayName;
+
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur-md">
       <OwnerInboxRealtimeListener ownerId={user.id} />
@@ -85,6 +87,7 @@ export function OwnerPortalHeader({
                 <Link
                   key={item.key}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isActive
@@ -111,19 +114,33 @@ export function OwnerPortalHeader({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground sm:inline-flex">
-            {user.hostDisplayName ?? user.displayName}
+          <span
+            title={brandName}
+            className="hidden max-w-[140px] truncate rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground sm:inline-block lg:max-w-[200px]"
+          >
+            {brandName}
           </span>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-11 w-11 p-0 sm:h-8 sm:w-auto sm:px-3"
+          >
+            <Link href="/" aria-label="Public Site">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Public Site</span>
+              <span className="sr-only sm:not-sr-only">Public Site</span>
             </Link>
           </Button>
           <form action={logoutAction}>
-            <Button type="submit" variant="ghost" size="sm">
+            <Button
+              type="submit"
+              variant="ghost"
+              size="sm"
+              aria-label="Sign Out"
+              className="h-11 w-11 p-0 sm:h-8 sm:w-auto sm:px-3"
+            >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="sr-only sm:not-sr-only">Sign Out</span>
             </Button>
           </form>
         </div>
@@ -141,11 +158,12 @@ export function OwnerPortalHeader({
             <Link
               key={item.key}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
                   ? "bg-secondary text-secondary-foreground"
-                  : "text-muted-foreground hover:bg-muted"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
