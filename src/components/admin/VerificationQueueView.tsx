@@ -158,6 +158,7 @@ export function VerificationQueueView({
                   aria-hidden="true"
                 />
                 <input
+                  key={`search:${filters.search}`}
                   id="verification-queue-search"
                   name="search"
                   type="search"
@@ -176,6 +177,7 @@ export function VerificationQueueView({
                 City
               </label>
               <select
+                key={`cityId:${filters.cityId}`}
                 id="verification-queue-city"
                 name="cityId"
                 defaultValue={filters.cityId}
@@ -199,6 +201,7 @@ export function VerificationQueueView({
                 Queue Status
               </label>
               <select
+                key={`decision:${filters.decision}`}
                 id="verification-queue-decision"
                 name="decision"
                 defaultValue={filters.decision}

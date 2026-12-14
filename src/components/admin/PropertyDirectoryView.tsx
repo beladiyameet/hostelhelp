@@ -91,6 +91,7 @@ export function PropertyDirectoryView({
                   aria-hidden="true"
                 />
                 <input
+                  key={`search:${filters.search}`}
                   id="property-dir-search"
                   name="search"
                   type="search"
@@ -109,6 +110,7 @@ export function PropertyDirectoryView({
                 Lifecycle Status
               </label>
               <select
+                key={`status:${filters.status}`}
                 id="property-dir-status"
                 name="status"
                 defaultValue={filters.status}
@@ -131,6 +133,7 @@ export function PropertyDirectoryView({
                 City
               </label>
               <select
+                key={`cityId:${filters.cityId}`}
                 id="property-dir-city"
                 name="cityId"
                 defaultValue={filters.cityId}

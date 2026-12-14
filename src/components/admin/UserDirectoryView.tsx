@@ -92,6 +92,7 @@ export function UserDirectoryView({
                   aria-hidden="true"
                 />
                 <input
+                  key={`search:${filters.search}`}
                   id="user-dir-search"
                   name="search"
                   type="search"
@@ -110,6 +111,7 @@ export function UserDirectoryView({
                 Role
               </label>
               <select
+                key={`role:${filters.role}`}
                 id="user-dir-role"
                 name="role"
                 defaultValue={filters.role}
@@ -132,6 +134,7 @@ export function UserDirectoryView({
                 Account Status
               </label>
               <select
+                key={`status:${filters.status}`}
                 id="user-dir-status"
                 name="status"
                 defaultValue={filters.status}
