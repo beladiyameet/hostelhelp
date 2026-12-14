@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HostelHelp
 
-## Getting Started
+HostelHelp is a web platform for students and working professionals to discover verified hostels, PGs, and rental rooms across Gujarat, with dedicated portals for Stay Seekers, Property Owners, and Administrators.
 
-First, run the development server:
+## Technology Stack
+
+- **Framework:** Next.js 16 (App Router, `cacheComponents: true`), React 19, TypeScript
+- **Styling:** Tailwind CSS v4, shadcn/ui conventions
+- **Backend:** Supabase (PostgreSQL, Row Level Security, Authentication, Storage, Realtime)
+- **Email:** Supabase Auth SMTP (`supabase/config.jsonc`) + server-side Nodemailer transport (`SMTP_*`)
+
+## Prerequisites
+
+- Node.js 20+ and npm
+- Docker Desktop and Supabase CLI (for local Supabase development)
+
+## Environment Variables
+
+Configure Next.js server variables in `.env.local` (gitignored; never commit secrets):
+
+- **Supabase:**
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  - `SUPABASE_SERVICE_ROLE_KEY`
+- **Application Origin:**
+  - `NEXT_PUBLIC_SITE_URL` (e.g., `http://localhost:3000` locally)
+  - `NEXT_PUBLIC_APP_URL` (optional fallback)
+- **Transactional SMTP (`src/lib/email/config.ts`):**
+  - `SMTP_HOST`
+  - `SMTP_PORT`
+  - `SMTP_USER`
+  - `SMTP_PASS`
+  - `EMAIL_FROM`
+  - `EMAIL_FROM_NAME`
+  - `ADMIN_EMAIL`
+
+For local Supabase Auth SMTP, configure `supabase/.env` (gitignored) with the secret referenced by `supabase/config.jsonc` (`GMAIL_APP_PASSWORD`).
+
+## Local Development
 
 ```bash
+# Install dependencies
+npm install
+
+# Start Next.js development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verification Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# TypeScript type checking
+npx tsc --noEmit
 
-## Learn More
+# ESLint
+npm run lint
 
-To learn more about Next.js, take a look at the following resources:
+# Automated unit & integration tests (Node test runner)
+npm test
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Run all test files including search-params tests
+node --import ./tests/register-alias.mjs --test tests/*.test.ts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Production build check
+npm run build
+```
 
-## Deploy on Vercel
+## Database Migrations
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+SQL migrations live in `supabase/migrations/` and are ordered chronologically through `20261209110000_phase_5d_email_dispatch_logs.sql`. Apply pending migrations to your target Supabase environment carefully before production deployment.
