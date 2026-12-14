@@ -27,7 +27,7 @@ async function SeekerDashboardContent() {
     <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="overview" />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <Card>
           <CardContent className="p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -191,7 +191,7 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-4 py-12">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />
         </div>
       }

@@ -21,10 +21,10 @@ async function SeekerNotificationsContent({
   const result = await getUserNotifications({ page: pageParam });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="notifications" />
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
@@ -72,7 +72,7 @@ export default function SeekerNotificationsPage({
       fallback={
         <div className="min-h-screen bg-background">
           <div className="h-16 border-b border-border bg-card" />
-          <div className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
             <div className="h-9 w-56 animate-pulse rounded-xl bg-muted" />
             <div className="h-14 animate-pulse rounded-2xl border border-border bg-card" />
             <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
