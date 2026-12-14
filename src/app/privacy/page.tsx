@@ -15,7 +15,7 @@ const PRIVACY_SECTIONS = [
   },
   {
     title: "2. Account Information",
-    body: "When you register or sign in, HostelHelp stores authentication credentials through Supabase Auth along with profile details such as full name, email address, role (Stay Seeker or Property Owner), optional phone number, host display name, and active status in PostgreSQL tables.",
+    body: "When you register or sign in, HostelHelp stores authentication credentials through Supabase Auth along with profile details such as full name, email address, role (Stay Seeker or Property Owner), phone number (required during new account registration; optional when updating legacy profiles), host display name, and active status in PostgreSQL tables.",
   },
   {
     title: "3. Property Listing Information",
