@@ -4,26 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-control) border border-transparent text-sm font-semibold motion-safe:transition-colors motion-safe:duration-(--motion-quick) focus-visible:hh-keyboard-focus disabled:pointer-events-none disabled:border-input disabled:bg-muted disabled:text-muted-foreground cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-[#0b463a]",
+          "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[#e1ece7]",
+          "border-input bg-secondary text-secondary-foreground hover:bg-secondary-hover active:bg-secondary-pressed",
         outline:
-          "border border-border bg-card text-foreground hover:bg-muted",
+          "border-input bg-card text-foreground hover:bg-muted active:bg-secondary",
         ghost:
-          "text-foreground hover:bg-muted",
+          "text-foreground hover:bg-muted active:bg-secondary",
         accent:
-          "bg-accent text-accent-foreground shadow-xs hover:bg-[#b45309]",
+          "border-input bg-accent text-accent-foreground hover:bg-accent-hover active:bg-accent-pressed",
+        destructive:
+          "bg-destructive text-primary-foreground hover:bg-destructive-hover active:bg-destructive-pressed",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3 text-xs",
-        lg: "h-12 rounded-xl px-6 text-base",
-        icon: "h-10 w-10",
+        default: "h-11 px-4",
+        sm: "h-9 px-3 text-xs",
+        lg: "h-12 px-6 text-base",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
@@ -54,4 +56,3 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
-
