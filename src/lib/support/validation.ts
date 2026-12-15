@@ -244,6 +244,22 @@ export function mapSupportDbError(error: {
   const dbCode = error.code ?? "";
   const lower = (error.message ?? "").toLowerCase();
 
+  if (
+    dbCode === "P0429" ||
+    lower.includes("limit of 5 new support requests") ||
+    lower.includes("support_ticket_rate_limit")
+  ) {
+    const waitMatch = (error.message ?? "").match(
+      /try again in (about \d+ minutes?)/i
+    );
+    return {
+      code: "RATE_LIMITED",
+      message: waitMatch
+        ? `You have reached the limit of 5 new support requests in 10 minutes. Please try again in ${waitMatch[1]}.`
+        : "You have reached the limit of 5 new support requests in 10 minutes. Please wait a few minutes and try again.",
+    };
+  }
+
   if (dbCode === "P0002" || lower.includes("not found")) {
     return {
       code: "TICKET_NOT_FOUND",

@@ -82,11 +82,15 @@ export const MAX_SUPPORT_MESSAGE_LENGTH = 2000;
 export const DEFAULT_SUPPORT_PAGE_SIZE = 15;
 export const MAX_SUPPORT_PAGE_SIZE = 50;
 
+export const SUPPORT_TICKET_RATE_LIMIT_MAX = 5;
+export const SUPPORT_TICKET_RATE_LIMIT_WINDOW_MINUTES = 10;
+
 export type SupportErrorCode =
   | "AUTH_REQUIRED"
   | "FORBIDDEN_ROLE"
   | "INVALID_INPUT"
   | "TICKET_NOT_FOUND"
+  | "RATE_LIMITED"
   | "SERVER_ERROR";
 
 export interface SupportActionError {

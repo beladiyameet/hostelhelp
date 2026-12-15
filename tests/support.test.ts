@@ -12,6 +12,8 @@ import {
   MIN_SUPPORT_MESSAGE_LENGTH,
   MIN_SUPPORT_SUBJECT_LENGTH,
   SUPPORT_CATEGORIES,
+  SUPPORT_TICKET_RATE_LIMIT_MAX,
+  SUPPORT_TICKET_RATE_LIMIT_WINDOW_MINUTES,
   SUPPORT_TICKET_STATUSES,
   type SupportTicketStatus,
 } from "@/lib/support/constants";
@@ -24,6 +26,7 @@ import {
 } from "@/lib/support/service";
 import {
   isValidSupportUuid,
+  mapSupportDbError,
   validateCreateSupportTicketInput,
   validateSupportReplyInput,
   validateUpdateSupportStatusInput,
@@ -530,5 +533,61 @@ describe("Contact Us & Support Validation + Workflow Security", () => {
     );
     assert.equal(adminRecipientAttempt.emitted, false);
     assert.equal(adminRecipientAttempt.reason, "invalid_recipient");
+  });
+
+  it("maps per-account support ticket rate-limit errors cleanly with safe retry messaging", async () => {
+    assert.equal(SUPPORT_TICKET_RATE_LIMIT_MAX, 5);
+    assert.equal(SUPPORT_TICKET_RATE_LIMIT_WINDOW_MINUTES, 10);
+
+    const singular = mapSupportDbError({
+      code: "P0429",
+      message:
+        "You have reached the limit of 5 new support requests in 10 minutes. Please try again in about 1 minute.",
+    });
+    assert.equal(singular.code, "RATE_LIMITED");
+    assert.equal(
+      singular.message,
+      "You have reached the limit of 5 new support requests in 10 minutes. Please try again in about 1 minute."
+    );
+
+    const sanitizedFallback = mapSupportDbError({
+      code: "P0429",
+      message: "internal pg detail should not leak",
+    });
+    assert.equal(sanitizedFallback.code, "RATE_LIMITED");
+    assert.equal(
+      sanitizedFallback.message,
+      "You have reached the limit of 5 new support requests in 10 minutes. Please wait a few minutes and try again."
+    );
+
+    const stub = createSupportGatewayStub();
+    const rateLimitedGateway: SupportServiceGateway = {
+      ...stub.gateway,
+      createTicketRpc: async () => ({
+        ticketId: null,
+        error: {
+          code: "P0429",
+          message:
+            "You have reached the limit of 5 new support requests in 10 minutes. Please try again in about 6 minutes.",
+        },
+      }),
+    };
+
+    const res = await executeCreateSupportTicket({
+      input: {
+        category: "technical_issue",
+        subject: "Rate limit check",
+        message: "Testing support ticket rate-limit response.",
+      },
+      user: { id: SEEKER_ID, role: "seeker", isActive: true },
+      gateway: rateLimitedGateway,
+    });
+
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.error.code, "RATE_LIMITED");
+      assert.match(res.error.message, /limit of 5 new support requests in 10 minutes/i);
+      assert.match(res.error.message, /about 6 minutes/i);
+    }
   });
 });
