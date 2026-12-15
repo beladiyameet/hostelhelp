@@ -5,6 +5,7 @@ import {
   Bell,
   Building2,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   MessageSquare,
   PlusCircle,
@@ -20,7 +21,13 @@ import type { AuthenticatedUser } from "@/lib/auth/session";
 
 interface OwnerPortalHeaderProps {
   user: AuthenticatedUser;
-  activeTab: "overview" | "properties" | "new" | "inquiries" | "notifications";
+  activeTab:
+    | "overview"
+    | "properties"
+    | "new"
+    | "inquiries"
+    | "notifications"
+    | "support";
 }
 
 const OWNER_NAV_ITEMS = [
@@ -51,6 +58,13 @@ const OWNER_NAV_ITEMS = [
     label: "Notifications",
     icon: Bell,
     badgeKind: "notifications",
+  },
+  {
+    key: "support",
+    href: "/owner/support",
+    label: "Support",
+    icon: LifeBuoy,
+    badgeKind: "none",
   },
   {
     key: "new",

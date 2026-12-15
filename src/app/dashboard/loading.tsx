@@ -7,7 +7,7 @@ export default function SeekerDashboardLoading() {
           <div className="flex items-center gap-6">
             <div className="h-7 w-32 animate-pulse rounded-lg bg-muted" />
             <div className="hidden items-center gap-1.5 md:flex">
-              {Array.from({ length: 5 }).map((_, index) => (
+              {Array.from({ length: 6 }).map((_, index) => (
                 <div
                   key={index}
                   className="h-9 w-24 animate-pulse rounded-lg bg-muted"
@@ -22,7 +22,7 @@ export default function SeekerDashboardLoading() {
           </div>
         </div>
         <div className="flex items-center gap-1.5 overflow-x-hidden border-t border-border/60 px-4 py-2 md:hidden">
-          {Array.from({ length: 5 }).map((_, index) => (
+          {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
               className="h-11 w-24 shrink-0 animate-pulse rounded-lg bg-muted"

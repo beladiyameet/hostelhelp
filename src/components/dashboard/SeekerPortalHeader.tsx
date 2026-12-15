@@ -6,6 +6,7 @@ import {
   Compass,
   Heart,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   MessageSquare,
 } from "lucide-react";
@@ -19,7 +20,12 @@ import type { AuthenticatedUser } from "@/lib/auth/session";
 
 interface SeekerPortalHeaderProps {
   user: AuthenticatedUser;
-  activeTab: "overview" | "favourites" | "inquiries" | "notifications";
+  activeTab:
+    | "overview"
+    | "favourites"
+    | "inquiries"
+    | "notifications"
+    | "support";
 }
 
 const SEEKER_NAV_ITEMS = [
@@ -50,6 +56,13 @@ const SEEKER_NAV_ITEMS = [
     label: "Notifications",
     icon: Bell,
     badgeKind: "notifications",
+  },
+  {
+    key: "support",
+    href: "/dashboard/support",
+    label: "Support",
+    icon: LifeBuoy,
+    badgeKind: "none",
   },
   {
     key: "explore",
