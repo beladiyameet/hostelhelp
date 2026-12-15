@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Compass, Heart, MessageSquare, ShieldCheck } from "lucide-react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
 import { SeekerProfileForm } from "@/components/dashboard/SeekerProfileForm";
+import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
@@ -27,7 +28,7 @@ async function SeekerDashboardContent() {
     <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="overview" />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="hh-portal-main">
         <Card>
           <CardContent className="p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -161,7 +162,7 @@ async function SeekerDashboardContent() {
               <Button asChild variant="outline" className="w-full sm:w-auto">
                 <Link href="/search">
                   <Compass className="h-4 w-4" aria-hidden="true" />
-                  <span>Browse Properties</span>
+                  <span>Explore Stays</span>
                 </Link>
               </Button>
             </CardContent>
@@ -182,6 +183,26 @@ async function SeekerDashboardContent() {
             </CardContent>
           </Card>
         )}
+
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border/80 bg-card px-5 py-4 sm:flex-row sm:items-center">
+          <div className="text-sm">
+            <p className="font-semibold text-foreground">
+              Need help with a stay, inquiry, or your account?
+            </p>
+            <p className="text-xs text-muted-foreground sm:text-sm">
+              Reach HostelHelp Support directly or follow up on an existing
+              request.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/support">My Support Requests</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link href="/contact">Contact Support</Link>
+            </Button>
+          </div>
+        </div>
       </main>
     </div>
   );
@@ -189,13 +210,7 @@ async function SeekerDashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PortalLoadingShell variant="overview" />}>
       <SeekerDashboardContent />
     </Suspense>
   );

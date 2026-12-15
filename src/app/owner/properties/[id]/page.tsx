@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { OwnerPropertyWorkspace } from "@/components/owner/OwnerPropertyWorkspace";
 import { requireRole } from "@/lib/auth/session";
@@ -34,7 +35,7 @@ async function OwnerPropertyDetailContent({
     <div className="min-h-screen bg-background flex flex-col">
       <OwnerPortalHeader user={user} activeTab="properties" />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="hh-portal-main">
         <OwnerPropertyWorkspace
           property={property}
           cities={catalogs.cities}
@@ -54,13 +55,7 @@ export default function OwnerPropertyDetailPage({
   searchParams,
 }: PageProps<"/owner/properties/[id]">) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-5xl px-4 py-10">
-          <div className="h-96 animate-pulse rounded-2xl bg-muted/60" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PortalLoadingShell variant="detail" />}>
       <OwnerPropertyDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );

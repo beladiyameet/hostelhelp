@@ -52,4 +52,31 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+@layer utilities {
+  .hh-shell-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .hh-portal-main {
+    @apply mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8;
+  }
+
+  .hh-portal-main-narrow {
+    @apply mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8;
+  }
+
+  .hh-page-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wider text-primary;
+  }
+
+  .hh-page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground sm:text-3xl;
+  }
+
+  .hh-page-subtitle {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
 }

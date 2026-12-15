@@ -42,55 +42,89 @@ interface AdminSidebarNavProps {
   badges?: AdminNavBadges;
 }
 
-const ADMIN_NAV_ITEMS: {
+interface AdminNavItem {
   key: AdminNavKey;
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
+}
+
+const ADMIN_NAV_GROUPS: {
+  id: string;
+  label: string;
+  items: AdminNavItem[];
 }[] = [
   {
-    key: "overview",
-    href: "/admin",
-    label: "Overview",
-    icon: LayoutDashboard,
+    id: "moderation",
+    label: "Moderation & Queues",
+    items: [
+      {
+        key: "overview",
+        href: "/admin",
+        label: "Overview",
+        icon: LayoutDashboard,
+      },
+      {
+        key: "properties",
+        href: "/admin/properties",
+        label: "Properties",
+        icon: Building2,
+      },
+      {
+        key: "reports",
+        href: "/admin/reports",
+        label: "Reports",
+        icon: Flag,
+      },
+      {
+        key: "support",
+        href: "/admin/support",
+        label: "Support",
+        icon: LifeBuoy,
+      },
+    ],
   },
   {
-    key: "properties",
-    href: "/admin/properties",
-    label: "Properties",
-    icon: Building2,
+    id: "directory",
+    label: "Directory & Catalogs",
+    items: [
+      {
+        key: "users",
+        href: "/admin/users",
+        label: "Users",
+        icon: Users,
+      },
+      {
+        key: "catalogs",
+        href: "/admin/catalogs",
+        label: "Catalogs",
+        icon: MapPin,
+      },
+    ],
   },
   {
-    key: "users",
-    href: "/admin/users",
-    label: "Users",
-    icon: Users,
-  },
-  {
-    key: "reports",
-    href: "/admin/reports",
-    label: "Reports",
-    icon: Flag,
-  },
-  {
-    key: "support",
-    href: "/admin/support",
-    label: "Support",
-    icon: LifeBuoy,
-  },
-  {
-    key: "catalogs",
-    href: "/admin/catalogs",
-    label: "Catalogs",
-    icon: MapPin,
-  },
-  {
-    key: "profile",
-    href: "/admin/profile",
-    label: "Admin Profile",
-    icon: ShieldCheck,
+    id: "account",
+    label: "Account",
+    items: [
+      {
+        key: "profile",
+        href: "/admin/profile",
+        label: "Admin Profile",
+        icon: ShieldCheck,
+      },
+    ],
   },
 ];
+
+function getBadgeForKey(
+  key: AdminNavKey,
+  badges?: AdminNavBadges
+): number | undefined {
+  if (key === "properties") return badges?.pendingVerifications;
+  if (key === "reports") return badges?.openReports;
+  if (key === "support") return badges?.openSupport;
+  return undefined;
+}
 
 function NavListContent({
   activeNav,
@@ -98,66 +132,77 @@ function NavListContent({
   adminEmail,
   badges,
   onNavigate,
-}: AdminSidebarNavProps & { onNavigate?: () => void }) {
+  compactMobileHeader = false,
+}: AdminSidebarNavProps & {
+  onNavigate?: () => void;
+  compactMobileHeader?: boolean;
+}) {
   return (
-    <div className="flex h-full flex-col justify-between">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between px-1">
-          <BrandLogo onClick={onNavigate} />
-          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-            Admin
-          </span>
-        </div>
+    <div className="flex min-h-full flex-col justify-between gap-6">
+      <div className="space-y-5">
+        {!compactMobileHeader ? (
+          <div className="flex items-center justify-between px-1">
+            <BrandLogo onClick={onNavigate} />
+            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+              Admin
+            </span>
+          </div>
+        ) : null}
 
-        <nav aria-label="Admin Sidebar Navigation" className="space-y-1">
-          {ADMIN_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeNav === item.key;
-            const badgeValue =
-              item.key === "properties"
-                ? badges?.pendingVerifications
-                : item.key === "reports"
-                  ? badges?.openReports
-                  : item.key === "support"
-                    ? badges?.openSupport
-                    : undefined;
+        <nav aria-label="Admin Sidebar Navigation" className="space-y-4">
+          {ADMIN_NAV_GROUPS.map((group) => (
+            <div key={group.id} className="space-y-1">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {group.label}
+              </p>
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeNav === item.key;
+                  const badgeValue = getBadgeForKey(item.key, badges);
 
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isActive
-                    ? "bg-secondary text-secondary-foreground shadow-2xs"
-                    : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-                )}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      isActive ? "text-primary" : "text-muted-foreground"
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {typeof badgeValue === "number" && badgeValue > 0 ? (
-                  <span className="inline-flex min-w-5 items-center justify-center rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    {badgeValue}
-                  </span>
-                ) : null}
-              </Link>
-            );
-          })}
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0 lg:py-2.5",
+                        isActive
+                          ? "bg-secondary font-semibold text-secondary-foreground shadow-2xs"
+                          : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Icon
+                          className={cn(
+                            "h-4 w-4 shrink-0",
+                            isActive ? "text-primary" : "text-muted-foreground"
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {typeof badgeValue === "number" && badgeValue > 0 ? (
+                        <span
+                          aria-label={`${badgeValue} pending`}
+                          className="inline-flex min-w-5 items-center justify-center rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 tabular-nums"
+                        >
+                          {badgeValue}
+                        </span>
+                      ) : null}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
-          <form action={logoutAction} className="pt-1">
+          <form action={logoutAction} className="border-t border-border/80 pt-3">
             <button
               type="submit"
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0 lg:py-2.5"
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Logout</span>
@@ -176,7 +221,7 @@ function NavListContent({
         <Link
           href="/"
           onClick={onNavigate}
-          className="mt-2 inline-block text-[11px] font-semibold text-primary hover:underline"
+          className="mt-2 inline-block rounded-sm text-[11px] font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           View public site &rarr;
         </Link>
@@ -205,7 +250,7 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
   return (
     <>
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-card lg:p-4">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-border lg:bg-card lg:p-4">
         <NavListContent {...props} />
       </aside>
 
@@ -218,7 +263,7 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
             aria-label="Open admin navigation"
             aria-expanded={mobileOpen}
             aria-controls="admin-mobile-drawer"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -245,22 +290,29 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
           <div
             ref={drawerRef}
             tabIndex={-1}
-            className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-border bg-card p-4 shadow-xl focus:outline-none"
+            className="relative z-10 flex h-full max-h-dvh w-72 max-w-[85vw] flex-col border-r border-border bg-card p-4 shadow-xl focus:outline-none"
           >
-            <div className="mb-3 flex justify-end">
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-border/80 pb-3">
+              <div className="flex items-center gap-2">
+                <BrandLogo onClick={() => setOpenForPathname(null)} />
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                  Admin
+                </span>
+              </div>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={() => setOpenForPathname(null)}
                 aria-label="Close admin navigation"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto pr-0.5">
               <NavListContent
                 {...props}
+                compactMobileHeader
                 onNavigate={() => setOpenForPathname(null)}
               />
             </div>

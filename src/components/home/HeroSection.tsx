@@ -169,7 +169,7 @@ export function HeroSection({ cities }: HeroSectionProps) {
                 <div className="sm:col-span-3">
                   <Button type="submit" size="lg" className="h-11 w-full">
                     <Search className="h-4 w-4" aria-hidden="true" />
-                    <span>Search</span>
+                    <span>Explore Stays</span>
                   </Button>
                 </div>
               </div>

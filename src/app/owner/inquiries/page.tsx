@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { InquiryListView } from "@/components/inquiries/InquiryListView";
+import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { requireRole } from "@/lib/auth/session";
 import {
@@ -24,7 +25,7 @@ async function OwnerInquiriesContent() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <OwnerPortalHeader user={user} activeTab="inquiries" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="hh-portal-main">
         <InquiryListView
           viewerRole="owner"
           items={inquiries}
@@ -38,15 +39,7 @@ async function OwnerInquiriesContent() {
 
 export default function OwnerInquiriesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl space-y-4 px-4 py-12 sm:px-6 lg:px-8">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-muted" />
-          <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
-          <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PortalLoadingShell variant="list" />}>
       <OwnerInquiriesContent />
     </Suspense>
   );

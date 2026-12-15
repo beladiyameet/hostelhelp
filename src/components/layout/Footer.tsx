@@ -43,7 +43,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/search" className={FOOTER_LINK_CLASS}>
-                  Explore Properties
+                  Explore Stays
                 </Link>
               </li>
               <li>

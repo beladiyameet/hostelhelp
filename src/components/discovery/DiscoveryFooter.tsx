@@ -37,7 +37,7 @@ export function DiscoveryFooter() {
               Home
             </Link>
             <Link href="/search" className="hover:text-white">
-              Search Stays
+              Explore Stays
             </Link>
             <Link href="/#why-hostelhelp" className="hover:text-white">
               About Us

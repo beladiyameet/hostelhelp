@@ -12,6 +12,9 @@ import {
   PlusCircle,
   XCircle,
 } from "lucide-react";
+import { EmptyStateCard } from "@/components/layout/EmptyStateCard";
+import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
+import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { HostBrandForm } from "@/components/owner/HostBrandForm";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { PropertyStatusBadge } from "@/components/owner/PropertyStatusBadge";
@@ -64,30 +67,26 @@ async function OwnerDashboardContent() {
     <div className="min-h-screen bg-background flex flex-col">
       <OwnerPortalHeader user={user} activeTab="overview" />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="hh-portal-main">
         {/* Header & Quick Actions */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Owner Dashboard
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Welcome back, {user.fullName}. Create drafts, manage rooms and
-              photos, and submit listings for admin review.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Button asChild variant="outline">
-              <Link href="/owner/properties">View My Properties</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/owner/properties/new">
-                <PlusCircle className="h-4 w-4" />
-                <span>Add New Property</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
+        <PortalPageHeader
+          eyebrow="Property Owner Workspace"
+          title="Owner Dashboard"
+          description={`Welcome back, ${user.fullName}. Create drafts, manage rooms and photos, and submit listings for admin review.`}
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link href="/owner/properties">My Properties</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/owner/properties/new">
+                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Add Property</span>
+                </Link>
+              </Button>
+            </>
+          }
+        />
 
         {/* Metrics */}
         <section
@@ -139,25 +138,12 @@ async function OwnerDashboardContent() {
           </div>
 
           {recentProperties.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
-                <Building2 className="h-6 w-6" />
-              </div>
-              <h3 className="mt-4 text-base font-bold text-foreground">
-                Start your first HostelHelp listing
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                Add your hostel, PG, private room, or shared stay as a draft,
-                configure room options and amenities, upload photos, and submit
-                for verification.
-              </p>
-              <Button asChild className="mt-5">
-                <Link href="/owner/properties/new">
-                  <PlusCircle className="h-4 w-4" />
-                  <span>Add New Property</span>
-                </Link>
-              </Button>
-            </div>
+            <EmptyStateCard
+              icon={<Building2 className="h-6 w-6" aria-hidden="true" />}
+              title="Start your first HostelHelp listing"
+              description="Add your hostel, PG, private room, or shared stay as a draft, configure room options and amenities, upload photos, and submit for verification."
+              primaryAction={{ label: "Add Property", href: "/owner/properties/new" }}
+            />
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {recentProperties.map((prop) => (
@@ -222,8 +208,8 @@ async function OwnerDashboardContent() {
                       className="w-full"
                     >
                       <Link href={`/owner/properties/${prop.id}`}>
-                        <Edit3 className="h-3.5 w-3.5" />
-                        <span>Manage Property</span>
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Manage Listing</span>
                       </Link>
                     </Button>
                   </div>
@@ -239,13 +225,7 @@ async function OwnerDashboardContent() {
 
 export default function OwnerDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-10">
-          <div className="h-72 animate-pulse rounded-2xl bg-muted/60" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PortalLoadingShell variant="overview" />}>
       <OwnerDashboardContent />
     </Suspense>
   );

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
 import { ConversationThreadClient } from "@/components/inquiries/ConversationThreadClient";
+import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { requireRole } from "@/lib/auth/session";
 import {
   getConversationDetailForParticipant,
@@ -40,7 +41,7 @@ async function SeekerConversationContent({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="inquiries" />
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="hh-portal-main">
         <ConversationThreadClient
           key={detail.id}
           initialDetail={detail}
@@ -59,14 +60,7 @@ export default function SeekerConversationPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-          <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
-          <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PortalLoadingShell variant="detail" />}>
       <SeekerConversationContent params={params} />
     </Suspense>
   );

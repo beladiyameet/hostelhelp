@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Building2,
   Calendar,
-  Compass,
   Inbox,
   MapPin,
   MessageSquare,
@@ -16,6 +15,7 @@ import {
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
 import { FormattedTimestamp } from "@/components/inquiries/FormattedTimestamp";
 import { InquiryStatusBadge } from "@/components/inquiries/InquiryStatusBadge";
+import { EmptyStateCard } from "@/components/layout/EmptyStateCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -164,40 +164,29 @@ export function InquiryListView({
 
       {/* Empty States */}
       {items.length === 0 ? (
-        <Card data-testid="inquiries-empty-state">
-          <CardContent className="flex flex-col items-center justify-center gap-4 px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
-              <Inbox className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div className="max-w-md space-y-1.5">
-              <h2 className="text-lg font-bold text-foreground">
-                {viewerRole === "seeker"
-                  ? "No inquiries sent yet"
-                  : "No inquiries received yet"}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {viewerRole === "seeker"
-                  ? "Browse verified hostels, PGs, and student rooms, then send an inquiry to start chatting directly with an owner."
-                  : "Once seekers inquire about your approved listings, their inquiries and real-time conversations will appear here."}
-              </p>
-            </div>
-            {viewerRole === "seeker" ? (
-              <Button asChild>
-                <Link href="/search">
-                  <Compass className="h-4 w-4" aria-hidden="true" />
-                  <span>Explore Stays</span>
-                </Link>
-              </Button>
-            ) : (
-              <Button asChild variant="outline">
-                <Link href="/owner/properties">
-                  <Building2 className="h-4 w-4" aria-hidden="true" />
-                  <span>View My Properties</span>
-                </Link>
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <EmptyStateCard
+          data-testid="inquiries-empty-state"
+          icon={<Inbox className="h-6 w-6" aria-hidden="true" />}
+          title={
+            viewerRole === "seeker"
+              ? "No inquiries sent yet"
+              : "No inquiries received yet"
+          }
+          description={
+            viewerRole === "seeker"
+              ? "Browse verified hostels, PGs, and student rooms, then send an inquiry to start chatting directly with an owner."
+              : "Once seekers inquire about your approved listings, their inquiries and real-time conversations will appear here."
+          }
+          primaryAction={
+            viewerRole === "seeker"
+              ? { label: "Explore Stays", href: "/search" }
+              : {
+                  label: "My Properties",
+                  href: "/owner/properties",
+                  variant: "outline",
+                }
+          }
+        />
       ) : filteredItems.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">

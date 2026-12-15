@@ -11,9 +11,9 @@ import {
   Eye,
   ImageOff,
   MapPin,
-  PlusCircle,
   Search,
 } from "lucide-react";
+import { EmptyStateCard } from "@/components/layout/EmptyStateCard";
 import { PropertyStatusBadge } from "@/components/owner/PropertyStatusBadge";
 import { Button } from "@/components/ui/button";
 import { formatInr, cn } from "@/lib/utils";
@@ -120,24 +120,12 @@ export function OwnerPropertiesBrowser({
 
   if (properties.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
-          <Building2 className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 text-lg font-semibold text-foreground">
-          No properties listed yet
-        </h2>
-        <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-          Create your first hostel, PG, private room, or shared stay draft to
-          add rooms, amenities, photos, and submit it for verification.
-        </p>
-        <Button asChild className="mt-5">
-          <Link href="/owner/properties/new">
-            <PlusCircle className="h-4 w-4" />
-            <span>Add New Property</span>
-          </Link>
-        </Button>
-      </div>
+      <EmptyStateCard
+        icon={<Building2 className="h-6 w-6" aria-hidden="true" />}
+        title="No properties listed yet"
+        description="Create your first hostel, PG, private room, or shared stay draft to add rooms, amenities, photos, and submit it for verification."
+        primaryAction={{ label: "Add Property", href: "/owner/properties/new" }}
+      />
     );
   }
 
@@ -308,8 +296,8 @@ export function OwnerPropertiesBrowser({
                         </>
                       ) : (
                         <>
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>Manage / View</span>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Manage Listing</span>
                         </>
                       )}
                     </Link>

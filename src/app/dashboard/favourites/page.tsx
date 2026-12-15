@@ -9,6 +9,8 @@ import {
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
 import { FavouriteToggleButton } from "@/components/favourites/FavouriteToggleButton";
+import { EmptyStateCard } from "@/components/layout/EmptyStateCard";
+import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
@@ -22,28 +24,20 @@ async function SeekerFavouritesContent() {
     <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="favourites" />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Saved Shortlist
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Saved Stays
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Compare hostels, PGs, and student rooms you have bookmarked across
-              Gujarat.
-            </p>
-          </div>
-
-          <Button asChild variant="outline">
-            <Link href="/search">
-              <Compass className="h-4 w-4" aria-hidden="true" />
-              <span>Browse Verified Stays</span>
-            </Link>
-          </Button>
-        </div>
+      <main className="hh-portal-main">
+        <PortalPageHeader
+          eyebrow="Saved Shortlist"
+          title="Saved Stays"
+          description="Compare hostels, PGs, and student rooms you have bookmarked across Gujarat."
+          actions={
+            <Button asChild variant="outline">
+              <Link href="/search">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>Explore Stays</span>
+              </Link>
+            </Button>
+          }
+        />
 
         {hasError ? (
           <Card className="border-red-200 bg-red-50/70">
@@ -63,26 +57,12 @@ async function SeekerFavouritesContent() {
             </CardContent>
           </Card>
         ) : items.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
-                <Heart className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 text-lg font-bold text-foreground">
-                No saved stays yet
-              </h2>
-              <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                Tap the heart icon on any verified hostel, PG, or room listing to
-                shortlist it here for easy comparison.
-              </p>
-              <Button asChild className="mt-5">
-                <Link href="/search">
-                  <Compass className="h-4 w-4" aria-hidden="true" />
-                  <span>Explore Verified Stays</span>
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyStateCard
+            icon={<Heart className="h-6 w-6" aria-hidden="true" />}
+            title="No saved stays yet"
+            description="Tap the heart icon on any verified hostel, PG, or room listing to shortlist it here for easy comparison."
+            primaryAction={{ label: "Explore Stays", href: "/search" }}
+          />
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {items.map((item) =>

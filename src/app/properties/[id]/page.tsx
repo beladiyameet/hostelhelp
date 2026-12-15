@@ -103,7 +103,7 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
           </Link>
           <span aria-hidden="true">/</span>
           <Link href="/search" className="hover:text-foreground">
-            Search Stays
+            Explore Stays
           </Link>
           <span aria-hidden="true">/</span>
           <Link
@@ -524,6 +524,15 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
               <Suspense fallback={null}>
                 <PropertyReportSection propertyId={property.id} />
               </Suspense>
+
+              <div className="border-t border-border/80 pt-3 text-center">
+                <Link
+                  href="/contact"
+                  className="text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                >
+                  Need help? Contact HostelHelp Support
+                </Link>
+              </div>
             </CardContent>
           </Card>
         </aside>
