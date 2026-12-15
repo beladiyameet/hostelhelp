@@ -382,7 +382,52 @@ export function mapInquiryDbError(
   error: PostgrestErrorLike | null | undefined
 ): { code: InquiryErrorCode; message: string } {
   const sqlCode = error?.code ?? "";
-  const msg = (error?.message ?? "").toLowerCase();
+  const rawMessage = error?.message ?? "";
+  const msg = rawMessage.toLowerCase();
+
+  if (
+    sqlCode === "P0429" ||
+    msg.includes("limit of 20 messages per minute") ||
+    msg.includes("limit of 10 new property inquiries per hour") ||
+    msg.includes("conversation_message_rate_limit") ||
+    msg.includes("inquiry_create_rate_limit")
+  ) {
+    if (
+      msg.includes("20 messages per minute") ||
+      msg.includes("conversation_message_rate_limit")
+    ) {
+      const waitSecondsMatch = rawMessage.match(
+        /try again in (about \d+ seconds?)/i
+      );
+      return {
+        code: "RATE_LIMITED",
+        message: waitSecondsMatch
+          ? `You have reached the limit of 20 messages per minute. Please try again in ${waitSecondsMatch[1]}.`
+          : "You have reached the limit of 20 messages per minute. Please wait a moment and try again.",
+      };
+    }
+
+    if (
+      msg.includes("10 new property inquiries per hour") ||
+      msg.includes("inquiry_create_rate_limit")
+    ) {
+      const waitMinutesMatch = rawMessage.match(
+        /try again in (about \d+ minutes?)/i
+      );
+      return {
+        code: "RATE_LIMITED",
+        message: waitMinutesMatch
+          ? `You have reached the limit of 10 new property inquiries per hour. Please try again in ${waitMinutesMatch[1]}.`
+          : "You have reached the limit of 10 new property inquiries per hour. Please wait a few minutes and try again.",
+      };
+    }
+
+    return {
+      code: "RATE_LIMITED",
+      message:
+        "You have sent too many requests in a short period. Please wait a moment and try again.",
+    };
+  }
 
   if (
     msg.includes("authentication required") ||

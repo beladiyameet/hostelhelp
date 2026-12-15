@@ -69,4 +69,4 @@ npm run build
 
 ## Database Migrations
 
-SQL migrations live in `supabase/migrations/` and are ordered chronologically through `20261209110000_phase_5d_email_dispatch_logs.sql`. Apply pending migrations to your target Supabase environment carefully before production deployment.
+SQL migrations live in `supabase/migrations/` and are ordered chronologically from `20261202175000_phase_3_2a_database_foundation.sql` through `20261215130000_support_reply_and_inquiry_rate_limits.sql` (including the Contact & Support schema `20261214120000_contact_support_queries.sql`, ticket-creation limit `20261215120000_support_ticket_rate_limit.sql`, and support-reply, message, and inquiry rate-limit guards `20261215130000_support_reply_and_inquiry_rate_limits.sql`). Apply pending migrations to your target Supabase environment carefully before production deployment.

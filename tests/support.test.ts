@@ -12,6 +12,8 @@ import {
   MIN_SUPPORT_MESSAGE_LENGTH,
   MIN_SUPPORT_SUBJECT_LENGTH,
   SUPPORT_CATEGORIES,
+  SUPPORT_REPLY_RATE_LIMIT_MAX,
+  SUPPORT_REPLY_RATE_LIMIT_WINDOW_MINUTES,
   SUPPORT_TICKET_RATE_LIMIT_MAX,
   SUPPORT_TICKET_RATE_LIMIT_WINDOW_MINUTES,
   SUPPORT_TICKET_STATUSES,
@@ -557,10 +559,51 @@ describe("Contact Us & Support Validation + Workflow Security", () => {
     assert.equal(sanitizedFallback.code, "RATE_LIMITED");
     assert.equal(
       sanitizedFallback.message,
-      "You have reached the limit of 5 new support requests in 10 minutes. Please wait a few minutes and try again."
+      "You have made too many support requests in a short period. Please wait a few minutes and try again."
+    );
+
+    assert.equal(SUPPORT_REPLY_RATE_LIMIT_MAX, 15);
+    assert.equal(SUPPORT_REPLY_RATE_LIMIT_WINDOW_MINUTES, 10);
+
+    const replyLimited = mapSupportDbError({
+      code: "P0429",
+      message:
+        "You have reached the limit of 15 support replies in 10 minutes. Please try again in about 4 minutes.",
+    });
+    assert.equal(replyLimited.code, "RATE_LIMITED");
+    assert.equal(
+      replyLimited.message,
+      "You have reached the limit of 15 support replies in 10 minutes. Please try again in about 4 minutes."
     );
 
     const stub = createSupportGatewayStub();
+    const replyRateLimitedRes = await executeReplySupportTicket({
+      input: {
+        ticketId: TICKET_ID,
+        body: "Trying one more reply after hitting quota.",
+      },
+      user: { id: SEEKER_ID, role: "seeker", isActive: true },
+      gateway: {
+        ...stub.gateway,
+        insertMessage: async () => ({
+          row: null,
+          error: {
+            code: "P0429",
+            message:
+              "You have reached the limit of 15 support replies in 10 minutes. Please try again in about 1 minute.",
+          },
+        }),
+      },
+    });
+    assert.equal(replyRateLimitedRes.ok, false);
+    if (!replyRateLimitedRes.ok) {
+      assert.equal(replyRateLimitedRes.error.code, "RATE_LIMITED");
+      assert.match(
+        replyRateLimitedRes.error.message,
+        /limit of 15 support replies in 10 minutes/i
+      );
+      assert.match(replyRateLimitedRes.error.message, /about 1 minute/i);
+    }
     const rateLimitedGateway: SupportServiceGateway = {
       ...stub.gateway,
       createTicketRpc: async () => ({

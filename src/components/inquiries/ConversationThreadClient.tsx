@@ -505,43 +505,49 @@ export function ConversationThreadClient({
 
     const bodyToSend = check.data.body;
     startSendingTransition(async () => {
-      const res = await sendMessageAction({
-        conversationId: detail.id,
-        body: bodyToSend,
-      });
+      try {
+        const res = await sendMessageAction({
+          conversationId: detail.id,
+          body: bodyToSend,
+        });
 
-      if (!res.ok) {
-        setSendError(res.error.message);
-        return;
-      }
+        if (!res.ok) {
+          setSendError(res.error.message);
+          return;
+        }
 
-      setComposerBody("");
-      setMessages((prev) => mergeMessageIntoTimeline(prev, res.data.message));
+        setComposerBody("");
+        setMessages((prev) => mergeMessageIntoTimeline(prev, res.data.message));
 
-      setDetail((prev) => {
-        const nextStatus = res.data.inquiryStatus;
-        const nextActive = isActiveInquiryStatus(nextStatus);
-        return {
-          ...prev,
-          status: nextStatus,
-          isActive: nextActive,
-          canSendMessages:
-            (prev.viewerRole === "seeker" || prev.viewerRole === "owner") &&
-            nextActive,
-          allowedStatusTransitions:
-            prev.viewerRole === "seeker" || prev.viewerRole === "owner"
-              ? getAllowedStatusTransitionsForRole(prev.viewerRole, nextStatus)
-              : [],
-          lastMessageAt: res.data.message.createdAt,
-          inquiry: {
-            ...prev.inquiry,
+        setDetail((prev) => {
+          const nextStatus = res.data.inquiryStatus;
+          const nextActive = isActiveInquiryStatus(nextStatus);
+          return {
+            ...prev,
             status: nextStatus,
-          },
-        };
-      });
+            isActive: nextActive,
+            canSendMessages:
+              (prev.viewerRole === "seeker" || prev.viewerRole === "owner") &&
+              nextActive,
+            allowedStatusTransitions:
+              prev.viewerRole === "seeker" || prev.viewerRole === "owner"
+                ? getAllowedStatusTransitionsForRole(prev.viewerRole, nextStatus)
+                : [],
+            lastMessageAt: res.data.message.createdAt,
+            inquiry: {
+              ...prev.inquiry,
+              status: nextStatus,
+            },
+          };
+        });
 
-      bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
-      router.refresh();
+        bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
+        router.refresh();
+      } catch {
+        setSendError(
+          "Unable to send your message right now. Your draft is preserved so you can try again."
+        );
+      }
     });
   };
 

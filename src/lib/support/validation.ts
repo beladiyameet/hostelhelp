@@ -247,16 +247,41 @@ export function mapSupportDbError(error: {
   if (
     dbCode === "P0429" ||
     lower.includes("limit of 5 new support requests") ||
-    lower.includes("support_ticket_rate_limit")
+    lower.includes("limit of 15 support replies") ||
+    lower.includes("support_ticket_rate_limit") ||
+    lower.includes("support_reply_rate_limit")
   ) {
     const waitMatch = (error.message ?? "").match(
       /try again in (about \d+ minutes?)/i
     );
+    if (
+      lower.includes("15 support replies") ||
+      lower.includes("support_reply_rate_limit")
+    ) {
+      return {
+        code: "RATE_LIMITED",
+        message: waitMatch
+          ? `You have reached the limit of 15 support replies in 10 minutes. Please try again in ${waitMatch[1]}.`
+          : "You have reached the limit of 15 support replies in 10 minutes. Please wait a few minutes and try again.",
+      };
+    }
+
+    if (
+      lower.includes("5 new support requests") ||
+      lower.includes("support_ticket_rate_limit")
+    ) {
+      return {
+        code: "RATE_LIMITED",
+        message: waitMatch
+          ? `You have reached the limit of 5 new support requests in 10 minutes. Please try again in ${waitMatch[1]}.`
+          : "You have reached the limit of 5 new support requests in 10 minutes. Please wait a few minutes and try again.",
+      };
+    }
+
     return {
       code: "RATE_LIMITED",
-      message: waitMatch
-        ? `You have reached the limit of 5 new support requests in 10 minutes. Please try again in ${waitMatch[1]}.`
-        : "You have reached the limit of 5 new support requests in 10 minutes. Please wait a few minutes and try again.",
+      message:
+        "You have made too many support requests in a short period. Please wait a few minutes and try again.",
     };
   }
 

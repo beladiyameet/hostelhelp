@@ -86,6 +86,11 @@ export const MAX_INQUIRY_LIST_LIMIT = 100;
 export const DEFAULT_MESSAGES_PAGE_SIZE = 50;
 export const MAX_MESSAGES_PAGE_SIZE = 100;
 
+export const INQUIRY_CREATE_RATE_LIMIT_MAX = 10;
+export const INQUIRY_CREATE_RATE_LIMIT_WINDOW_MINUTES = 60;
+export const CONVERSATION_MESSAGE_RATE_LIMIT_MAX = 20;
+export const CONVERSATION_MESSAGE_RATE_LIMIT_WINDOW_SECONDS = 60;
+
 export type InquiryErrorCode =
   | "AUTH_REQUIRED"
   | "FORBIDDEN_ROLE"
@@ -97,6 +102,7 @@ export type InquiryErrorCode =
   | "CONVERSATION_CLOSED"
   | "MESSAGE_REJECTED"
   | "INVALID_STATUS_TRANSITION"
+  | "RATE_LIMITED"
   | "SERVER_ERROR";
 
 export interface InquiryActionError {

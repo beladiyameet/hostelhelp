@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  CONVERSATION_MESSAGE_RATE_LIMIT_MAX,
+  CONVERSATION_MESSAGE_RATE_LIMIT_WINDOW_SECONDS,
+  INQUIRY_CREATE_RATE_LIMIT_MAX,
+  INQUIRY_CREATE_RATE_LIMIT_WINDOW_MINUTES,
   MAX_OCCUPANT_COUNT,
   MIN_OCCUPANT_COUNT,
 } from "@/lib/inquiries/constants";
-import { validateCreateInquiryInput } from "@/lib/inquiries/validation";
+import {
+  mapInquiryDbError,
+  validateCreateInquiryInput,
+} from "@/lib/inquiries/validation";
 
 const VALID_PROPERTY_ID = "11111111-1111-4111-8111-111111111111";
 const VALID_MESSAGE =
@@ -82,5 +89,52 @@ describe("Inquiry Occupant Count Validation (1–12)", () => {
         );
       }
     }
+  });
+});
+
+describe("Inquiry & Conversation Message Rate-Limit Error Mapping", () => {
+  it("exposes approved rate-limit constants and maps message/inquiry P0429 errors cleanly", () => {
+    assert.equal(INQUIRY_CREATE_RATE_LIMIT_MAX, 10);
+    assert.equal(INQUIRY_CREATE_RATE_LIMIT_WINDOW_MINUTES, 60);
+    assert.equal(CONVERSATION_MESSAGE_RATE_LIMIT_MAX, 20);
+    assert.equal(CONVERSATION_MESSAGE_RATE_LIMIT_WINDOW_SECONDS, 60);
+
+    const msgLimited = mapInquiryDbError({
+      code: "P0429",
+      message:
+        "You have reached the limit of 20 messages per minute. Please try again in about 42 seconds.",
+    });
+    assert.equal(msgLimited.code, "RATE_LIMITED");
+    assert.equal(
+      msgLimited.message,
+      "You have reached the limit of 20 messages per minute. Please try again in about 42 seconds."
+    );
+
+    const inquiryLimited = mapInquiryDbError({
+      code: "P0429",
+      message:
+        "You have reached the limit of 10 new property inquiries per hour. Please try again in about 15 minutes.",
+    });
+    assert.equal(inquiryLimited.code, "RATE_LIMITED");
+    assert.equal(
+      inquiryLimited.message,
+      "You have reached the limit of 10 new property inquiries per hour. Please try again in about 15 minutes."
+    );
+
+    const sanitizedFallback = mapInquiryDbError({
+      code: "P0429",
+      message: "internal detail should not appear",
+    });
+    assert.equal(sanitizedFallback.code, "RATE_LIMITED");
+    assert.equal(
+      sanitizedFallback.message,
+      "You have sent too many requests in a short period. Please wait a moment and try again."
+    );
+
+    const duplicate = mapInquiryDbError({
+      code: "23505",
+      message: "duplicate key value violates unique constraint uq_inquiries_active_pair",
+    });
+    assert.equal(duplicate.code, "DUPLICATE_INQUIRY");
   });
 });

@@ -84,6 +84,8 @@ export const MAX_SUPPORT_PAGE_SIZE = 50;
 
 export const SUPPORT_TICKET_RATE_LIMIT_MAX = 5;
 export const SUPPORT_TICKET_RATE_LIMIT_WINDOW_MINUTES = 10;
+export const SUPPORT_REPLY_RATE_LIMIT_MAX = 15;
+export const SUPPORT_REPLY_RATE_LIMIT_WINDOW_MINUTES = 10;
 
 export type SupportErrorCode =
   | "AUTH_REQUIRED"

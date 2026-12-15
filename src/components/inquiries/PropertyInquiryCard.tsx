@@ -88,26 +88,33 @@ export function PropertyInquiryCard({
     setIsLocked(true);
 
     startTransition(async () => {
-      const result = await createInquiryAction(payload);
+      try {
+        const result = await createInquiryAction(payload);
 
-      if (!result.ok) {
-        setIsLocked(false);
-        setFormError(result.error.message);
-        if (result.error.fieldErrors) {
-          setFieldErrors(result.error.fieldErrors);
+        if (!result.ok) {
+          setIsLocked(false);
+          setFormError(result.error.message);
+          if (result.error.fieldErrors) {
+            setFieldErrors(result.error.fieldErrors);
+          }
+          return;
         }
-        return;
+
+        setSuccessMessage(
+          result.data.reusedExisting
+            ? "Active inquiry found — opening your conversation..."
+            : "Inquiry submitted! Opening your conversation..."
+        );
+
+        const targetUrl = `/dashboard/inquiries/${result.data.conversationId}`;
+        router.push(targetUrl);
+        router.refresh();
+      } catch {
+        setIsLocked(false);
+        setFormError(
+          "Unable to send your inquiry right now. Your details are preserved so you can try again."
+        );
       }
-
-      setSuccessMessage(
-        result.data.reusedExisting
-          ? "Active inquiry found — opening your conversation..."
-          : "Inquiry submitted! Opening your conversation..."
-      );
-
-      const targetUrl = `/dashboard/inquiries/${result.data.conversationId}`;
-      router.push(targetUrl);
-      router.refresh();
     });
   };
 
