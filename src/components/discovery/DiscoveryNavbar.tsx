@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, PlusCircle, Search, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { Suspense, useState } from "react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
-import { Button } from "@/components/ui/button";
 
 interface DiscoveryNavbarProps {
   desktopAuthSlot: React.ReactNode;
@@ -82,12 +81,6 @@ export function DiscoveryNavbar({
 
         <div className="hidden items-center gap-2.5 lg:flex">
           {desktopAuthSlot}
-          <Button asChild size="sm">
-            <Link href="/owner/properties/new" className="whitespace-nowrap">
-              <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              <span>List Your Property</span>
-            </Link>
-          </Button>
         </div>
 
         <button
@@ -154,15 +147,6 @@ export function DiscoveryNavbar({
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
             {mobileAuthSlot}
-            <Button asChild className="w-full">
-              <Link
-                href="/owner/properties/new"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                <span>List Your Property</span>
-              </Link>
-            </Button>
           </div>
         </div>
       )}

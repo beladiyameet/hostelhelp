@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface GuestAuthActionsProps {
@@ -6,18 +7,26 @@ interface GuestAuthActionsProps {
 }
 
 /**
- * Unauthenticated Login/Register action buttons matching the Navbar layout.
+ * Unauthenticated Login/Register and Owner acquisition actions matching the Navbar layout.
  * Used both as the default guest UI and as the <Suspense> fallback under cacheComponents.
  */
 export function GuestAuthActions({ layout }: GuestAuthActionsProps) {
   if (layout === "mobile") {
     return (
-      <div className="grid grid-cols-2 gap-2">
-        <Button asChild variant="outline">
-          <Link href="/login">Login</Link>
-        </Button>
-        <Button asChild variant="secondary">
-          <Link href="/register">Register</Link>
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild variant="outline">
+            <Link href="/login">Login</Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/register">Register</Link>
+          </Button>
+        </div>
+        <Button asChild className="w-full">
+          <Link href="/owner/properties/new">
+            <PlusCircle className="h-4 w-4" aria-hidden="true" />
+            <span>List Your Property</span>
+          </Link>
         </Button>
       </div>
     );
@@ -30,6 +39,12 @@ export function GuestAuthActions({ layout }: GuestAuthActionsProps) {
       </Button>
       <Button asChild variant="outline" size="sm">
         <Link href="/register">Register</Link>
+      </Button>
+      <Button asChild size="sm">
+        <Link href="/owner/properties/new" className="whitespace-nowrap">
+          <PlusCircle className="h-4 w-4" aria-hidden="true" />
+          <span>List Your Property</span>
+        </Link>
       </Button>
     </>
   );

@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, PlusCircle, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { GuestAuthActions } from "@/components/layout/GuestAuthActions";
-import { Button } from "@/components/ui/button";
 
 interface NavbarProps {
   desktopAuthSlot?: React.ReactNode;
@@ -45,15 +44,9 @@ export function Navbar({ desktopAuthSlot, mobileAuthSlot }: NavbarProps) {
           ))}
         </nav>
 
-        {/* Desktop auth & CTA actions */}
+        {/* Desktop auth & role-scoped CTA actions */}
         <div className="hidden items-center gap-2.5 lg:flex">
           {desktopAuthSlot ?? <GuestAuthActions layout="desktop" />}
-          <Button asChild size="sm">
-            <Link href="/owner/properties/new">
-              <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              <span>List Your Property</span>
-            </Link>
-          </Button>
         </div>
 
         {/* Mobile & tablet hamburger toggle */}
@@ -94,15 +87,6 @@ export function Navbar({ desktopAuthSlot, mobileAuthSlot }: NavbarProps) {
 
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
             {mobileAuthSlot ?? <GuestAuthActions layout="mobile" />}
-            <Button asChild className="w-full">
-              <Link
-                href="/owner/properties/new"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                <span>List Your Property</span>
-              </Link>
-            </Button>
           </div>
         </div>
       )}

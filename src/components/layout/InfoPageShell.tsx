@@ -6,11 +6,13 @@ import { GuestAuthActions } from "@/components/layout/GuestAuthActions";
 import { Navbar } from "@/components/layout/Navbar";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface InfoPageShellProps {
   badge: string;
   title: string;
   subtitle: string;
+  hideHeader?: boolean;
   children: React.ReactNode;
 }
 
@@ -21,6 +23,7 @@ export function InfoPageShell({
   badge,
   title,
   subtitle,
+  hideHeader = false,
   children,
 }: InfoPageShellProps) {
   return (
@@ -38,8 +41,13 @@ export function InfoPageShell({
         }
       />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <div className="mb-6">
+      <main
+        className={cn(
+          "mx-auto w-full flex-1 px-4 sm:px-6 lg:px-8",
+          hideHeader ? "max-w-5xl py-6 sm:py-8" : "max-w-4xl py-10 sm:py-14"
+        )}
+      >
+        <div className={hideHeader ? "mb-4" : "mb-6"}>
           <Button asChild variant="ghost" size="sm">
             <Link href="/">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -48,19 +56,23 @@ export function InfoPageShell({
           </Button>
         </div>
 
-        <header className="border-b border-border/80 pb-6">
-          <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            {badge}
-          </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            {title}
-          </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {subtitle}
-          </p>
-        </header>
+        {!hideHeader ? (
+          <header className="border-b border-border/80 pb-6">
+            <span className="inline-flex items-center rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+              {badge}
+            </span>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+              {title}
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {subtitle}
+            </p>
+          </header>
+        ) : null}
 
-        <div className="mt-8 space-y-6">{children}</div>
+        <div className={hideHeader ? "space-y-6" : "mt-8 space-y-6"}>
+          {children}
+        </div>
       </main>
 
       <Footer />

@@ -1,104 +1,442 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
-import { Building2, Flag, Info, MessageSquare, Search } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  Flag,
+  HelpCircle,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  LogIn,
+  MessageSquare,
+  PlusCircle,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Wrench,
+} from "lucide-react";
 import { InfoPageShell } from "@/components/layout/InfoPageShell";
+import { ContactSupportForm } from "@/components/support/ContactSupportForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getCurrentUser } from "@/lib/auth/session";
+import {
+  SUPPORT_CATEGORIES,
+  SUPPORT_CATEGORY_META,
+  type SupportCategory,
+} from "@/lib/support/constants";
 
 export const metadata: Metadata = {
   title: "Contact & Support | HostelHelp",
   description:
-    "Guidance on verified in-app support, listing reporting, and Seeker–Owner communication channels on HostelHelp.",
+    "Submit support queries to HostelHelp Support, track admin responses in your portal, and access role-specific support workflows.",
 };
+
+const CATEGORY_ICON_MAP: Record<SupportCategory, typeof HelpCircle> = {
+  general: HelpCircle,
+  account: KeyRound,
+  listing_help: Building2,
+  verification_question: ShieldCheck,
+  technical_issue: Wrench,
+  other: LifeBuoy,
+};
+
+function SupportHeroBanner({
+  eyebrow,
+  title,
+  description,
+  actions,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  actions: React.ReactNode;
+}) {
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary via-teal-800 to-emerald-950 p-6 text-white shadow-sm sm:p-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-16 right-16 h-40 w-40 rounded-full bg-amber-200/15 blur-2xl"
+      />
+
+      <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+        <div className="max-w-2xl space-y-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-teal-50 backdrop-blur-xs">
+            <Sparkles className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
+            <span>{eyebrow}</span>
+          </span>
+          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            {title}
+          </h1>
+          <p className="text-sm leading-relaxed text-teal-50/90 sm:text-base">
+            {description}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {actions}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function QuickActionLink({
+  href,
+  icon: Icon,
+  title,
+  description,
+}: {
+  href: string;
+  icon: typeof LifeBuoy;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-all duration-150 hover:border-primary/45 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-bold text-foreground group-hover:text-primary">
+            {title}
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        </div>
+      </div>
+      <ArrowRight
+        className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+}
+
+async function RoleScopedContactContent() {
+  const user = await getCurrentUser();
+
+  // 1. UNAUTHENTICATED GUEST
+  if (!user) {
+    return (
+      <>
+        <SupportHeroBanner
+          eyebrow="Contact & Support"
+          title="How can HostelHelp assist you?"
+          description="Sign in as a Stay Seeker or Property Owner to submit general support queries, track admin replies in your portal, or list your hostel or PG across Gujarat."
+          actions={
+            <>
+              <Button
+                asChild
+                size="sm"
+                className="bg-white text-primary hover:bg-stone-100"
+              >
+                <Link href="/login?next=%2Fcontact">
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>Sign In</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link href="/register">
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  <span>Register</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="border-amber-200/40 bg-amber-300/15 text-amber-50 hover:bg-amber-300/25 hover:text-white"
+              >
+                <Link href="/owner/properties/new">
+                  <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>List Your Property</span>
+                </Link>
+              </Button>
+            </>
+          }
+        />
+
+        <Card>
+          <CardContent className="space-y-4 p-5 sm:p-6">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-foreground">
+                Support Categories We Cover
+              </h2>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Sign in to create a tracked support conversation for any of the
+                topics below.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {SUPPORT_CATEGORIES.map((cat) => {
+                const meta = SUPPORT_CATEGORY_META[cat];
+                const Icon = CATEGORY_ICON_MAP[cat];
+                return (
+                  <div
+                    key={cat}
+                    className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/30 p-3.5"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold text-foreground">
+                        {meta.label}
+                      </p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {meta.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <section aria-label="Helpful Links" className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Explore HostelHelp
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <QuickActionLink
+              href="/search"
+              icon={Search}
+              title="Browse Verified Stays"
+              description="Discover verified hostels, PGs, and student rooms across Gujarat."
+            />
+            <QuickActionLink
+              href="/owner/properties/new"
+              icon={Building2}
+              title="List Your Property"
+              description="Register as a Property Owner to publish and verify your accommodation."
+            />
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // 2. AUTHENTICATED ADMIN
+  if (user.role === "admin") {
+    return (
+      <SupportHeroBanner
+        eyebrow="Administrator Support"
+        title={`Signed in as ${user.displayName}`}
+        description="Administrators manage incoming Stay Seeker and Property Owner queries, reply in-thread, and track Open, In Progress, and Resolved statuses from the Admin console."
+        actions={
+          <>
+            <Button
+              asChild
+              size="sm"
+              className="bg-white text-primary hover:bg-stone-100"
+            >
+              <Link href="/admin/support">
+                <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+                <span>Admin Support Management</span>
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            >
+              <Link href="/admin">
+                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                <span>Admin Overview</span>
+              </Link>
+            </Button>
+          </>
+        }
+      />
+    );
+  }
+
+  // 3. AUTHENTICATED STAY SEEKER
+  if (user.role === "seeker") {
+    return (
+      <>
+        <SupportHeroBanner
+          eyebrow="Stay Seeker Support"
+          title={`Hi ${user.displayName}, how can we help?`}
+          description="Send a support message to the HostelHelp team for account help, technical questions, or platform guidance, and follow all replies in your portal."
+          actions={
+            <>
+              <Button
+                asChild
+                size="sm"
+                className="bg-white text-primary hover:bg-stone-100"
+              >
+                <a href="#support-request-form">
+                  <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+                  <span>Submit Support Request</span>
+                </a>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link href="/dashboard/support">
+                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                  <span>My Support Requests</span>
+                </Link>
+              </Button>
+            </>
+          }
+        />
+
+        <ContactSupportForm
+          senderRole="seeker"
+          displayName={user.displayName}
+          email={user.email}
+          mySupportHref="/dashboard/support"
+        />
+
+        <section aria-label="Seeker Support Quick Links" className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Seeker Quick Links
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <QuickActionLink
+              href="/search"
+              icon={Flag}
+              title="Report a Listing"
+              description="Flag inaccurate pricing or safety concerns directly from any property page."
+            />
+            <QuickActionLink
+              href="/dashboard/inquiries"
+              icon={MessageSquare}
+              title="My Inquiries"
+              description="Check room availability or visit replies from property hosts."
+            />
+            <QuickActionLink
+              href="/dashboard/support"
+              icon={LifeBuoy}
+              title="My Support Requests"
+              description="View replies from HostelHelp Support or reopen resolved tickets."
+            />
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // 4. AUTHENTICATED PROPERTY OWNER
+  const ownerDisplayName = user.hostDisplayName ?? user.displayName;
+  return (
+    <>
+      <SupportHeroBanner
+        eyebrow="Property Owner Support"
+        title={`Hi ${ownerDisplayName}, need host support?`}
+        description="Get direct help from HostelHelp Support on property listings, room setup, or verification reviews, and track every response in your Owner Portal."
+        actions={
+          <>
+            <Button
+              asChild
+              size="sm"
+              className="bg-white text-primary hover:bg-stone-100"
+            >
+              <a href="#support-request-form">
+                <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+                <span>Submit Support Request</span>
+              </a>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            >
+              <Link href="/owner/support">
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                <span>My Support Requests</span>
+              </Link>
+            </Button>
+          </>
+        }
+      />
+
+      <ContactSupportForm
+        senderRole="owner"
+        displayName={ownerDisplayName}
+        email={user.email}
+        mySupportHref="/owner/support"
+      />
+
+      <section aria-label="Owner Support Quick Links" className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Owner Quick Links
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <QuickActionLink
+            href="/owner/properties"
+            icon={Building2}
+            title="Manage Properties"
+            description="Update property details, rooms, pricing, photos, and availability."
+          />
+          <QuickActionLink
+            href="/owner"
+            icon={ShieldCheck}
+            title="Verification Assistance"
+            description="Review checklist status, verification notes, and resubmissions."
+          />
+          <QuickActionLink
+            href="/owner/inquiries"
+            icon={MessageSquare}
+            title="Owner Inbox"
+            description="Reply to stay inquiries and visit requests from Seekers."
+          />
+          <QuickActionLink
+            href="/owner/support"
+            icon={LifeBuoy}
+            title="My Support Requests"
+            description="Track admin replies and continue open support conversations."
+          />
+        </div>
+      </section>
+    </>
+  );
+}
 
 export default function ContactPage() {
   return (
     <InfoPageShell
-      badge="Support & Contact Guidance"
+      badge="Contact & Support"
       title="Contact HostelHelp"
-      subtitle="Use our built-in platform workflows below to message property owners, report inaccurate listings, or manage verification submissions."
+      subtitle="Submit a support request to the HostelHelp team and track responses in your portal."
+      hideHeader
     >
-      <div
-        role="note"
-        className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/75 p-4 text-sm text-amber-950"
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <div className="h-44 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
+          </div>
+        }
       >
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <p className="leading-relaxed">
-          Dedicated external email, phone, and live helpline support channels
-          are not published in this release. All currently verified support and
-          moderation workflows operate through your signed-in HostelHelp portal.
-        </p>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Card>
-          <CardContent className="space-y-3 p-6">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-              <Flag className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <h2 className="text-lg font-bold text-foreground">
-              Report an Inaccurate or Unsafe Listing
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Signed-in Stay Seekers can flag misleading pricing, unavailable
-              beds, inappropriate content, or safety concerns directly from any
-              property detail page using the Report Listing form. Reports are
-              reviewed by platform administrators.
-            </p>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/search">
-                <Search className="h-4 w-4" aria-hidden="true" />
-                <span>Browse Verified Listings</span>
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="space-y-3 p-6">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-              <MessageSquare className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <h2 className="text-lg font-bold text-foreground">
-              Questions About a Specific Stay
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              For rent clarification, room availability, or visit scheduling,
-              send an inquiry directly on the property page and continue the
-              conversation through your portal inbox.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link href="/dashboard/inquiries">Seeker Inquiries</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/owner/inquiries">Owner Inbox</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="sm:col-span-2">
-          <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                <h2 className="text-base font-bold text-foreground">
-                  Property Verification &amp; Owner Submissions
-                </h2>
-              </div>
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                Property Owners can review checklist feedback, update drafts,
-                upload verification documents, and resubmit listings directly in
-                the Owner Portal.
-              </p>
-            </div>
-            <Button asChild size="sm" className="shrink-0">
-              <Link href="/owner">Open Owner Portal</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+        <RoleScopedContactContent />
+      </Suspense>
     </InfoPageShell>
   );
 }
