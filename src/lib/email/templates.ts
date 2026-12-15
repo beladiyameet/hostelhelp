@@ -478,3 +478,61 @@ export function buildPropertyModerationStatusEmail(params: {
       "You received this email because an administrator updated the lifecycle or visibility status of your HostelHelp property.",
   });
 }
+
+export function buildSupportTicketAdminEmail(params: {
+  senderName: string;
+  senderRoleLabel: "Stay Seeker" | "Property Owner";
+  categoryLabel: string;
+  subject: string;
+  messagePreview: string;
+  adminTicketUrl: string;
+}): RenderedEmailTemplate {
+  return renderHostelHelpEmail({
+    subject: `New Support Query (${params.senderRoleLabel}): ${params.subject} — HostelHelp`,
+    preheader: `${params.senderName} (${params.senderRoleLabel}) submitted a support request.`,
+    badge: `Support · ${params.senderRoleLabel}`,
+    heading: "New support query submitted",
+    greeting: "Hello HostelHelp Admin,",
+    paragraphs: [
+      `${params.senderName} (${params.senderRoleLabel}) submitted a support request through the Contact Us page.`,
+      params.messagePreview,
+    ],
+    details: [
+      { label: "Sender Role", value: params.senderRoleLabel },
+      { label: "Category", value: params.categoryLabel },
+      { label: "Subject", value: params.subject },
+    ],
+    ctaLabel: "Open in Admin Support",
+    ctaUrl: params.adminTicketUrl,
+    footerReason:
+      "You received this internal alert because you are configured as the HostelHelp Admin notification recipient.",
+  });
+}
+
+export function buildSupportReplyUserEmail(params: {
+  recipientName: string;
+  categoryLabel: string;
+  subject: string;
+  replyPreview: string;
+  ticketUrl: string;
+}): RenderedEmailTemplate {
+  return renderHostelHelpEmail({
+    subject: `Support Reply: ${params.subject} — HostelHelp`,
+    preheader: "HostelHelp Support replied to your support conversation.",
+    badge: "HostelHelp Support",
+    heading: "You have a new reply from HostelHelp Support",
+    greeting: `Hi ${params.recipientName},`,
+    paragraphs: [
+      `Our support team posted a new reply to your support ticket "${params.subject}".`,
+      params.replyPreview,
+    ],
+    details: [
+      { label: "Category", value: params.categoryLabel },
+      { label: "Subject", value: params.subject },
+    ],
+    ctaLabel: "View Conversation",
+    ctaUrl: params.ticketUrl,
+    footerReason:
+      "You received this email because HostelHelp Support responded to your support request.",
+  });
+}

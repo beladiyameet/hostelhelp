@@ -11,6 +11,7 @@ import {
   emitNewMessageNotification,
   emitOwnerVerificationGrantedNotification,
   emitReportModerationNotification,
+  emitSupportTicketUpdateNotification,
   type NotificationEmitGateway,
   type NotificationEmitOutcome,
 } from "@/lib/notifications/events";
@@ -85,6 +86,20 @@ function createNotificationGateway(): NotificationEmitGateway {
       if (error || !data) return null;
       return {
         reporterId: (data.reporter_id as string | null) ?? null,
+      };
+    },
+    findSupportTicketOwner: async (ticketId) => {
+      const { data, error } = await adminClient
+        .from("support_tickets")
+        .select("sender_id, sender_role, subject")
+        .eq("id", ticketId)
+        .maybeSingle();
+
+      if (error || !data) return null;
+      return {
+        senderId: data.sender_id as string,
+        senderRole: data.sender_role as string,
+        subject: data.subject as string,
       };
     },
     insertNotification: async (payload) => {
@@ -176,5 +191,14 @@ export async function safeNotifyOwnerVerificationGranted(params: {
 }): Promise<NotificationEmitOutcome> {
   return safeRunNotification("owner_verified", (gateway) =>
     emitOwnerVerificationGrantedNotification(params, gateway)
+  );
+}
+
+export async function safeNotifySupportTicketUpdate(params: {
+  ticketId: string;
+  kind: "admin_reply" | "status_in_progress" | "status_resolved";
+}): Promise<NotificationEmitOutcome> {
+  return safeRunNotification("support_ticket_update", (gateway) =>
+    emitSupportTicketUpdateNotification(params, gateway)
   );
 }

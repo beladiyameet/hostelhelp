@@ -44,6 +44,11 @@ export interface NotificationEmitGateway {
   findReportReporter: (reportId: string) => Promise<{
     reporterId: string | null;
   } | null>;
+  findSupportTicketOwner?: (ticketId: string) => Promise<{
+    senderId: string;
+    senderRole: string;
+    subject: string;
+  } | null>;
   insertNotification: (
     payload: NotificationInsertPayload
   ) => Promise<{ errorMessage: string | null }>;
@@ -383,6 +388,71 @@ export async function emitOwnerVerificationGrantedNotification(
     body: "Your HostelHelp Owner account now carries the Verified Host badge across your approved listings.",
     entity_type: null,
     entity_id: null,
+  });
+
+  if (errorMessage) {
+    return { emitted: false, reason: "emit_error" };
+  }
+
+  return { emitted: true, reason: "inserted" };
+}
+
+
+/**
+ * Emits a `system` notification strictly to the authoritative support ticket
+ * owner when an administrator replies or updates ticket status.
+ * Never trusts client-provided recipients or leaks internal admin metadata.
+ */
+export async function emitSupportTicketUpdateNotification(
+  params: {
+    ticketId: string;
+    kind: "admin_reply" | "status_in_progress" | "status_resolved";
+  },
+  gateway: NotificationEmitGateway
+): Promise<NotificationEmitOutcome> {
+  if (!isValidNotificationUuid(params.ticketId)) {
+    return { emitted: false, reason: "invalid_input" };
+  }
+
+  if (!gateway.findSupportTicketOwner) {
+    return { emitted: false, reason: "entity_not_found" };
+  }
+
+  const ticket = await gateway.findSupportTicketOwner(params.ticketId);
+  if (!ticket) {
+    return { emitted: false, reason: "entity_not_found" };
+  }
+
+  if (
+    !isValidNotificationUuid(ticket.senderId) ||
+    (ticket.senderRole !== "seeker" && ticket.senderRole !== "owner")
+  ) {
+    return { emitted: false, reason: "invalid_recipient" };
+  }
+
+  const safeSubject = sanitizeDisplayLabel(ticket.subject, "your support query");
+
+  let title = "Support update";
+  let body = `Your support request "${safeSubject}" was updated.`;
+
+  if (params.kind === "admin_reply") {
+    title = "New reply from HostelHelp Support";
+    body = `HostelHelp Support replied to "${safeSubject}".`;
+  } else if (params.kind === "status_in_progress") {
+    title = "Support request in progress";
+    body = `Your support request "${safeSubject}" is now marked In Progress.`;
+  } else if (params.kind === "status_resolved") {
+    title = "Support request marked resolved";
+    body = `Your support request "${safeSubject}" was marked Resolved. You can reply to reopen it if you still need help.`;
+  }
+
+  const { errorMessage } = await gateway.insertNotification({
+    user_id: ticket.senderId,
+    type: "system",
+    title,
+    body,
+    entity_type: "support_ticket",
+    entity_id: params.ticketId,
   });
 
   if (errorMessage) {

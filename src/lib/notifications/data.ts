@@ -134,6 +134,7 @@ export async function getUserNotifications(options?: {
   const ownerPropertyIds = new Set<string>();
   const publicPropertyIds = new Set<string>();
   const inquiryIds = new Set<string>();
+  const supportTicketIds = new Set<string>();
 
   for (const row of rawRows) {
     if (!row.entity_id) continue;
@@ -147,6 +148,8 @@ export async function getUserNotifications(options?: {
       }
     } else if (row.entity_type === "inquiry") {
       inquiryIds.add(row.entity_id);
+    } else if (row.entity_type === "support_ticket") {
+      supportTicketIds.add(row.entity_id);
     }
   }
 
@@ -154,6 +157,7 @@ export async function getUserNotifications(options?: {
   const accessibleOwnerProperties = new Set<string>();
   const accessiblePublicProperties = new Set<string>();
   const accessibleInquiries = new Set<string>();
+  const accessibleSupportTickets = new Set<string>();
 
   await Promise.all([
     conversationIds.size > 0
@@ -201,6 +205,18 @@ export async function getUserNotifications(options?: {
             }
           })
       : Promise.resolve(),
+    supportTicketIds.size > 0
+      ? supabase
+          .from("support_tickets")
+          .select("id")
+          .eq("sender_id", user.id)
+          .in("id", Array.from(supportTicketIds))
+          .then(({ data }) => {
+            for (const ticket of data ?? []) {
+              accessibleSupportTickets.add(String(ticket.id).toLowerCase());
+            }
+          })
+      : Promise.resolve(),
   ]);
 
   const items: NotificationFeedItem[] = rawRows.map((row) => {
@@ -226,6 +242,10 @@ export async function getUserNotifications(options?: {
     } else if (safeEntityType === "inquiry") {
       isEntityAccessible = Boolean(
         normalizedId && accessibleInquiries.has(normalizedId)
+      );
+    } else if (safeEntityType === "support_ticket") {
+      isEntityAccessible = Boolean(
+        normalizedId && accessibleSupportTickets.has(normalizedId)
       );
     }
 

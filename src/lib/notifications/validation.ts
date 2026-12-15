@@ -154,12 +154,18 @@ export function resolveNotificationHref(
 
     case "system": {
       if (viewerRole === "owner") {
+        if (entityType === "support_ticket" && normalizedEntityId) {
+          return `/owner/support/${normalizedEntityId}`;
+        }
         if (entityType === "property" && normalizedEntityId) {
           return `/owner/properties/${normalizedEntityId}`;
         }
         return "/owner";
       }
 
+      if (entityType === "support_ticket" && normalizedEntityId) {
+        return `/dashboard/support/${normalizedEntityId}`;
+      }
       if (entityType === "inquiry") {
         return "/dashboard/inquiries";
       }

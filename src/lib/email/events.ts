@@ -17,8 +17,11 @@ import {
   buildPropertyRejectedEmail,
   buildPropertySubmittedAdminEmail,
   buildPropertySubmittedOwnerEmail,
+  buildSupportReplyUserEmail,
+  buildSupportTicketAdminEmail,
   buildWelcomeEmail,
 } from "@/lib/email/templates";
+import { SUPPORT_CATEGORY_META, type SupportCategory } from "@/lib/support/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserRole } from "@/types/accommodation";
 
@@ -478,6 +481,100 @@ export async function sendPropertyLifecycleStatusEmail(params: {
         explanation,
         reason: params.reason ?? null,
         ownerPropertyUrl,
+      }),
+    });
+  });
+}
+
+function truncateEmailPreview(raw: string): string {
+  const cleaned = raw.replace(/\s+/g, " ").trim();
+  return cleaned.length > 240 ? `${cleaned.slice(0, 237)}...` : cleaned;
+}
+
+/**
+ * Alerts the configured ADMIN_EMAIL when a Seeker or Owner submits a Contact Us support ticket.
+ */
+export async function sendSupportTicketSubmittedAdminEmail(params: {
+  ticketId: string;
+  senderName: string;
+  senderRole: "seeker" | "owner";
+  category: SupportCategory;
+  subject: string;
+  message: string;
+}): Promise<void> {
+  await safeExecuteEmailTask("support_ticket_admin_email", async () => {
+    const adminEmail = getConfiguredAdminEmail();
+    if (!adminEmail) return;
+
+    const baseUrl = resolveEmailAppBaseUrl();
+    const categoryLabel = SUPPORT_CATEGORY_META[params.category]?.label ?? "Support";
+    const senderRoleLabel =
+      params.senderRole === "owner" ? "Property Owner" : "Stay Seeker";
+
+    await sendIdempotentEmail({
+      idempotencyKey: `support_ticket_admin:${params.ticketId}`,
+      eventType: "support_ticket_submitted_admin",
+      to: adminEmail,
+      template: buildSupportTicketAdminEmail({
+        senderName: params.senderName,
+        senderRoleLabel,
+        categoryLabel,
+        subject: params.subject,
+        messagePreview: truncateEmailPreview(params.message),
+        adminTicketUrl: `${baseUrl}/admin/support/${params.ticketId}`,
+      }),
+    });
+  });
+}
+
+/**
+ * Emails the ticket sender (Seeker or Owner) when an Admin replies in their support conversation.
+ */
+export async function sendSupportAdminReplyEmail(params: {
+  ticketId: string;
+  messageId: string;
+  replyBody: string;
+}): Promise<void> {
+  await safeExecuteEmailTask("support_admin_reply_email", async () => {
+    const adminClient = createAdminClient();
+    const { data: ticket } = await adminClient
+      .from("support_tickets")
+      .select("sender_id, sender_role, category, subject")
+      .eq("id", params.ticketId)
+      .maybeSingle();
+
+    if (!ticket?.sender_id) return;
+
+    const { data: recipient } = await adminClient
+      .from("profiles")
+      .select("email, full_name, is_active, deleted_at")
+      .eq("id", ticket.sender_id)
+      .maybeSingle();
+
+    if (
+      !recipient?.email ||
+      !recipient.is_active ||
+      recipient.deleted_at !== null
+    ) {
+      return;
+    }
+
+    const baseUrl = resolveEmailAppBaseUrl();
+    const roleBase =
+      ticket.sender_role === "owner" ? "/owner/support" : "/dashboard/support";
+    const category = ticket.category as SupportCategory;
+    const categoryLabel = SUPPORT_CATEGORY_META[category]?.label ?? "Support";
+
+    await sendIdempotentEmail({
+      idempotencyKey: `support_admin_reply:${params.messageId}`,
+      eventType: "support_admin_reply",
+      to: recipient.email as string,
+      template: buildSupportReplyUserEmail({
+        recipientName: (recipient.full_name as string) || "there",
+        categoryLabel,
+        subject: String(ticket.subject ?? "Support Request"),
+        replyPreview: truncateEmailPreview(params.replyBody),
+        ticketUrl: `${baseUrl}${roleBase}/${params.ticketId}`,
       }),
     });
   });

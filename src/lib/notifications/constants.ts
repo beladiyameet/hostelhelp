@@ -17,6 +17,7 @@ export const NOTIFICATION_ENTITY_TYPES = [
   "conversation",
   "verification_record",
   "report",
+  "support_ticket",
 ] as const;
 
 export type NotificationEntityType = (typeof NOTIFICATION_ENTITY_TYPES)[number];
