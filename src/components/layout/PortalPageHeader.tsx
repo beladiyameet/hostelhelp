@@ -26,28 +26,28 @@ export function PortalPageHeader({
   className,
 }: PortalPageHeaderProps) {
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("space-y-4", className)}>
       {backHref && backLabel ? (
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-(--radius-control) text-operational font-medium text-muted-foreground hover:text-foreground hover:underline focus-visible:hh-keyboard-focus"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{backLabel}</span>
+          <span className="wrap-break-word">{backLabel}</span>
         </Link>
       ) : null}
 
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="min-w-0 space-y-1">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="min-w-0 space-y-2 sm:flex-[1_1_20rem]">
           {eyebrow ? <p className="hh-page-eyebrow">{eyebrow}</p> : null}
-          <h1 className="hh-page-title">{title}</h1>
+          <h1 className="hh-page-title wrap-break-word">{title}</h1>
           {description ? (
-            <p className="hh-page-subtitle max-w-2xl">{description}</p>
+            <p className="hh-page-subtitle max-w-2xl wrap-break-word">{description}</p>
           ) : null}
         </div>
 
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {actions}
           </div>
         ) : null}

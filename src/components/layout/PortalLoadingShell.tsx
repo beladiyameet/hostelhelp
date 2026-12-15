@@ -17,41 +17,42 @@ export function PortalLoadingShell({
 }: PortalLoadingShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <p role="status" className="sr-only">Loading portal content…</p>
+
       {includeHeader ? (
-        <header className="border-b border-border/80 bg-card">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <header aria-hidden="true" className="border-b border-border bg-card">
+          <div className="hh-shell-container flex h-16 items-center justify-between gap-4">
             <div className="flex items-center gap-6">
-              <div className="h-7 w-32 animate-pulse rounded-lg bg-muted" />
+              <div className="h-7 w-32 hh-skeleton rounded-(--radius-control)" />
               <div className="hidden items-center gap-2 lg:flex">
                 {Array.from({ length: 4 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-9 w-24 animate-pulse rounded-lg bg-muted"
+                    className="h-9 w-24 hh-skeleton rounded-(--radius-control)"
                   />
                 ))}
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />
-              <div className="hidden h-10 w-36 animate-pulse rounded-xl bg-muted lg:block" />
-              <div className="h-11 w-11 animate-pulse rounded-xl bg-muted lg:hidden" />
+              <div className="h-10 w-10 hh-skeleton rounded-(--radius-control)" />
+              <div className="hidden h-10 w-36 hh-skeleton rounded-(--radius-control) lg:block" />
+              <div className="h-11 w-11 hh-skeleton rounded-(--radius-control) lg:hidden" />
             </div>
           </div>
         </header>
       ) : null}
 
       <main
-        className={cn(
-          narrow ? "hh-portal-main-narrow" : "hh-portal-main"
-        )}
+        aria-busy="true"
+        className={cn(narrow ? "hh-portal-main-narrow" : "hh-portal-main")}
       >
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="space-y-2">
-            <div className="h-4 w-28 animate-pulse rounded bg-muted" />
-            <div className="h-8 w-56 animate-pulse rounded-xl bg-muted" />
-            <div className="h-4 w-80 max-w-full animate-pulse rounded bg-muted" />
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="min-w-0 space-y-2 sm:flex-[1_1_20rem]">
+            <div className="h-4 w-28 hh-skeleton rounded-(--radius-control)" />
+            <div className="h-9 w-56 max-w-full hh-skeleton rounded-(--radius-control)" />
+            <div className="h-4 w-80 max-w-full hh-skeleton rounded-(--radius-control)" />
           </div>
-          <div className="h-10 w-36 animate-pulse rounded-xl bg-muted" />
+          <div className="h-11 w-36 hh-skeleton rounded-(--radius-control)" />
         </div>
 
         {variant === "overview" ? (
@@ -60,34 +61,43 @@ export function PortalLoadingShell({
               {Array.from({ length: 5 }).map((_, index) => (
                 <div
                   key={index}
-                  className="h-28 animate-pulse rounded-2xl border border-border bg-card"
-                />
+                  className="h-28 rounded-(--radius-card) border border-border bg-card p-4"
+                >
+                  <div className="hh-skeleton h-3 w-20 rounded-(--radius-control)" />
+                  <div className="hh-skeleton mt-4 h-6 w-12 rounded-(--radius-control)" />
+                </div>
               ))}
             </div>
-            <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
+            <div className="h-44 rounded-(--radius-card) border border-border bg-card" />
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, index) => (
                 <div
                   key={index}
-                  className="h-64 animate-pulse rounded-2xl border border-border bg-card"
+                  className="h-64 rounded-(--radius-card) border border-border bg-card"
                 />
               ))}
             </div>
           </>
         ) : variant === "detail" ? (
           <>
-            <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
-            <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
+            <div className="h-28 rounded-(--radius-card) border border-border bg-card" />
+            <div className="h-96 rounded-(--radius-card) border border-border bg-card" />
           </>
         ) : variant === "form" ? (
-          <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-card" />
+          <div className="h-[460px] rounded-(--radius-card) border border-border bg-card" />
         ) : (
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, index) => (
               <div
                 key={index}
-                className="h-28 animate-pulse rounded-2xl border border-border bg-card"
-              />
+                className="flex h-28 items-center gap-4 rounded-(--radius-card) border border-border bg-card p-4"
+              >
+                <div className="hh-skeleton h-12 w-12 shrink-0 rounded-(--radius-control)" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="hh-skeleton h-4 w-48 max-w-full rounded-(--radius-control)" />
+                  <div className="hh-skeleton h-3 w-32 max-w-full rounded-(--radius-control)" />
+                </div>
+              </div>
             ))}
           </div>
         )}
