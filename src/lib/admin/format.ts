@@ -98,12 +98,28 @@ export function getAdminSidebarBadges(stats: {
     openCount: number;
     underReviewCount: number;
   };
+  support?: {
+    openCount: number;
+    inProgressCount: number;
+  };
 }): {
   pendingVerifications: number;
   openReports: number;
+  openSupport?: number;
 } {
-  return {
+  const result: {
+    pendingVerifications: number;
+    openReports: number;
+    openSupport?: number;
+  } = {
     pendingVerifications: stats.pendingVerificationCount,
     openReports: stats.reports.openCount + stats.reports.underReviewCount,
   };
+
+  if (stats.support) {
+    result.openSupport =
+      stats.support.openCount + stats.support.inProgressCount;
+  }
+
+  return result;
 }

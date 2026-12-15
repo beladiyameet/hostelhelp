@@ -16,6 +16,11 @@ const ADMIN_DETAIL_ROUTES = [
     notFoundPath: "/admin/report-not-found",
   },
   {
+    pattern: /^\/admin\/support\/([^/]+)$/,
+    table: "support_tickets",
+    notFoundPath: "/admin/support-not-found",
+  },
+  {
     pattern: /^\/admin\/properties\/([^/]+)$/,
     table: "properties",
     notFoundPath: "/admin/property-not-found",

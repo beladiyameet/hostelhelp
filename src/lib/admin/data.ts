@@ -73,6 +73,10 @@ export interface AdminOverviewStats {
     openCount: number;
     underReviewCount: number;
   };
+  support?: {
+    openCount: number;
+    inProgressCount: number;
+  };
 }
 
 export interface AdminVerificationQueueItem {
@@ -408,6 +412,8 @@ export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
     suspendedAccountsRes,
     openReportsRes,
     underReviewReportsRes,
+    openSupportRes,
+    inProgressSupportRes,
   ] = await Promise.all([
     supabase.from("properties").select("id", { count: "exact", head: true }),
     supabase
@@ -467,6 +473,14 @@ export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
       .from("reports")
       .select("id", { count: "exact", head: true })
       .eq("status", "under_review"),
+    supabase
+      .from("support_tickets")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open"),
+    supabase
+      .from("support_tickets")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "in_progress"),
   ]);
 
   return {
@@ -489,6 +503,10 @@ export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
     reports: {
       openCount: openReportsRes.count ?? 0,
       underReviewCount: underReviewReportsRes.count ?? 0,
+    },
+    support: {
+      openCount: openSupportRes.count ?? 0,
+      inProgressCount: inProgressSupportRes.count ?? 0,
     },
   };
 }

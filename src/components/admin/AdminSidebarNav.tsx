@@ -7,6 +7,7 @@ import {
   Building2,
   Flag,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   MapPin,
   Menu,
@@ -24,12 +25,14 @@ export type AdminNavKey =
   | "properties"
   | "users"
   | "reports"
+  | "support"
   | "catalogs"
   | "profile";
 
 export interface AdminNavBadges {
   pendingVerifications?: number;
   openReports?: number;
+  openSupport?: number;
 }
 
 interface AdminSidebarNavProps {
@@ -68,6 +71,12 @@ const ADMIN_NAV_ITEMS: {
     href: "/admin/reports",
     label: "Reports",
     icon: Flag,
+  },
+  {
+    key: "support",
+    href: "/admin/support",
+    label: "Support",
+    icon: LifeBuoy,
   },
   {
     key: "catalogs",
@@ -109,7 +118,9 @@ function NavListContent({
                 ? badges?.pendingVerifications
                 : item.key === "reports"
                   ? badges?.openReports
-                  : undefined;
+                  : item.key === "support"
+                    ? badges?.openSupport
+                    : undefined;
 
             return (
               <Link

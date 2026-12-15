@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  LifeBuoy,
   ShieldAlert,
   UserCheck,
   Users,
@@ -449,6 +450,43 @@ export function AdminOverviewView({
             </CardContent>
           </Card>
         </div>
+
+        {/* Support Queries Summary */}
+        <Card>
+          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                <LifeBuoy className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-foreground">
+                  Contact Us &amp; Support Inbox
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {stats.support?.openCount ?? 0} open ·{" "}
+                  {stats.support?.inProgressCount ?? 0} in progress support{" "}
+                  {(stats.support?.openCount ?? 0) +
+                    (stats.support?.inProgressCount ?? 0) ===
+                  1
+                    ? "query"
+                    : "queries"}{" "}
+                  from Stay Seekers and Property Owners.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Button asChild variant="outline" size="sm">
+                <Link href="/admin/support?status=open">Open Queries</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/admin/support">
+                  <span>Manage Support</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </section>
     </div>
   );
