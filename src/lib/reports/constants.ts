@@ -49,12 +49,16 @@ export const REPORT_REASON_OPTIONS: readonly {
 export const REPORT_DETAILS_MIN_LENGTH = 10;
 export const REPORT_DETAILS_MAX_LENGTH = 2000;
 
+export const LISTING_REPORT_RATE_LIMIT_MAX = 5;
+export const LISTING_REPORT_RATE_LIMIT_WINDOW_MINUTES = 60;
+
 export type ReportSubmissionErrorCode =
   | "AUTH_REQUIRED"
   | "FORBIDDEN"
   | "INVALID_INPUT"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "RATE_LIMITED"
   | "SERVER_ERROR";
 
 export interface ReportSubmissionError {

@@ -45,7 +45,9 @@ interface ReportRecordRow {
  */
 function createMockSupabase(initial?: {
   reports?: ReportRecordRow[];
+  extraApprovedPropertyIds?: string[];
   simulateDuplicateRaceOnInsert?: boolean;
+  simulateRateLimitOnInsert?: boolean;
 }) {
   const properties = new Map([
     [
@@ -56,6 +58,12 @@ function createMockSupabase(initial?: {
       DRAFT_PROPERTY_ID,
       { id: DRAFT_PROPERTY_ID, status: "draft", archived_at: null },
     ],
+    ...(initial?.extraApprovedPropertyIds ?? []).map(
+      (id): [string, { id: string; status: string; archived_at: null }] => [
+        id,
+        { id, status: "approved", archived_at: null },
+      ]
+    ),
   ]);
 
   const reports = new Map<string, ReportRecordRow>(
@@ -152,6 +160,16 @@ function createMockSupabase(initial?: {
                     code: "23505",
                     message:
                       'duplicate key value violates unique constraint "uq_reports_open_user_property"',
+                  },
+                };
+              }
+              if (initial?.simulateRateLimitOnInsert) {
+                return {
+                  data: null,
+                  error: {
+                    code: "P0429",
+                    message:
+                      "You have reached the limit of 5 new listing reports per hour. Please try again in about 38 minutes.",
                   },
                 };
               }
@@ -284,6 +302,21 @@ describe("Seeker Report Validation", () => {
       mapReportSubmissionDbError({ code: "23503" }).code,
       "NOT_FOUND"
     );
+
+    const rateLimited = mapReportSubmissionDbError({
+      code: "P0429",
+      message:
+        "You have reached the limit of 5 new listing reports per hour. Please try again in about 42 minutes.",
+    });
+    assert.equal(rateLimited.code, "RATE_LIMITED");
+    assert.match(rateLimited.message, /about 42 minutes/i);
+
+    const rateLimitedFallback = mapReportSubmissionDbError({
+      code: "P0429",
+      message: "listing_report_rate_limit",
+    });
+    assert.equal(rateLimitedFallback.code, "RATE_LIMITED");
+    assert.match(rateLimitedFallback.message, /limit of 5 new listing reports per hour/i);
   });
 });
 
@@ -404,6 +437,27 @@ describe("Seeker Report Submission Workflow", () => {
     });
     assert.equal(res.ok, false);
     if (!res.ok) assert.equal(res.error.code, "CONFLICT");
+  });
+
+  it("maps database P0429 rate-limit denial on the 6th report to a clear retry message", async () => {
+    const sb = createMockSupabase({ simulateRateLimitOnInsert: true });
+    const res = await executeSubmitListingReport({
+      input: {
+        propertyId: VALID_PROPERTY_ID,
+        reason: "fake_listing",
+        details: "Sixth listing report attempt inside the rolling 1-hour window.",
+      },
+      user: { id: SEEKER_ID, role: "seeker", isActive: true },
+      supabase: sb,
+    });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.error.code, "RATE_LIMITED");
+      assert.match(
+        res.error.message,
+        /5 new listing reports per hour.*about 38 minutes/i
+      );
+    }
   });
 });
 

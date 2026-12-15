@@ -97,7 +97,24 @@ export function mapReportSubmissionDbError(error: {
   message: string;
 } {
   const sqlCode = error?.code ?? "";
-  const msg = (error?.message ?? "").toLowerCase();
+  const rawMessage = error?.message ?? "";
+  const msg = rawMessage.toLowerCase();
+
+  if (
+    sqlCode === "P0429" ||
+    msg.includes("limit of 5 new listing reports per hour") ||
+    msg.includes("listing_report_rate_limit")
+  ) {
+    const waitMinutesMatch = rawMessage.match(
+      /try again in (about \d+ minutes?)/i
+    );
+    return {
+      code: "RATE_LIMITED",
+      message: waitMinutesMatch
+        ? `You have reached the limit of 5 new listing reports per hour. Please try again in ${waitMinutesMatch[1]}.`
+        : "You have reached the limit of 5 new listing reports per hour. Please wait a few minutes and try again.",
+    };
+  }
 
   if (sqlCode === "23505" || msg.includes("uq_reports_open_user_property")) {
     return {
