@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import ./tests/register-alias.mjs --test tests/reports.test.ts tests/catalogs.test.ts tests/property-moderation.test.ts tests/password-reset.test.ts tests/registration.test.ts tests/auth-redirects.test.ts tests/favourites.test.ts tests/seeker-profile.test.ts tests/notifications.test.ts tests/inquiries.test.ts"
+    "test": "node --import ./tests/register-alias.mjs --test tests/reports.test.ts tests/catalogs.test.ts tests/property-moderation.test.ts tests/password-reset.test.ts tests/registration.test.ts tests/auth-redirects.test.ts tests/favourites.test.ts tests/seeker-profile.test.ts tests/notifications.test.ts tests/inquiries.test.ts tests/support.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
