@@ -25,17 +25,17 @@ export function FeaturedPropertiesSection({
     <section
       id="featured-properties"
       aria-labelledby="featured-properties-heading"
-      className="border-y border-border/70 bg-white py-14 sm:py-16"
+      className="scroll-mt-20 border-y border-border/70 bg-white py-6 sm:py-8"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Verified Properties
             </p>
             <h2
               id="featured-properties-heading"
-              className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
             >
               Explore verified stays across Gujarat
             </h2>
@@ -84,11 +84,12 @@ export function FeaturedPropertiesSection({
             </Button>
           </div>
         ) : listings.length > 0 ? (
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid items-stretch gap-3 sm:mt-5 sm:gap-4 lg:grid-cols-2">
             {listings.map((listing) => (
               <PropertyListingCard
                 key={listing.id}
                 listing={listing}
+                variant="home"
                 favouriteSlot={
                   <Suspense fallback={null}>
                     <FavouriteButtonSlot

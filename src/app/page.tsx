@@ -18,12 +18,12 @@ function FeaturedPropertiesSkeleton() {
     <section
       id="featured-properties"
       aria-label="Loading featured verified properties"
-      className="border-y border-border/70 bg-white py-14 sm:py-16"
+      className="border-y border-border/70 bg-white py-6 sm:py-8"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="h-14 w-72 animate-pulse rounded-xl bg-muted/70" />
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
+        <div className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
               className="h-96 animate-pulse rounded-2xl border border-border bg-card"
