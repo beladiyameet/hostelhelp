@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Compass, MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { CachedCityItem, CachedCollegeItem } from "@/lib/discovery/catalogs";
 import {
@@ -12,6 +13,41 @@ interface PopularCitiesSectionProps {
   cities: CachedCityItem[];
   colleges: CachedCollegeItem[];
 }
+
+const CITY_IMAGE_BY_SLUG: Partial<
+  Record<CachedCityItem["slug"], { src: string; alt: string; position: string }>
+> = {
+  surat: {
+    src: "/images/cities/surat.jpg",
+    alt: "Modern city landmark and development in Surat",
+    position: "50% 50%",
+  },
+  vadodara: {
+    src: "/images/cities/Vadodara.webp",
+    alt: "Historic palace architecture in Vadodara",
+    position: "50% 50%",
+  },
+  ahmedabad: {
+    src: "/images/cities/Ahmedabad.jpg",
+    alt: "Modern bridge and riverfront in Ahmedabad",
+    position: "50% 55%",
+  },
+  gandhinagar: {
+    src: "/images/cities/Gandhinagar-city.jpg",
+    alt: "Modern city towers and arterial roads in Gandhinagar",
+    position: "50% 50%",
+  },
+  anand: {
+    src: "/images/cities/Anand-city.jpg",
+    alt: "Industrial and institutional architecture in Anand",
+    position: "50% 50%",
+  },
+  rajkot: {
+    src: "/images/cities/Rajkot-city.jpg",
+    alt: "Historic stone architecture in Rajkot",
+    position: "50% 50%",
+  },
+};
 
 /**
  * Displays active Gujarat cities from the cached public catalog and navigates
@@ -35,85 +71,96 @@ export function PopularCitiesSection({
     <section
       id="popular-cities"
       aria-labelledby="popular-cities-heading"
-      className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
+      className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
     >
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Popular Cities
           </p>
           <h2
             id="popular-cities-heading"
-            className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
           >
             Starting in Surat, built for all of Gujarat
           </h2>
         </div>
-        <p className="max-w-md text-sm text-muted-foreground">
+        <p className="max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
           Pick a city card to browse verified hostels, PGs, and student rooms
           near active campus corridors.
         </p>
       </div>
 
       {cities.length > 0 ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-          {cities.map((city) => {
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          {cities.map((city, index) => {
             const cityColleges = collegesByCityId.get(city.id) ?? [];
             const highlights = cityColleges
-              .slice(0, 3)
+              .slice(0, 2)
               .map((col) => col.shortName ?? col.locality);
             const cityHref = buildDiscoverySearchUrl(
               parseDiscoverySearchParams({ city: city.slug })
             );
+            const cityImage = CITY_IMAGE_BY_SLUG[city.slug];
+            const isUnpairedLastCity =
+              cities.length % 2 === 1 && index === cities.length - 1;
 
             return (
               <Link
                 key={city.id}
                 href={cityHref}
                 className={cn(
-                  "group flex flex-col justify-between rounded-2xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  city.isLaunchCity
-                    ? "border-primary/50 bg-gradient-to-b from-secondary/60 to-card"
-                    : "border-border"
+                  "group flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  city.isLaunchCity ? "border-primary/50" : "border-border",
+                  isUnpairedLastCity && "col-span-2 sm:col-span-1"
                 )}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        "flex h-9 w-9 items-center justify-center rounded-xl",
-                        city.isLaunchCity
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-primary"
-                      )}
-                      aria-hidden="true"
-                    >
-                      <MapPin className="h-4 w-4" />
-                    </span>
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+                  {cityImage ? (
+                    <Image
+                      src={cityImage.src}
+                      alt={cityImage.alt}
+                      fill
+                      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 20vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      style={{ objectPosition: cityImage.position }}
+                    />
+                  ) : (
+                    <div className="flex h-full items-end p-3">
+                      <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
+                    </div>
+                  )}
+                  <div className="absolute right-2 top-2 flex items-center gap-1">
                     {city.isLaunchCity ? (
-                      <Badge variant="primary">Launch City</Badge>
+                      <Badge
+                        variant="primary"
+                        className="px-1.5 py-0.5 text-[10px] sm:px-2 sm:py-1 sm:text-xs"
+                      >
+                        Launch City
+                      </Badge>
                     ) : (
                       <ArrowUpRight
-                        className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                        className="h-7 w-7 rounded-full border border-white/70 bg-card/90 p-1.5 text-primary shadow-sm transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                         aria-hidden="true"
                       />
                     )}
                   </div>
-
-                  <h3 className="mt-4 text-lg font-bold text-foreground">
+                </div>
+                <div className="p-2.5 sm:p-3">
+                  <h3 className="text-[15px] leading-tight font-bold text-foreground sm:text-[17px]">
                     {city.name}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.35] text-muted-foreground sm:block sm:text-[13px]">
                     {city.tagline ??
                       `Verified hostels, PGs, and student stays across ${city.name}.`}
                   </p>
 
                   {highlights.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap gap-1">
+                    <div className="mt-2 hidden flex-wrap gap-1 sm:flex">
                       {highlights.map((label, idx) => (
                         <span
                           key={`${city.id}-hl-${idx}`}
-                          className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground"
+                          className="max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground sm:text-[11px]"
                         >
                           {label}
                         </span>
@@ -122,10 +169,22 @@ export function PopularCitiesSection({
                   ) : null}
                 </div>
 
-                <p className="mt-4 border-t border-border/70 pt-3 text-[11px] font-medium text-muted-foreground">
-                  {cityColleges.length > 0
-                    ? `${cityColleges.length} ${cityColleges.length === 1 ? "campus" : "campuses"} · ${city.state}`
-                    : `Browse stays in ${city.name}`}
+                <p className="mt-auto border-t border-border/70 px-2.5 py-2 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-[11px]">
+                  {cityColleges.length > 0 ? (
+                    <>
+                      <span className="sm:hidden">
+                        {cityColleges.length}{" "}
+                        {cityColleges.length === 1 ? "campus" : "campuses"}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {cityColleges.length}{" "}
+                        {cityColleges.length === 1 ? "campus" : "campuses"} ·{" "}
+                        {city.state}
+                      </span>
+                    </>
+                  ) : (
+                    `Browse stays in ${city.name}`
+                  )}
                 </p>
               </Link>
             );
@@ -140,14 +199,6 @@ export function PopularCitiesSection({
           .
         </div>
       )}
-
-      <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-        <Compass className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        <span>
-          Multi-city expansion across Gujarat is managed dynamically through the
-          active city catalog.
-        </span>
-      </div>
     </section>
   );
 }
