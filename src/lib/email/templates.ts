@@ -57,7 +57,7 @@ function renderHostelHelpEmail(
   const paragraphsHtml = input.paragraphs
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#33413d;">${escapeHtml(
+        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#222d3d;">${escapeHtml(
           p
         )}</p>`
     )
@@ -66,17 +66,17 @@ function renderHostelHelpEmail(
   const detailsRows = (input.details ?? []).filter((d) => d.value.trim().length > 0);
   const detailsHtml =
     detailsRows.length > 0
-      ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0;background-color:#f7f5ef;border:1px solid #e2dfd5;border-radius:12px;">
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0;background-color:#f8f6f2;border:1px solid #d8dee5;border-radius:12px;">
           <tr>
             <td style="padding:14px 16px;">
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                 ${detailsRows
                   .map(
                     (row) => `<tr>
-                      <td style="padding:5px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#5a6964;vertical-align:top;width:150px;">${escapeHtml(
+                      <td style="padding:5px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#526071;vertical-align:top;width:150px;">${escapeHtml(
                         row.label
                       )}</td>
-                      <td style="padding:5px 0;font-size:14px;font-weight:600;color:#172521;vertical-align:top;">${escapeHtml(
+                      <td style="padding:5px 0;font-size:14px;font-weight:600;color:#222d3d;vertical-align:top;">${escapeHtml(
                         row.value
                       )}</td>
                     </tr>`
@@ -92,7 +92,7 @@ function renderHostelHelpEmail(
     input.ctaLabel && safeCtaUrl
       ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 12px 0;">
           <tr>
-            <td style="border-radius:10px;background-color:#0f5c4d;">
+            <td style="border-radius:10px;background-color:#304f6d;">
               <a href="${escapeHtml(
                 safeCtaUrl
               )}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 22px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${escapeHtml(
@@ -101,11 +101,11 @@ function renderHostelHelpEmail(
             </td>
           </tr>
         </table>
-        <p style="margin:0 0 16px 0;font-size:12px;line-height:1.5;color:#62716c;word-break:break-all;">
+        <p style="margin:0 0 16px 0;font-size:12px;line-height:1.5;color:#526071;word-break:break-all;">
           If the button does not work, copy this link into your browser:<br />
           <a href="${escapeHtml(
             safeCtaUrl
-          )}" style="color:#0f5c4d;text-decoration:underline;">${escapeHtml(
+          )}" style="color:#304f6d;text-decoration:underline;">${escapeHtml(
           safeCtaUrl
         )}</a>
         </p>`
@@ -118,29 +118,29 @@ function renderHostelHelpEmail(
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>${escapeHtml(safeSubject)}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f7f5ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#172521;">
+<body style="margin:0;padding:0;background-color:#f8f6f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222d3d;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(
     safePreheader
   )}</div>
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f7f5ef;padding:24px 12px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f8f6f2;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#ffffff;border:1px solid #e2dfd5;border-radius:16px;overflow:hidden;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#ffffff;border:1px solid #d8dee5;border-radius:16px;overflow:hidden;">
           <tr>
-            <td style="background-color:#0f5c4d;padding:20px 24px;">
+            <td style="background-color:#20364b;padding:20px 24px;">
               <span style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:#ffffff;">HostelHelp</span>
-              <span style="display:block;margin-top:4px;font-size:12px;color:#d6ebe6;">Verified Hostels, PGs &amp; Student Rooms across Gujarat</span>
+              <span style="display:block;margin-top:4px;font-size:12px;color:#dce6ef;">Verified Hostels, PGs &amp; Student Rooms across Gujarat</span>
             </td>
           </tr>
           <tr>
             <td style="padding:28px 24px 20px 24px;">
-              <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#e7f2ef;color:#0f5c4d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">${escapeHtml(
+              <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#dce6ef;color:#304f6d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">${escapeHtml(
                 input.badge
               )}</span>
-              <h1 style="margin:14px 0 12px 0;font-size:22px;line-height:1.3;font-weight:800;color:#172521;">${escapeHtml(
+              <h1 style="margin:14px 0 12px 0;font-size:22px;line-height:1.3;font-weight:800;color:#222d3d;">${escapeHtml(
                 input.heading
               )}</h1>
-              <p style="margin:0 0 14px 0;font-size:15px;font-weight:600;color:#172521;">${escapeHtml(
+              <p style="margin:0 0 14px 0;font-size:15px;font-weight:600;color:#222d3d;">${escapeHtml(
                 input.greeting
               )}</p>
               ${paragraphsHtml}
@@ -149,11 +149,11 @@ function renderHostelHelpEmail(
             </td>
           </tr>
           <tr>
-            <td style="border-top:1px solid #ebe8df;background-color:#faf9f5;padding:16px 24px;">
-              <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#5a6964;">${escapeHtml(
+            <td style="border-top:1px solid #d8dee5;background-color:#f8f6f2;padding:16px 24px;">
+              <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#526071;">${escapeHtml(
                 input.footerReason
               )}</p>
-              <p style="margin:0;font-size:11px;color:#7b8783;">HostelHelp Platform Notification · Gujarat</p>
+              <p style="margin:0;font-size:11px;color:#526071;">HostelHelp Platform Notification · Gujarat</p>
             </td>
           </tr>
         </table>

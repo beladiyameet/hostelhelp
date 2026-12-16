@@ -13,7 +13,7 @@ interface AuthShellProps {
  */
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#f3f7f5] via-background to-background flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background flex flex-col">
       <header className="border-b border-border/80 bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <BrandLogo />
