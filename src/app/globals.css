@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f6;
+  --background: #f8f6f2;
   --surface: #ffffff;
-  --foreground: #303846;
-  --muted-foreground: #626d7c;
-  --tinted-foreground: #465d74;
-  --primary: #536b83;
-  --primary-hover: #465d74;
-  --primary-pressed: #3a5066;
+  --foreground: #222d3d;
+  --muted-foreground: #526071;
+  --tinted-foreground: var(--brand-strong);
+  --primary: #304f6d;
+  --brand-strong: #20364b;
+  --brand-secondary: #536b83;
+  --primary-hover: #27435f;
+  --primary-pressed: var(--brand-strong);
   --primary-foreground: var(--surface);
-  --secondary: #e5edf5;
+  --secondary: #dce6ef;
   --secondary-foreground: var(--tinted-foreground);
   --secondary-hover: color-mix(in srgb, var(--secondary), var(--primary) 7%);
   --secondary-pressed: color-mix(in srgb, var(--secondary), var(--primary) 14%);
-  --warm-accent: #f0e8dd;
+  --warm-accent: #f0e3da;
+  --terracotta: #b66b50;
   --decorative-accent: #eceaf4;
-  --border: #e1e5ea;
-  --control-border: #7a8795;
+  --border: #d8dee5;
+  --control-border: #61707e;
   --muted: color-mix(in srgb, var(--surface), var(--border) 45%);
   --skeleton: var(--border);
 
@@ -27,7 +30,7 @@
   --warning-foreground: #735019;
   --error: #fbecef;
   --error-foreground: #922f3f;
-  --info: var(--secondary);
+  --info: #e5edf5;
   --info-foreground: #3a5572;
 
   /* Compatibility aliases for the existing Tailwind consumers. */
@@ -62,6 +65,8 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-secondary: var(--brand-secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-pressed: var(--primary-pressed);
@@ -73,6 +78,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-tinted-foreground: var(--tinted-foreground);
   --color-warm-accent: var(--warm-accent);
+  --color-terracotta: var(--terracotta);
   --color-decorative-accent: var(--decorative-accent);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
