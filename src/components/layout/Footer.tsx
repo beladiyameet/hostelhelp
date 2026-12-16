@@ -11,10 +11,10 @@ const FOOTER_LINK_CLASS =
 export function Footer() {
   return (
     <footer className="border-t border-brand-secondary bg-brand-strong text-secondary">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12 lg:gap-10">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* A. Brand column */}
-          <div className="space-y-4 sm:col-span-2 lg:col-span-4">
+          <div className="col-span-2 space-y-3 lg:col-span-4">
             <BrandLogo invert />
             <p className="max-w-sm text-sm leading-6 text-secondary">
               Find a hostel that feels like home. Helping students and working
@@ -35,7 +35,7 @@ export function Footer() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
               Platform
             </h2>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-3 space-y-1.5">
               <li>
                 <Link href="/" className={FOOTER_LINK_CLASS}>
                   Home
@@ -67,7 +67,7 @@ export function Footer() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
               Support
             </h2>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-3 space-y-1.5">
               <li>
                 <Link href="/contact" className={FOOTER_LINK_CLASS}>
                   <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -92,7 +92,7 @@ export function Footer() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
               Community
             </h2>
-            <p className="mt-4 text-sm leading-6 text-secondary">
+            <p className="mt-3 text-[13px] leading-5 text-secondary">
               Serving student corridors across Surat, Ahmedabad, Vadodara,
               Rajkot, and Gandhinagar.
             </p>
@@ -108,7 +108,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-brand-secondary/75 pt-6 text-xs leading-5 text-secondary sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col items-start justify-between gap-2 border-t border-brand-secondary/75 pt-4 text-[11px] leading-5 text-secondary sm:flex-row sm:items-center">
           <p>© 2026 HostelHelp. All rights reserved.</p>
           <p>
             Verified hostels, PGs, and student rentals across Gujarat.

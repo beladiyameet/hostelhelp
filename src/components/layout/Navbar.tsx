@@ -238,10 +238,11 @@ export function Navbar({
         <button
           ref={mobileToggleRef}
           type="button"
-          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground motion-safe:transition-colors hover:bg-muted focus-visible:hh-keyboard-focus min-[70rem]:hidden"
+          className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-input bg-card text-foreground motion-safe:transition-colors hover:bg-muted active:bg-secondary focus-visible:hh-keyboard-focus min-[70rem]:hidden"
           aria-expanded={mobileMenuOpen}
           aria-controls={mobileMenuOpen ? mobileDrawerId : undefined}
           aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+          title={mobileMenuOpen ? "Close menu" : "Open menu"}
           onClick={() =>
             setMobileMenuPath((previousPath) =>
               previousPath === pathname ? null : pathname
@@ -253,7 +254,6 @@ export function Navbar({
           ) : (
             <Menu className="h-5 w-5" aria-hidden="true" />
           )}
-          <span>{mobileMenuOpen ? "Close" : "Menu"}</span>
         </button>
       </div>
 
