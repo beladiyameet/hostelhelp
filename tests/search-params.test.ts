@@ -75,3 +75,16 @@ describe("Discovery Search Rent Range Validation & Parsing", () => {
     );
   });
 });
+
+describe("Homepage discovery search URL contract", () => {
+  it("omits default selections and keeps both selected filters on the results route", () => {
+    assert.equal(
+      buildDiscoverySearchUrl(parseDiscoverySearchParams({ city: undefined, propertyType: undefined })),
+      "/search",
+    );
+    assert.equal(
+      buildDiscoverySearchUrl(parseDiscoverySearchParams({ city: "surat", propertyType: "hostel" })),
+      "/search?city=surat&propertyType=hostel",
+    );
+  });
+});

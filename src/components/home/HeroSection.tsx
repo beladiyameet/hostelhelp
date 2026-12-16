@@ -1,46 +1,9 @@
-"use client";
-
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  Building2,
-  Check,
-  MapPin,
-  Search,
-} from "lucide-react";
+import { Check } from "lucide-react";
 import { HeroImageSlider } from "@/components/home/HeroImageSlider";
-import { Button } from "@/components/ui/button";
+import { HeroSearchForm } from "@/components/home/HeroSearchForm";
 import type { CachedCityItem } from "@/lib/discovery/catalogs";
-import {
-  PROPERTY_TYPES,
-  PROPERTY_TYPE_LABELS,
-  type DiscoveryPropertyType,
-} from "@/lib/discovery/constants";
-import {
-  buildDiscoverySearchUrl,
-  parseDiscoverySearchParams,
-} from "@/lib/discovery/search-params";
 
 export function HeroSection({ cities }: { cities: CachedCityItem[] }) {
-  const router = useRouter();
-  const [selectedCity, setSelectedCity] = useState<string>("all");
-  const [selectedPropertyType, setSelectedPropertyType] = useState<
-    DiscoveryPropertyType | "all"
-  >("all");
-
-  const resolvedFilters = parseDiscoverySearchParams({
-    city: selectedCity !== "all" ? selectedCity : undefined,
-    propertyType:
-      selectedPropertyType !== "all" ? selectedPropertyType : undefined,
-  });
-  const searchHref = buildDiscoverySearchUrl(resolvedFilters);
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    router.push(searchHref);
-  };
-
   return (
     <section
       id="top"
@@ -74,91 +37,9 @@ export function HeroSection({ cities }: { cities: CachedCityItem[] }) {
               </li>
             ))}
           </ul>
-          <form
-            onSubmit={handleSubmit}
-            aria-label="Search student stays across Gujarat"
-            className="mt-7 rounded-2xl border border-border bg-card p-3.5 shadow-md sm:p-4"
-          >
-            <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-              {/* City selector */}
-              <div className="sm:col-span-5">
-                <label
-                  htmlFor="hero-city-select"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  <MapPin
-                    className="h-3.5 w-3.5 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>City</span>
-                </label>
-                <select
-                  id="hero-city-select"
-                  value={selectedCity}
-                  onChange={(event) => setSelectedCity(event.target.value)}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="all">All Gujarat Cities</option>
-                  {cities.map((city) => (
-                    <option key={city.id} value={city.slug}>
-                      {city.name}
-                      {city.isLaunchCity ? " (Launch City)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Accommodation type selector */}
-              <div className="sm:col-span-4">
-                <label
-                  htmlFor="hero-category-select"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  <Building2
-                    className="h-3.5 w-3.5 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>Stay Type</span>
-                </label>
-                <select
-                  id="hero-category-select"
-                  value={selectedPropertyType}
-                  onChange={(event) =>
-                    setSelectedPropertyType(
-                      event.target.value as DiscoveryPropertyType | "all"
-                    )
-                  }
-                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="all">All Stay Types</option>
-                  {PROPERTY_TYPES.map((propertyType) => (
-                    <option key={propertyType} value={propertyType}>
-                      {PROPERTY_TYPE_LABELS[propertyType]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Search CTA */}
-              <div className="sm:col-span-3">
-                <Button type="submit" size="lg" className="h-11 w-full">
-                  <Search className="h-4 w-4" aria-hidden="true" />
-                  <span>Explore Stays</span>
-                </Button>
-              </div>
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-              <span>Search verified stays across active Gujarat cities.</span>
-              <Link
-                href={searchHref}
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                More Search Filters &rarr;
-              </Link>
-            </div>
-          </form>
         </div>
+
+        <HeroSearchForm cities={cities} />
 
         <div className="min-w-0 md:col-start-2 md:row-start-1">
           <HeroImageSlider />
