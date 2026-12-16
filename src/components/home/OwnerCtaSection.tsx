@@ -44,7 +44,7 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
           {/* Left column: clear message, 3 concise benefits, and primary CTA */}
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
-              <Building2 className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>For Property Owners</span>
             </div>
 

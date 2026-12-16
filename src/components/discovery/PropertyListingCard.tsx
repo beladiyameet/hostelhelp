@@ -45,7 +45,7 @@ export function PropertyListingCard({
       {/* Property cover photograph with graceful architectural fallback */}
       <Link
         href={`/properties/${listing.id}`}
-        className="relative block aspect-[16/10] w-full overflow-hidden border-b border-border bg-gradient-to-br from-[#e7f1ec] via-[#f4f7f5] to-[#ecebe4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative block aspect-[16/10] w-full overflow-hidden border-b border-border bg-gradient-to-br from-secondary via-muted to-warm-accent/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <PropertyImageWithFallback
           src={listing.coverImageUrl}
@@ -134,7 +134,7 @@ export function PropertyListingCard({
           {listing.nearbyLandmark && (
             <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Landmark
-                className="h-3.5 w-3.5 shrink-0 text-amber-600"
+                className="h-3.5 w-3.5 shrink-0 text-primary"
                 aria-hidden="true"
               />
               <span className="truncate">{listing.nearbyLandmark}</span>
@@ -215,7 +215,7 @@ export function PropertyListingCard({
         <div className="flex w-full items-center gap-2">
           <Link
             href={`/properties/${listing.id}`}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[#0c4a3e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover active:bg-primary-pressed focus-visible:hh-keyboard-focus"
           >
             <span>View Rooms &amp; Details</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

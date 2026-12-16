@@ -56,26 +56,26 @@ function SupportHeroBanner({
   actions: React.ReactNode;
 }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary via-teal-800 to-emerald-950 p-6 text-white shadow-sm sm:p-8">
+    <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary to-brand-strong p-6 text-white shadow-sm sm:p-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-16 right-16 h-40 w-40 rounded-full bg-amber-200/15 blur-2xl"
+        className="pointer-events-none absolute -bottom-16 right-16 h-40 w-40 rounded-full bg-terracotta/15 blur-2xl"
       />
 
       <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
         <div className="max-w-2xl space-y-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-teal-50 backdrop-blur-xs">
-            <Sparkles className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-secondary backdrop-blur-xs">
+            <Sparkles className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
             <span>{eyebrow}</span>
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
             {title}
           </h1>
-          <p className="text-sm leading-relaxed text-teal-50/90 sm:text-base">
+          <p className="text-sm leading-relaxed text-secondary sm:text-base">
             {description}
           </p>
         </div>
@@ -141,7 +141,7 @@ async function RoleScopedContactContent() {
               <Button
                 asChild
                 size="sm"
-                className="bg-white text-primary hover:bg-stone-100"
+                className="bg-card text-primary hover:bg-muted active:bg-secondary"
               >
                 <Link href="/login?next=%2Fcontact">
                   <LogIn className="h-4 w-4" aria-hidden="true" />
@@ -152,7 +152,7 @@ async function RoleScopedContactContent() {
                 asChild
                 size="sm"
                 variant="outline"
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                className="border-secondary bg-white/10 text-white hover:bg-brand-secondary hover:text-white active:bg-primary-hover"
               >
                 <Link href="/register">
                   <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -163,7 +163,7 @@ async function RoleScopedContactContent() {
                 asChild
                 size="sm"
                 variant="outline"
-                className="border-amber-200/40 bg-amber-300/15 text-amber-50 hover:bg-amber-300/25 hover:text-white"
+                className="border-warm-accent bg-warm-accent text-foreground hover:bg-accent-hover hover:text-foreground active:bg-accent-pressed"
               >
                 <Link href="/owner/properties/new">
                   <PlusCircle className="h-4 w-4" aria-hidden="true" />
@@ -247,7 +247,7 @@ async function RoleScopedContactContent() {
             <Button
               asChild
               size="sm"
-              className="bg-white text-primary hover:bg-stone-100"
+              className="bg-card text-primary hover:bg-muted active:bg-secondary"
             >
               <Link href="/admin/support">
                 <LifeBuoy className="h-4 w-4" aria-hidden="true" />
@@ -258,7 +258,7 @@ async function RoleScopedContactContent() {
               asChild
               size="sm"
               variant="outline"
-              className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="border-secondary bg-white/10 text-white hover:bg-brand-secondary hover:text-white active:bg-primary-hover"
             >
               <Link href="/admin">
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
@@ -284,7 +284,7 @@ async function RoleScopedContactContent() {
               <Button
                 asChild
                 size="sm"
-                className="bg-white text-primary hover:bg-stone-100"
+                className="bg-card text-primary hover:bg-muted active:bg-secondary"
               >
                 <a href="#support-request-form">
                   <LifeBuoy className="h-4 w-4" aria-hidden="true" />
@@ -295,7 +295,7 @@ async function RoleScopedContactContent() {
                 asChild
                 size="sm"
                 variant="outline"
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                className="border-secondary bg-white/10 text-white hover:bg-brand-secondary hover:text-white active:bg-primary-hover"
               >
                 <Link href="/dashboard/support">
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -355,7 +355,7 @@ async function RoleScopedContactContent() {
             <Button
               asChild
               size="sm"
-              className="bg-white text-primary hover:bg-stone-100"
+              className="bg-card text-primary hover:bg-muted active:bg-secondary"
             >
               <a href="#support-request-form">
                 <LifeBuoy className="h-4 w-4" aria-hidden="true" />
@@ -366,7 +366,7 @@ async function RoleScopedContactContent() {
               asChild
               size="sm"
               variant="outline"
-              className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="border-secondary bg-white/10 text-white hover:bg-brand-secondary hover:text-white active:bg-primary-hover"
             >
               <Link href="/owner/support">
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />

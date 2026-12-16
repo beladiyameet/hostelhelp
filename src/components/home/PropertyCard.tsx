@@ -59,7 +59,7 @@ export function PropertyCard({ property, onInspectDemo }: PropertyCardProps) {
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Landmark
-              className="h-3.5 w-3.5 shrink-0 text-amber-600"
+              className="h-3.5 w-3.5 shrink-0 text-primary"
               aria-hidden="true"
             />
             <span>{property.nearbyLandmark}</span>
@@ -105,7 +105,7 @@ export function PropertyCard({ property, onInspectDemo }: PropertyCardProps) {
         {/* Honest demo status */}
         <div className="mt-auto flex items-center gap-1.5 pt-4 text-xs text-muted-foreground">
           <CalendarClock
-            className="h-3.5 w-3.5 shrink-0 text-amber-600"
+            className="h-3.5 w-3.5 shrink-0 text-primary"
             aria-hidden="true"
           />
           <span>{property.availabilityLabel}</span>

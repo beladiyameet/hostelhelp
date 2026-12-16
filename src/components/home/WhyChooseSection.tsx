@@ -27,7 +27,7 @@ export function WhyChooseSection() {
     <section
       id="why-hostelhelp"
       aria-labelledby="why-hostelhelp-heading"
-      className="border-y border-border/70 bg-[#f4f7f5] py-14 sm:py-16"
+      className="border-y border-border/70 bg-secondary/30 py-14 sm:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">

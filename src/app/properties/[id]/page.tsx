@@ -172,7 +172,7 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
           {property.nearbyLandmark && (
             <span className="inline-flex items-center gap-1.5">
               <Landmark
-                className="h-4 w-4 text-amber-600"
+                className="h-4 w-4 text-primary"
                 aria-hidden="true"
               />
               <span>Landmark: {property.nearbyLandmark}</span>
@@ -202,7 +202,7 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                 </div>
 
                 {/* Primary Cover Photograph */}
-                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-gradient-to-br from-[#e7f1ec] via-[#f4f7f5] to-[#ecebe4]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-gradient-to-br from-secondary via-muted to-warm-accent/65">
                   <PropertyImageWithFallback
                     src={property.images[0].imageUrl}
                     alt={
@@ -244,7 +244,7 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                         key={image.id}
                         className="overflow-hidden rounded-xl border border-border bg-background"
                       >
-                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-[#e7f1ec] via-[#f4f7f5] to-[#ecebe4]">
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-secondary via-muted to-warm-accent/65">
                           <PropertyImageWithFallback
                             src={image.imageUrl}
                             alt={
@@ -275,7 +275,7 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                 )}
               </div>
             ) : (
-              <div className="flex flex-col justify-between gap-4 bg-gradient-to-br from-[#e7f1ec] via-[#f4f7f5] to-[#ecebe4] p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-4 bg-gradient-to-br from-secondary via-muted to-warm-accent/65 p-6 sm:p-8">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/90 px-3 py-1 text-xs font-semibold text-foreground shadow-2xs">

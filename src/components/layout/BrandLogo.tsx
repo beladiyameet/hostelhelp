@@ -37,7 +37,8 @@ export function BrandLogo({
       href="/"
       onClick={handleClick}
       className={cn(
-        "inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
+        "inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 rounded-lg",
+        invert ? "focus-visible:ring-white" : "focus-visible:ring-ring",
         className
       )}
       aria-label="HostelHelp Home"
@@ -70,7 +71,7 @@ export function BrandLogo({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="12" cy="8.5" r="1.25" fill="#F59E0B" />
+          <circle cx="12" cy="8.5" r="1.25" className="fill-warm-accent" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">
@@ -85,7 +86,7 @@ export function BrandLogo({
         <span
           className={cn(
             "text-[10px] font-medium tracking-wide uppercase",
-            invert ? "text-emerald-100/80" : "text-muted-foreground"
+            invert ? "text-secondary" : "text-muted-foreground"
           )}
         >
           Gujarat Stays

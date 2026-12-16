@@ -58,7 +58,7 @@ export function HowItWorksSection() {
                 >
                   <Icon className="h-5 w-5" />
                 </span>
-                <span className="font-mono text-sm font-bold text-amber-700">
+                <span className="font-mono text-sm font-bold text-primary">
                   Step {step.stepNumber}
                 </span>
               </div>

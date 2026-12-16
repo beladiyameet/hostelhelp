@@ -187,7 +187,7 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
 
       <main className="flex-1">
         {/* Page Header Banner */}
-        <section className="border-b border-border/70 bg-gradient-to-b from-[#f3f7f5] to-background py-8 sm:py-10">
+        <section className="border-b border-border/70 bg-gradient-to-b from-secondary/40 to-background py-8 sm:py-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
               Verified Student Stays · Gujarat

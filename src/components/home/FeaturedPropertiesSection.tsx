@@ -42,9 +42,9 @@ export function FeaturedPropertiesSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs font-medium text-emerald-900">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-success px-3.5 py-2 text-xs font-medium text-success-foreground">
               <ShieldCheck
-                className="h-4 w-4 shrink-0 text-primary"
+                className="h-4 w-4 shrink-0"
                 aria-hidden="true"
               />
               <span>Admin-approved listings with live room availability</span>
