@@ -3,30 +3,27 @@ import type { HowItWorksStep } from "@/types/accommodation";
 export const HOW_IT_WORKS_STEPS: HowItWorksStep[] = [
   {
     stepNumber: "01",
-    title: "Choose city & stay type",
-    description:
-      "Pick Surat or another Gujarat city, then narrow down by hostel, PG, private room, or shared stay.",
+    title: "Choose your stay",
+    description: "Select a city and accommodation type.",
     iconName: "search",
   },
   {
     stepNumber: "02",
-    title: "Compare rooms & rent",
-    description:
-      "Check monthly rent, deposit, room-sharing setup, wardrobes, study desks, and nearby campus landmarks.",
+    title: "Compare options",
+    description: "Review rooms, rent, deposits and amenities.",
     iconName: "sliders",
   },
   {
     stepNumber: "03",
-    title: "Inquire directly with owners",
-    description:
-      "Connect directly with property owners in upcoming phases to ask questions and arrange an in-person visit.",
+    title: "Contact the owner",
+    description: "Send an inquiry and discuss property details.",
     iconName: "message-square",
   },
   {
     stepNumber: "04",
-    title: "Move in with confidence",
+    title: "Plan your move",
     description:
-      "Settle into a comfortable student stay near your college or workplace with clear expectations from day one.",
+      "Coordinate a visit and confirm arrangements with the property owner.",
     iconName: "key-round",
   },
 ];
