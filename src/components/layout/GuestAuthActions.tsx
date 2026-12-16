@@ -34,13 +34,13 @@ export function GuestAuthActions({ layout }: GuestAuthActionsProps) {
 
   return (
     <>
-      <Button asChild variant="ghost" size="sm">
+      <Button asChild variant="ghost" size="sm" className="h-10 px-2.5 text-sm">
         <Link href="/login">Login</Link>
       </Button>
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="secondary" size="sm" className="h-10 border-transparent bg-decorative-accent text-sm hover:bg-secondary">
         <Link href="/register">Register</Link>
       </Button>
-      <Button asChild size="sm">
+      <Button asChild size="sm" className="h-10 text-sm">
         <Link href="/owner/properties/new" className="whitespace-nowrap">
           <PlusCircle className="h-4 w-4" aria-hidden="true" />
           <span>List Your Property</span>

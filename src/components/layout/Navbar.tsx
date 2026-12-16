@@ -31,59 +31,45 @@ const SECONDARY_PUBLIC_LINKS = [
     label: "Popular Cities",
     href: "/#popular-cities",
     icon: MapPin,
-    description: "Browse stays across Gujarat student hubs",
   },
   {
     label: "About HostelHelp",
     href: "/#why-hostelhelp",
     icon: Info,
-    description: "Why students trust verified listings",
   },
   {
     label: "How It Works",
     href: "/#how-it-works",
     icon: HelpCircle,
-    description: "From discovery to owner conversation",
   },
   {
     label: "Terms of Service",
     href: "/terms",
     icon: FileText,
-    description: "Platform rules and usage guidelines",
   },
   {
     label: "Privacy Policy",
     href: "/privacy",
     icon: Shield,
-    description: "How we handle your account data",
   },
 ] as const;
 
-/**
- * Unified sticky public navigation bar shared across Home, Search, Property Detail,
- * Contact, Terms, and Privacy pages. Prioritizes Explore Stays while grouping
- * secondary informational routes cleanly and preserving role-aware auth controls.
- */
+const desktopNavLink =
+  "relative inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-muted-foreground motion-safe:transition-colors hover:bg-muted hover:text-foreground focus-visible:hh-keyboard-focus xl:px-3.5";
+const desktopNavActive =
+  "font-semibold text-primary after:absolute after:inset-x-2.5 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-primary forced-colors:after:bg-[LinkText] xl:after:inset-x-3.5";
 export function Navbar({
   desktopAuthSlot,
   mobileAuthSlot,
   activeRoute,
 }: NavbarProps) {
   const pathname = usePathname();
-  const [openMenu, setOpenMenu] = useState<{
-    kind: "more" | "mobile";
-    path: string | null;
-  } | null>(null);
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
+  const mobileMenuOpen = mobileMenuPath !== null && mobileMenuPath === pathname;
 
-  const mobileMenuOpen =
-    openMenu?.kind === "mobile" && openMenu.path === pathname;
-  const moreMenuOpen =
-    openMenu?.kind === "more" && openMenu.path === pathname;
-
-  const moreMenuId = useId();
   const mobileDrawerId = useId();
-  const moreContainerRef = useRef<HTMLDivElement | null>(null);
-  const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const guideRef = useRef<HTMLDetailsElement>(null);
+  const guideTriggerRef = useRef<HTMLElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
 
   const isExploreActive =
@@ -97,41 +83,26 @@ export function Navbar({
     pathname === "/terms" || pathname === "/privacy";
 
   useEffect(() => {
-    if (!moreMenuOpen) return;
-
-    const handlePointerDown = (event: MouseEvent) => {
-      if (
-        moreContainerRef.current &&
-        !moreContainerRef.current.contains(event.target as Node)
-      ) {
-        setOpenMenu(null);
+    const handlePointerDown = (event: PointerEvent) => {
+      const guide = guideRef.current;
+      if (guide?.open && !guide.contains(event.target as Node)) {
+        guide.open = false;
       }
     };
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpenMenu(null);
-        moreTriggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [moreMenuOpen]);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      const toggle = mobileToggleRef.current;
+      if (event.key === "Escape" && !event.defaultPrevented && toggle?.getClientRects().length) {
         event.preventDefault();
-        setOpenMenu(null);
-        mobileToggleRef.current?.focus();
+        setMobileMenuPath(null);
+        toggle.focus();
       }
     };
 
@@ -142,26 +113,38 @@ export function Navbar({
   }, [mobileMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/95 backdrop-blur-md">
-      <div className="hh-shell-container flex h-16 items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-card">
+      <div
+        className={cn(
+          "hh-shell-container flex h-16 items-center justify-between gap-3 min-[70rem]:grid min-[70rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+          isHomeActive && "max-w-[84rem]",
+        )}
+      >
         <Suspense
           fallback={
             <Link
               href="/"
-              className="text-lg font-bold tracking-tight text-foreground"
+              className="shrink-0 justify-self-start rounded-lg text-lg font-bold tracking-tight text-foreground focus-visible:hh-keyboard-focus"
             >
               HostelHelp
             </Link>
           }
         >
-          <BrandLogo onClick={() => setOpenMenu(null)} />
+          <BrandLogo className="shrink-0 justify-self-start" onClick={() => setMobileMenuPath(null)} />
         </Suspense>
 
-        {/* Desktop navigation: Explore Stays prominent + Home + grouped Info + Contact */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-1.5 lg:flex"
+          className="hidden items-center gap-0.5 min-[70rem]:flex xl:gap-1.5"
         >
+          <Link
+            href="/"
+            aria-current={isHomeActive ? "page" : undefined}
+            className={cn(desktopNavLink, isHomeActive && desktopNavActive)}
+          >
+            Home
+          </Link>
+
           <Link
             href="/search"
             aria-current={
@@ -169,130 +152,85 @@ export function Navbar({
                 ? "page"
                 : undefined
             }
-            className={cn(
-              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isExploreActive
-                ? "bg-primary text-primary-foreground shadow-2xs"
-                : "bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground"
-            )}
+            className={cn(desktopNavLink, isExploreActive && desktopNavActive)}
           >
-            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Explore Stays</span>
+            Explore Stays
           </Link>
 
-          <Link
-            href="/"
-            aria-current={isHomeActive ? "page" : undefined}
-            className={cn(
-              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isHomeActive
-                ? "bg-muted font-semibold text-foreground"
-                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-            )}
-          >
-            Home
-          </Link>
-
-          <div
-            ref={moreContainerRef}
-            className="relative"
+          <details
+            ref={guideRef}
+            className="group relative"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.preventDefault();
+                event.currentTarget.open = false;
+                guideTriggerRef.current?.focus();
+              }
+            }}
             onBlur={(event) => {
-              if (
-                !event.currentTarget.contains(event.relatedTarget as Node | null)
-              ) {
-                setOpenMenu((prev) => (prev?.kind === "more" ? null : prev));
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                event.currentTarget.open = false;
               }
             }}
           >
-            <button
-              ref={moreTriggerRef}
-              type="button"
-              aria-expanded={moreMenuOpen}
-              aria-controls={moreMenuId}
-              onClick={() =>
-                setOpenMenu((prev) =>
-                  prev?.kind === "more" && prev.path === pathname
-                    ? null
-                    : { kind: "more", path: pathname }
-                )
-              }
+            <summary
+              ref={guideTriggerRef}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                moreMenuOpen || isInfoPageActive
-                  ? "bg-muted font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                desktopNavLink,
+                "cursor-pointer list-none group-open:bg-decorative-accent group-open:text-brand-strong [&::-webkit-details-marker]:hidden",
+                isInfoPageActive && desktopNavActive,
               )}
             >
-              <span>Guide</span>
+              Guide
               <ChevronDown
-                className={cn(
-                  "h-3.5 w-3.5 transition-transform",
-                  moreMenuOpen && "rotate-180"
-                )}
+                className="size-3.5 group-open:rotate-180 motion-safe:transition-transform"
                 aria-hidden="true"
               />
-            </button>
-
-            {moreMenuOpen ? (
-              <div
-                id={moreMenuId}
-                aria-label="Guides and platform information"
-                className="absolute left-0 mt-2 w-72 origin-top-left rounded-2xl border border-border bg-card p-2 shadow-lg"
-              >
-                <ul className="space-y-0.5">
-                  {SECONDARY_PUBLIC_LINKS.map((item) => {
-                    const Icon = item.icon;
-                    const itemActive = pathname === item.href;
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          aria-current={itemActive ? "page" : undefined}
-                          onClick={() => setOpenMenu(null)}
-                          className={cn(
-                            "flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            itemActive
-                              ? "bg-secondary text-secondary-foreground"
-                              : "text-foreground hover:bg-muted"
-                          )}
-                        >
-                          <Icon
-                            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold leading-tight">
-                              {item.label}
-                            </span>
-                            <span className="mt-0.5 block text-xs text-muted-foreground">
-                              {item.description}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
-          </div>
+            </summary>
+            <div className="absolute top-full left-0 mt-2 max-h-[calc(100dvh-5rem)] w-56 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-lg shadow-brand-strong/8">
+              <ul className="space-y-0.5">
+                {SECONDARY_PUBLIC_LINKS.map((item) => {
+                  const Icon = item.icon;
+                  const itemActive = pathname === item.href;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={itemActive ? "page" : undefined}
+                        onClick={() => {
+                          if (guideRef.current) guideRef.current.open = false;
+                        }}
+                        className={cn(
+                          "flex min-h-11 items-center gap-3 rounded-lg px-3 motion-safe:transition-colors focus-visible:hh-keyboard-focus",
+                          itemActive
+                            ? "bg-secondary text-secondary-foreground"
+                            : "text-foreground hover:bg-decorative-accent"
+                        )}
+                      >
+                        <Icon
+                          className="h-4 w-4 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-medium">{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </details>
 
           <Link
             href="/contact"
             aria-current={isContactActive ? "page" : undefined}
-            className={cn(
-              "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isContactActive
-                ? "bg-muted font-semibold text-foreground"
-                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-            )}
+            className={cn(desktopNavLink, isContactActive && desktopNavActive)}
           >
             Contact
           </Link>
         </nav>
 
         {/* Desktop auth & role-scoped CTA actions */}
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden shrink-0 items-center justify-self-end gap-1.5 min-[70rem]:flex xl:gap-2">
           {desktopAuthSlot ?? <GuestAuthActions layout="desktop" />}
         </div>
 
@@ -300,15 +238,13 @@ export function Navbar({
         <button
           ref={mobileToggleRef}
           type="button"
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground motion-safe:transition-colors hover:bg-muted focus-visible:hh-keyboard-focus min-[70rem]:hidden"
           aria-expanded={mobileMenuOpen}
-          aria-controls={mobileDrawerId}
+          aria-controls={mobileMenuOpen ? mobileDrawerId : undefined}
           aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           onClick={() =>
-            setOpenMenu((prev) =>
-              prev?.kind === "mobile" && prev.path === pathname
-                ? null
-                : { kind: "mobile", path: pathname }
+            setMobileMenuPath((previousPath) =>
+              previousPath === pathname ? null : pathname
             )
           }
         >
@@ -317,6 +253,7 @@ export function Navbar({
           ) : (
             <Menu className="h-5 w-5" aria-hidden="true" />
           )}
+          <span>{mobileMenuOpen ? "Close" : "Menu"}</span>
         </button>
       </div>
 
@@ -324,7 +261,7 @@ export function Navbar({
       {mobileMenuOpen ? (
         <div
           id={mobileDrawerId}
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card px-4 py-4 shadow-md lg:hidden"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card px-4 py-4 shadow-sm sm:px-6 min-[70rem]:hidden"
         >
           <nav aria-label="Mobile navigation" className="space-y-4">
             <div>
@@ -339,24 +276,24 @@ export function Navbar({
                       ? "page"
                       : undefined
                   }
-                  onClick={() => setOpenMenu(null)}
+                  onClick={() => setMobileMenuPath(null)}
                   className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold motion-safe:transition-colors focus-visible:hh-keyboard-focus",
                     isExploreActive
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground"
+                      ? "bg-secondary text-secondary-foreground"
+                      : "text-foreground hover:bg-muted"
                   )}
                 >
-                  <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Compass className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span>Explore Stays</span>
                 </Link>
 
                 <Link
                   href="/"
                   aria-current={isHomeActive ? "page" : undefined}
-                  onClick={() => setOpenMenu(null)}
+                  onClick={() => setMobileMenuPath(null)}
                   className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium motion-safe:transition-colors focus-visible:hh-keyboard-focus",
                     isHomeActive
                       ? "bg-muted font-semibold text-foreground"
                       : "text-foreground hover:bg-muted"
@@ -372,9 +309,9 @@ export function Navbar({
                 <Link
                   href="/contact"
                   aria-current={isContactActive ? "page" : undefined}
-                  onClick={() => setOpenMenu(null)}
+                  onClick={() => setMobileMenuPath(null)}
                   className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium motion-safe:transition-colors focus-visible:hh-keyboard-focus",
                     isContactActive
                       ? "bg-muted font-semibold text-foreground"
                       : "text-foreground hover:bg-muted"
@@ -400,7 +337,7 @@ export function Navbar({
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setOpenMenu(null)}
+                      onClick={() => setMobileMenuPath(null)}
                       className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Icon
