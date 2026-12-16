@@ -5,10 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Building2,
-  CheckCircle2,
+  Check,
   MapPin,
   Search,
-  Sparkles,
 } from "lucide-react";
 import { HeroImageSlider } from "@/components/home/HeroImageSlider";
 import { Button } from "@/components/ui/button";
@@ -23,21 +22,7 @@ import {
   parseDiscoverySearchParams,
 } from "@/lib/discovery/search-params";
 
-interface HeroSectionProps {
-  cities: CachedCityItem[];
-}
-
-const VALUE_PILLS = [
-  "Compare Facilities",
-  "Transparent Monthly Rent",
-  "Hostels, PGs & Rooms",
-] as const;
-
-/**
- * Hero section featuring the clear HostelHelp value proposition, live city/type
- * search routing to /search, and responsive accommodation showcase slider.
- */
-export function HeroSection({ cities }: HeroSectionProps) {
+export function HeroSection({ cities }: { cities: CachedCityItem[] }) {
   const router = useRouter();
   const [selectedCity, setSelectedCity] = useState<string>("all");
   const [selectedPropertyType, setSelectedPropertyType] = useState<
@@ -59,165 +44,124 @@ export function HeroSection({ cities }: HeroSectionProps) {
   return (
     <section
       id="top"
-      className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-secondary/40 via-background to-background"
+      aria-labelledby="home-hero-title"
+      className="border-b border-border bg-background"
     >
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* Left column: clear headline, supporting text, and search bar */}
-          <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3.5 py-1.5 text-xs font-semibold text-primary shadow-2xs">
-              <Sparkles
-                className="h-3.5 w-3.5 text-primary"
-                aria-hidden="true"
-              />
-              <span>Launching in Surat · Expanding across Gujarat</span>
-            </div>
-
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
-              Find a hostel that{" "}
-              <span className="text-primary">feels like home.</span>
-            </h1>
-
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Explore hostels, PGs and student rooms near your college. Compare
-              facilities, room types and monthly rent across Gujarat.
-            </p>
-
-            {/* Quick value explanation pills */}
-            <ul className="mt-5 flex flex-wrap gap-2">
-              {VALUE_PILLS.map((label) => (
-                <li
-                  key={label}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-3 py-1 text-xs font-semibold text-secondary-foreground"
+      <div className="mx-auto grid w-full max-w-[84rem] items-center px-4 sm:px-6 lg:px-8 gap-y-5 pt-6 pb-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-x-8 md:gap-y-6 md:py-8 lg:gap-x-10">
+        <div className="min-w-0 py-1 md:pr-2">
+          <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand-strong uppercase">
+            <span aria-hidden="true" className="h-px w-7 shrink-0 bg-champagne-gold" />
+            Accommodation across Gujarat
+          </p>
+          <h1
+            id="home-hero-title"
+            className="mt-3.5 text-[clamp(1.95rem,1.3rem_+_1.75vw,3.15rem)] leading-[1.06] font-bold tracking-[-0.06em] text-brand-strong md:mt-4"
+          >
+            Find your stay.{" "}
+            <em className="mt-0.5 block font-serif leading-[1.08] font-normal tracking-[-0.035em] text-primary">
+              Focus on your future.
+            </em>
+          </h1>
+          <p className="mt-3.5 max-w-[50ch] text-[0.9375rem] leading-relaxed text-muted-foreground lg:mt-4 lg:text-base">
+            Find hostels, PGs and rooms for students and working professionals.
+            Compare rent and amenities before you choose.
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-x-3.5 gap-y-2 text-xs font-semibold text-brand-strong">
+            {["Explore verified listings", "Compare monthly rent", "Compare facilities"].map((benefit) => (
+              <li key={benefit} className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                {benefit}
+              </li>
+            ))}
+          </ul>
+          <form
+            onSubmit={handleSubmit}
+            aria-label="Search student stays across Gujarat"
+            className="mt-7 rounded-2xl border border-border bg-card p-3.5 shadow-md sm:p-4"
+          >
+            <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+              {/* City selector */}
+              <div className="sm:col-span-5">
+                <label
+                  htmlFor="hero-city-select"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                 >
-                  <CheckCircle2
+                  <MapPin
                     className="h-3.5 w-3.5 text-primary"
                     aria-hidden="true"
                   />
-                  <span>{label}</span>
-                </li>
-              ))}
-            </ul>
-
-            {/* Prominent city & accommodation type search */}
-            <form
-              onSubmit={handleSubmit}
-              aria-label="Search student stays across Gujarat"
-              className="mt-7 rounded-2xl border border-border bg-card p-3.5 shadow-md sm:p-4"
-            >
-              <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-                {/* City selector */}
-                <div className="sm:col-span-5">
-                  <label
-                    htmlFor="hero-city-select"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                  >
-                    <MapPin
-                      className="h-3.5 w-3.5 text-primary"
-                      aria-hidden="true"
-                    />
-                    <span>City</span>
-                  </label>
-                  <select
-                    id="hero-city-select"
-                    value={selectedCity}
-                    onChange={(event) => setSelectedCity(event.target.value)}
-                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <option value="all">All Gujarat Cities</option>
-                    {cities.map((city) => (
-                      <option key={city.id} value={city.slug}>
-                        {city.name}
-                        {city.isLaunchCity ? " (Launch City)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Accommodation type selector */}
-                <div className="sm:col-span-4">
-                  <label
-                    htmlFor="hero-category-select"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                  >
-                    <Building2
-                      className="h-3.5 w-3.5 text-primary"
-                      aria-hidden="true"
-                    />
-                    <span>Stay Type</span>
-                  </label>
-                  <select
-                    id="hero-category-select"
-                    value={selectedPropertyType}
-                    onChange={(event) =>
-                      setSelectedPropertyType(
-                        event.target.value as DiscoveryPropertyType | "all"
-                      )
-                    }
-                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <option value="all">All Stay Types</option>
-                    {PROPERTY_TYPES.map((propertyType) => (
-                      <option key={propertyType} value={propertyType}>
-                        {PROPERTY_TYPE_LABELS[propertyType]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Search CTA */}
-                <div className="sm:col-span-3">
-                  <Button type="submit" size="lg" className="h-11 w-full">
-                    <Search className="h-4 w-4" aria-hidden="true" />
-                    <span>Explore Stays</span>
-                  </Button>
-                </div>
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-                <span>Search verified stays across active Gujarat cities.</span>
-                <Link
-                  href={searchHref}
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                  <span>City</span>
+                </label>
+                <select
+                  id="hero-city-select"
+                  value={selectedCity}
+                  onChange={(event) => setSelectedCity(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  More Search Filters &rarr;
-                </Link>
+                  <option value="all">All Gujarat Cities</option>
+                  {cities.map((city) => (
+                    <option key={city.id} value={city.slug}>
+                      {city.name}
+                      {city.isLaunchCity ? " (Launch City)" : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </form>
 
-            {/* Key platform pillars */}
-            <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-border/80 pt-5 text-sm">
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Starting In
-                </dt>
-                <dd className="mt-0.5 font-semibold text-foreground">
-                  Surat, Gujarat
-                </dd>
+              {/* Accommodation type selector */}
+              <div className="sm:col-span-4">
+                <label
+                  htmlFor="hero-category-select"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  <Building2
+                    className="h-3.5 w-3.5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Stay Type</span>
+                </label>
+                <select
+                  id="hero-category-select"
+                  value={selectedPropertyType}
+                  onChange={(event) =>
+                    setSelectedPropertyType(
+                      event.target.value as DiscoveryPropertyType | "all"
+                    )
+                  }
+                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="all">All Stay Types</option>
+                  {PROPERTY_TYPES.map((propertyType) => (
+                    <option key={propertyType} value={propertyType}>
+                      {PROPERTY_TYPE_LABELS[propertyType]}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Options
-                </dt>
-                <dd className="mt-0.5 font-semibold text-foreground">
-                  Single & Shared
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-muted-foreground">
-                  Clarity
-                </dt>
-                <dd className="mt-0.5 font-semibold text-foreground">
-                  Rent & Facilities
-                </dd>
-              </div>
-            </dl>
-          </div>
 
-          {/* Right column: responsive accommodation image slider */}
-          <div className="min-w-0 lg:col-span-6">
-            <HeroImageSlider />
-          </div>
+              {/* Search CTA */}
+              <div className="sm:col-span-3">
+                <Button type="submit" size="lg" className="h-11 w-full">
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                  <span>Explore Stays</span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+              <span>Search verified stays across active Gujarat cities.</span>
+              <Link
+                href={searchHref}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                More Search Filters &rarr;
+              </Link>
+            </div>
+          </form>
+        </div>
+
+        <div className="min-w-0 md:col-start-2 md:row-start-1">
+          <HeroImageSlider />
         </div>
       </div>
     </section>
