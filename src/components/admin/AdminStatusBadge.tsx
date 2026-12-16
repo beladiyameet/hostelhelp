@@ -184,7 +184,7 @@ export function AdminUserRoleBadge({ role }: { role: UserAccountRole }) {
     role === "admin"
       ? "border-primary/30 bg-secondary text-secondary-foreground"
       : role === "owner"
-        ? "border-amber-200 bg-amber-50 text-amber-800"
+        ? "border-border bg-warm-accent text-foreground"
         : "border-slate-200 bg-slate-100 text-slate-700";
 
   return (

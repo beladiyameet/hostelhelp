@@ -849,7 +849,7 @@ export function ConversationThreadClient({
           {/* Initial Inquiry Entry (distinct from public.messages) */}
           <div
             data-testid="initial-inquiry-entry"
-            className="rounded-xl border border-emerald-200/80 bg-secondary/50 p-4"
+            className="rounded-xl border border-border bg-secondary/50 p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

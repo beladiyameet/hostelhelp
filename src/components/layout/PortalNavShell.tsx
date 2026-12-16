@@ -205,8 +205,8 @@ export function PortalNavShell({
                     "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isCtaItem
                       ? isActive
-                        ? "bg-[#0b463a] text-primary-foreground shadow-2xs"
-                        : "bg-primary text-primary-foreground shadow-2xs hover:bg-[#0b463a]"
+                        ? "bg-primary-pressed text-primary-foreground shadow-2xs"
+                        : "bg-primary text-primary-foreground shadow-2xs hover:bg-primary-hover"
                       : isActive
                         ? "bg-secondary font-semibold text-secondary-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"

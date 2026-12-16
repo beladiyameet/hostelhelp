@@ -37,7 +37,7 @@ export async function PropertyInquirySection({
 
   if (!user) {
     return (
-      <div className="space-y-3 rounded-xl border border-emerald-200 bg-secondary/50 p-4">
+      <div className="space-y-3 rounded-xl border border-border bg-secondary/50 p-4">
         <div className="flex items-start gap-2.5">
           <MessageSquare
             className="mt-0.5 h-4 w-4 shrink-0 text-primary"
@@ -115,7 +115,7 @@ export async function PropertyInquirySection({
     return (
       <div
         data-testid="existing-active-inquiry-card"
-        className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4"
+        className="space-y-3 rounded-xl border border-border bg-info p-4"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-foreground">
@@ -129,7 +129,7 @@ export async function PropertyInquirySection({
           Continue messaging in your existing thread.
         </p>
 
-        <div className="space-y-1.5 rounded-lg border border-emerald-200/80 bg-card px-3 py-2 text-xs text-muted-foreground">
+        <div className="space-y-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>

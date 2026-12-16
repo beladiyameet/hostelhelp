@@ -119,7 +119,7 @@ export function PropertyInquiryCard({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-emerald-200 bg-secondary/50 p-4">
+    <div className="space-y-4 rounded-xl border border-border bg-secondary/50 p-4">
       <div className="flex items-start gap-2.5">
         <MessageSquare
           className="mt-0.5 h-4 w-4 shrink-0 text-primary"

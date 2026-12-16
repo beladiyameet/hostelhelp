@@ -18,7 +18,7 @@ export function AdminUpcomingNotice({
   return (
     <Card>
       <CardContent className="flex flex-col items-start gap-4 p-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-info px-3 py-1 text-xs font-semibold text-info-foreground">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{phaseLabel}</span>
         </span>

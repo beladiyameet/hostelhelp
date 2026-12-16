@@ -64,7 +64,7 @@ export function SupportSenderRoleBadge({
   const label = role === "owner" ? "Property Owner" : "Stay Seeker";
   const tone =
     role === "owner"
-      ? "border-teal-200 bg-teal-50 text-teal-800"
+      ? "border-border bg-warm-accent text-foreground"
       : "border-stone-200 bg-stone-100 text-stone-800";
 
   return (

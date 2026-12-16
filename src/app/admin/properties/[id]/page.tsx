@@ -346,7 +346,7 @@ async function AdminPropertyDetailContent({
                           </div>
                         )}
                         {img.isCover ? (
-                          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-teal-900/85 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-brand-strong px-2.5 py-0.5 text-[11px] font-semibold text-white">
                             <Star className="h-3 w-3" aria-hidden="true" />
                             Cover
                           </span>
