@@ -37,39 +37,39 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
     <section
       id="owner-cta"
       aria-labelledby="owner-cta-heading"
-      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+      className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
     >
-      <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-secondary/60 p-6 shadow-sm sm:p-8 lg:p-10">
-        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="overflow-hidden rounded-xl border border-brand-secondary/40 bg-brand-strong p-4 shadow-sm sm:p-6">
+        <div className="grid items-center gap-5 lg:grid-cols-12 lg:gap-6">
           {/* Left column: clear message, 3 concise benefits, and primary CTA */}
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
-              <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-semibold text-white">
+              <Building2 className="h-3.5 w-3.5 text-white" aria-hidden="true" />
               <span>For Property Owners</span>
             </div>
 
             <h2
               id="owner-cta-heading"
-              className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              className="mt-3 text-[22px] leading-tight font-bold tracking-tight text-white sm:text-[28px]"
             >
               Have a hostel or PG to list?
             </h2>
 
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-secondary sm:text-sm">
               Connect your property with students and working professionals
               searching for comfortable accommodation across Gujarat.
             </p>
 
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-4 space-y-2">
               {OWNER_BENEFITS.map((benefit) => {
                 const Icon = benefit.icon;
                 return (
                   <li
                     key={benefit.text}
-                    className="flex items-start gap-3 text-sm text-foreground"
+                    className="flex items-start gap-2.5 text-[13px] text-white"
                   >
                     <span
-                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary"
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white"
                       aria-hidden="true"
                     >
                       <Icon className="h-4 w-4" />
@@ -80,14 +80,14 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
               })}
             </ul>
 
-            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-              <Button asChild size="lg" className="w-full sm:w-auto">
+            <div className="mt-4 flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+              <Button asChild size="lg" className="w-full sm:w-auto bg-white text-brand-strong hover:bg-secondary">
                 <Link href="/owner/properties/new">
                   <PlusCircle className="h-5 w-5" aria-hidden="true" />
                   <span>List Your Property</span>
                 </Link>
               </Button>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[11px] text-secondary">
                 Create a draft, add rooms and photos, and submit for verification.
               </p>
             </div>
@@ -95,8 +95,8 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
 
           {/* Right column: framed accommodation photograph */}
           <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-xs">
-              <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl bg-muted">
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
                 <Image
                   src="/images/hostel-building.jpg"
                   alt="Modern multi-storey student hostel building in Gujarat"
@@ -105,11 +105,11 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
                   className="object-cover object-center"
                 />
               </div>
-              <div className="flex items-center justify-between px-2.5 pt-2.5 pb-1 text-xs">
-                <span className="font-semibold text-foreground">
+              <div className="flex items-center justify-between px-3 py-2 text-[11px]">
+                <span className="font-semibold text-white">
                   Hostels, PGs & Student Rooms
                 </span>
-                <span className="text-muted-foreground">Surat & Gujarat</span>
+                <span className="text-secondary">Surat & Gujarat</span>
               </div>
             </div>
           </div>
