@@ -1,12 +1,10 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
-  Eye,
-  EyeOff,
   Loader2,
   LogIn,
 } from "lucide-react";
@@ -16,6 +14,7 @@ import {
   type AuthActionState,
 } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
+import { AuthPasswordField } from "@/components/auth/AuthPasswordField";
 
 interface LoginFormProps {
   nextPath?: string;
@@ -39,8 +38,9 @@ export function LoginForm({
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [resendState, setResendState] =
     useState<AuthActionState>(INITIAL_STATE);
   const [isResending, startResendTransition] = useTransition();
@@ -88,18 +88,20 @@ export function LoginForm({
     if (!trimmedEmail || !trimmedEmail.includes("@")) {
       event.preventDefault();
       setClientError("Please enter a valid email address.");
+      requestAnimationFrame(() => emailRef.current?.focus());
       return;
     }
     if (password.length < 6) {
       event.preventDefault();
       setClientError("Password must be at least 6 characters.");
+      requestAnimationFrame(() => passwordRef.current?.focus());
       return;
     }
     setClientError(null);
   };
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-4">
+    <form action={formAction} onSubmit={handleSubmit} className="space-y-3">
       {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
 
       {errorBanner ? (
@@ -164,6 +166,7 @@ export function LoginForm({
           Email Address
         </label>
         <input
+          ref={emailRef}
           id="login-email"
           name="email"
           type="email"
@@ -172,18 +175,12 @@ export function LoginForm({
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
-          className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-12 w-full rounded-xl border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-11 sm:text-sm"
         />
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label
-            htmlFor="login-password"
-            className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          >
-            Password
-          </label>
+        <div className="mb-1.5 flex items-center justify-end">
           <Link
             href="/forgot-password"
             className="text-xs font-semibold text-primary hover:underline"
@@ -191,35 +188,17 @@ export function LoginForm({
             Forgot password?
           </Link>
         </div>
-        <div className="relative">
-          <input
-            id="login-password"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              if (clientError) setClientError(null);
-            }}
-            placeholder="Enter your password"
-            className="h-11 w-full rounded-xl border border-input bg-background pl-3.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <AuthPasswordField
+          id="login-password"
+          name="password"
+          label="Password"
+          value={password}
+          onChange={(value) => {
+            setPassword(value);
+            if (clientError) setClientError(null);
+          }}
+          inputRef={passwordRef}
+        />
       </div>
 
       <Button type="submit" disabled={isPending} className="h-11 w-full">

@@ -4,8 +4,6 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  Eye,
-  EyeOff,
   KeyRound,
   Loader2,
 } from "lucide-react";
@@ -15,6 +13,7 @@ import {
 } from "@/app/auth/actions";
 import { validateNewPasswordInput } from "@/lib/auth/password-reset";
 import { Button } from "@/components/ui/button";
+import { AuthPasswordField } from "@/components/auth/AuthPasswordField";
 
 const INITIAL_STATE: AuthActionState = { status: "idle" };
 
@@ -28,9 +27,8 @@ export function ResetPasswordForm() {
   );
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
+  const [confirmTouched, setConfirmTouched] = useState(false);
 
   const errorBanner =
     clientError ?? (state.status === "error" ? state.message : undefined);
@@ -50,7 +48,7 @@ export function ResetPasswordForm() {
     <form
       action={formAction}
       onSubmit={handleSubmit}
-      className="space-y-4"
+      className="space-y-3"
       noValidate
     >
       {errorBanner ? (
@@ -63,87 +61,52 @@ export function ResetPasswordForm() {
         </div>
       ) : null}
 
-      <div>
-        <label
-          htmlFor="reset-password-new"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          New Password
-        </label>
-        <div className="relative">
-          <input
-            id="reset-password-new"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            required
-            minLength={6}
-            maxLength={128}
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (clientError) setClientError(null);
-            }}
-            placeholder="Minimum 6 characters"
-            className="h-11 w-full rounded-xl border border-input bg-background px-3.5 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </div>
+      <AuthPasswordField
+        id="reset-password-new"
+        name="password"
+        label="New Password"
+        value={password}
+        onChange={(value) => {
+          setPassword(value);
+          if (clientError) setClientError(null);
+        }}
+        autoComplete="new-password"
+        maxLength={128}
+        placeholder="Minimum 6 characters"
+        guidance={<p className="text-[11px] text-muted-foreground">Use at least 6 characters.</p>}
+      />
 
-      <div>
-        <label
-          htmlFor="reset-password-confirm"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Confirm New Password
-        </label>
-        <div className="relative">
-          <input
-            id="reset-password-confirm"
-            name="confirmPassword"
-            type={showConfirmPassword ? "text" : "password"}
-            autoComplete="new-password"
-            required
-            minLength={6}
-            maxLength={128}
-            value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
-              if (clientError) setClientError(null);
-            }}
-            placeholder="Re-enter your new password"
-            className="h-11 w-full rounded-xl border border-input bg-background px-3.5 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <button
-            type="button"
-            onClick={() => setShowConfirmPassword((prev) => !prev)}
-            aria-label={
-              showConfirmPassword
-                ? "Hide confirmation password"
-                : "Show confirmation password"
-            }
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {showConfirmPassword ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </div>
+      <AuthPasswordField
+        id="reset-password-confirm"
+        name="confirmPassword"
+        label="Confirm New Password"
+        value={confirmPassword}
+        onChange={(value) => {
+          setConfirmPassword(value);
+          setConfirmTouched(true);
+          if (clientError) setClientError(null);
+        }}
+        onBlur={() => setConfirmTouched(true)}
+        autoComplete="new-password"
+        maxLength={128}
+        placeholder="Re-enter your new password"
+        guidance={
+          confirmTouched && confirmPassword.length > 0 ? (
+            <p
+              role="status"
+              className={
+                password === confirmPassword
+                  ? "text-[11px] font-medium text-emerald-700"
+                  : "text-[11px] font-medium text-red-700"
+              }
+            >
+              {password === confirmPassword
+                ? "Passwords match"
+                : "Passwords do not match"}
+            </p>
+          ) : null
+        }
+      />
 
       <Button type="submit" disabled={isPending} className="h-11 w-full">
         {isPending ? (
