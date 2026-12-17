@@ -26,7 +26,7 @@ export function HomeFeaturedPropertyCard({
   );
 
   return (
-    <article className="group flex h-full w-full min-w-0 max-w-[390px] flex-[1_1_310px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm transition-shadow duration-200 hover:shadow-md">
+    <article className="group flex h-full w-full min-w-0 max-w-[390px] flex-[1_1_310px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
       <div className="sm:h-[180px] sm:aspect-auto">
         <PropertyPhotoGallery
           images={galleryImages}
@@ -40,7 +40,7 @@ export function HomeFeaturedPropertyCard({
         <div className="min-w-0">
           <Link
             href={`/properties/${listing.id}`}
-            className="block break-words text-[17px] font-bold leading-snug text-foreground transition-colors group-hover:text-primary focus-visible:hh-keyboard-focus sm:text-[18px]"
+            className="block break-words text-[17px] font-bold leading-snug text-foreground motion-safe:transition-colors motion-safe:duration-150 group-hover:text-primary focus-visible:hh-keyboard-focus sm:text-[18px]"
           >
             {listing.title}
           </Link>
@@ -125,7 +125,7 @@ export function HomeFeaturedPropertyCard({
             {favouriteSlot}
             <Link
               href={`/properties/${listing.id}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:hh-keyboard-focus"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground motion-safe:transition-colors motion-safe:duration-150 hover:bg-primary-hover focus-visible:hh-keyboard-focus"
             >
               View details
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -107,7 +107,7 @@ export function PopularCitiesSection({
                 key={city.id}
                 href={cityHref}
                 className={cn(
-                  "group flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "group flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:hh-keyboard-focus",
                   city.isLaunchCity ? "border-primary/50" : "border-border"
                 )}
               >
@@ -118,7 +118,7 @@ export function PopularCitiesSection({
                       alt={cityImage.alt}
                       fill
                       sizes="(max-width: 559px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 20vw"
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
                       style={{ objectPosition: cityImage.position }}
                     />
                   ) : (
@@ -136,7 +136,7 @@ export function PopularCitiesSection({
                       </Badge>
                     ) : (
                       <ArrowUpRight
-                        className="h-7 w-7 rounded-full border border-white/70 bg-card/90 p-1.5 text-primary shadow-sm transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        className="h-7 w-7 rounded-full border border-white/70 bg-card/90 p-1.5 text-primary shadow-sm motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
                         aria-hidden="true"
                       />
                     )}
