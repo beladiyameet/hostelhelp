@@ -212,6 +212,7 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                     }
                     sizes="(max-width: 1024px) 100vw, 66vw"
                     priority
+                    retryable
                     className="object-cover"
                     fallback={
                       <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
@@ -220,6 +221,16 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                         </div>
                         <p className="text-xs font-medium text-muted-foreground">
                           Photo currently unavailable
+                        </p>
+                      </div>
+                    }
+                    errorFallback={
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/90 text-primary shadow-xs">
+                          <Building2 className="h-6 w-6" aria-hidden="true" />
+                        </div>
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Photo could not load
                         </p>
                       </div>
                     }
@@ -254,7 +265,16 @@ async function PropertyDetailContent({ params }: PropertyDetailPageProps) {
                             }
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 22vw"
                             className="object-cover"
+                            retryable
                             fallback={
+                              <div className="flex h-full w-full items-center justify-center text-primary/70">
+                                <Building2
+                                  className="h-6 w-6"
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            }
+                            errorFallback={
                               <div className="flex h-full w-full items-center justify-center text-primary/70">
                                 <Building2
                                   className="h-6 w-6"
