@@ -218,11 +218,31 @@ export function countActiveDiscoveryFilters(
   if (filters.city) count += 1;
   if (filters.college) count += 1;
   if (filters.locality) count += 1;
-  if (filters.minRent !== null) count += 1;
-  if (filters.maxRent !== null) count += 1;
+  if (filters.minRent !== null || filters.maxRent !== null) count += 1;
   if (filters.propertyType) count += 1;
   if (filters.genderPolicy) count += 1;
   if (filters.roomType) count += 1;
   count += filters.amenities.length;
   return count;
+}
+
+export function getTotalSearchPages(
+  totalCount: number,
+  pageSize: number
+): number {
+  return totalCount > 0 ? Math.ceil(totalCount / pageSize) : 0;
+}
+
+export function isSearchPageOutOfRange(
+  page: number,
+  totalPages: number,
+  totalCount: number
+): boolean {
+  return totalCount > 0 && page > totalPages;
+}
+
+export function isOutOfRangeSearchPageError(
+  error: { code?: string } | null | undefined
+): boolean {
+  return error?.code === "PGRST103";
 }

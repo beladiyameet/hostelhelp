@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   buildDiscoverySearchUrl,
+  countActiveDiscoveryFilters,
+  getTotalSearchPages,
+  isOutOfRangeSearchPageError,
+  isSearchPageOutOfRange,
   parseDiscoverySearchParams,
   validateDiscoveryRentRange,
 } from "@/lib/discovery/search-params";
@@ -27,6 +31,11 @@ describe("Discovery Search Rent Range Validation & Parsing", () => {
       ok: true,
       minRent: 6000,
       maxRent: 6000,
+    });
+    assert.deepEqual(validateDiscoveryRentRange("5250", "8499"), {
+      ok: true,
+      minRent: 5250,
+      maxRent: 8499,
     });
   });
 
@@ -73,6 +82,53 @@ describe("Discovery Search Rent Range Validation & Parsing", () => {
       }),
       "/search?city=surat&minRent=4000&maxRent=9500"
     );
+  });
+});
+
+describe("search result pagination recovery", () => {
+  it("recognizes out-of-range pages while preserving the original search", () => {
+    const filters = parseDiscoverySearchParams({
+      city: "surat",
+      college: "svnit",
+      locality: "Piplod",
+      minRent: "5250",
+      maxRent: "8499",
+      propertyType: "pg",
+      genderPolicy: "boys",
+      roomType: "twin_sharing",
+      amenities: "wifi,cctv",
+      sort: "rent_asc",
+      page: "99",
+    });
+    const totalPages = getTotalSearchPages(2, 12);
+
+    assert.equal(isSearchPageOutOfRange(filters.page, totalPages, 2), true);
+    assert.equal(
+      buildDiscoverySearchUrl({ ...filters, page: 1 }),
+      "/search?city=surat&college=svnit&locality=Piplod&minRent=5250&maxRent=8499&propertyType=pg&genderPolicy=boys&roomType=twin_sharing&amenities=wifi%2Ccctv&sort=rent_asc"
+    );
+    assert.equal(isSearchPageOutOfRange(99, 0, 0), false);
+  });
+
+  it("handles only the PostgREST range error as recoverable", () => {
+    assert.equal(isOutOfRangeSearchPageError({ code: "PGRST103" }), true);
+    assert.equal(isOutOfRangeSearchPageError({ code: "57014" }), false);
+    assert.equal(isOutOfRangeSearchPageError(null), false);
+  });
+});
+
+describe("applied search filter count", () => {
+  it("counts a rent range as one chip and excludes sort and page", () => {
+    const filters = parseDiscoverySearchParams({
+      city: "surat",
+      minRent: "5000",
+      maxRent: "8500",
+      propertyType: "pg",
+      sort: "rent_asc",
+      page: "3",
+    });
+
+    assert.equal(countActiveDiscoveryFilters(filters), 3);
   });
 });
 

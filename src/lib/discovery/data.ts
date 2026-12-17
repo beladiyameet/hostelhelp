@@ -10,7 +10,11 @@ import {
   type DiscoveryPropertyType,
   type DiscoveryRoomType,
 } from "@/lib/discovery/constants";
-import type { DiscoverySearchFilters } from "@/lib/discovery/search-params";
+import {
+  getTotalSearchPages,
+  isOutOfRangeSearchPageError,
+  type DiscoverySearchFilters,
+} from "@/lib/discovery/search-params";
 import { groupPublicPropertyImages } from "@/lib/discovery/image-metadata";
 
 export interface DiscoveryCity {
@@ -214,6 +218,48 @@ function emptySearchResult(
   };
 }
 
+async function countMatchingPublicListings(
+  supabase: ReturnType<typeof getAnonPublicSupabaseClient>,
+  filters: DiscoverySearchFilters,
+  intersectedIds: string[] | null
+) {
+  let query = supabase
+    .from("public_property_listings")
+    .select("id", { count: "exact", head: true });
+
+  if (intersectedIds !== null) {
+    query = query.in("id", intersectedIds);
+  }
+  if (filters.city) {
+    query = UUID_PATTERN.test(filters.city)
+      ? query.eq("city_id", filters.city)
+      : query.eq("city_slug", filters.city);
+  }
+  if (filters.college) {
+    query = UUID_PATTERN.test(filters.college)
+      ? query.eq("nearby_college_id", filters.college)
+      : query.eq("college_slug", filters.college);
+  }
+  if (filters.propertyType) {
+    query = query.eq("property_type", filters.propertyType);
+  }
+  if (filters.genderPolicy) {
+    query = query.eq("gender_policy", filters.genderPolicy);
+  }
+  if (filters.locality) {
+    const cleanTerm = sanitizePostgrestSearchTerm(filters.locality);
+    if (!cleanTerm) {
+      return { count: null, error: new Error("Invalid locality search term.") };
+    }
+    const pattern = `%${cleanTerm}%`;
+    query = query.or(
+      `locality.ilike.${pattern},nearby_landmark.ilike.${pattern},title.ilike.${pattern}`
+    );
+  }
+
+  return query;
+}
+
 /**
  * Searches approved, verified-ready, available listings from public.public_property_listings
  * with database-level filters, sorting, and pagination.
@@ -386,12 +432,34 @@ export async function searchPublicListings(
 
   const { data: rows, error, count } = await listingQuery;
   if (error) {
+    if (isOutOfRangeSearchPageError(error)) {
+      const { count: recoveredCount, error: countError } =
+        await countMatchingPublicListings(supabase, filters, intersectedIds);
+      if (countError) {
+        console.error(
+          "Error recovering public search pagination:",
+          countError.message
+        );
+        return emptySearchResult(filters.page, true);
+      }
+
+      const totalCount = recoveredCount ?? 0;
+      return {
+        listings: [],
+        totalCount,
+        page: filters.page,
+        pageSize: SEARCH_PAGE_SIZE,
+        totalPages: getTotalSearchPages(totalCount, SEARCH_PAGE_SIZE),
+        hasError: false,
+      };
+    }
+
     console.error("Error searching public_property_listings:", error.message);
     return emptySearchResult(filters.page, true);
   }
 
   const totalCount = count ?? 0;
-  const totalPages = totalCount > 0 ? Math.ceil(totalCount / SEARCH_PAGE_SIZE) : 0;
+  const totalPages = getTotalSearchPages(totalCount, SEARCH_PAGE_SIZE);
   const typedRows = (rows ?? []) as PublicListingRow[];
 
   if (typedRows.length === 0) {
