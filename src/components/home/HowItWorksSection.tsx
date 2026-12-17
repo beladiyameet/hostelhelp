@@ -1,14 +1,14 @@
 import {
   KeyRound,
+  MapPin,
   MessageSquare,
-  Search,
   SlidersHorizontal,
 } from "lucide-react";
 import { HOW_IT_WORKS_STEPS } from "@/data/how-it-works";
 import type { HowItWorksStep } from "@/types/accommodation";
 
-const STEP_ICONS: Record<HowItWorksStep["iconName"], typeof Search> = {
-  search: Search,
+const STEP_ICONS: Record<HowItWorksStep["iconName"], typeof MapPin> = {
+  search: MapPin,
   sliders: SlidersHorizontal,
   "message-square": MessageSquare,
   "key-round": KeyRound,
@@ -22,52 +22,44 @@ export function HowItWorksSection() {
     <section
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+      className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-2 pt-4 sm:px-6 sm:pb-2 sm:pt-5 lg:px-8 lg:pb-3 lg:pt-6"
     >
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            How HostelHelp Works
-          </p>
-          <h2
-            id="how-it-works-heading"
-            className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
-          >
-            From city search to owner inquiry, simplified
-          </h2>
-        </div>
-        <p className="max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          A straightforward process designed for students arriving in a new city
-          and owners listing their stays.
+      <div className="mx-auto max-w-3xl text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+          How HostelHelp Works
+        </p>
+        <h2
+          id="how-it-works-heading"
+          className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
+        >
+          Find your stay in four simple steps
+        </h2>
+        <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
+          From your first search to arranging a visit, everything starts here.
         </p>
       </div>
 
-      <ol className="mt-4 grid grid-cols-1 gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+      <ol className="relative mt-6 grid grid-cols-1 gap-y-4 md:mt-8 md:grid-cols-2 md:gap-x-8 md:gap-y-8 lg:grid-cols-4 lg:gap-8 lg:before:absolute lg:before:left-[12.5%] lg:before:right-[12.5%] lg:before:top-7 lg:before:z-0 lg:before:block lg:before:h-0.5 lg:before:w-auto lg:before:bg-border">
         {HOW_IT_WORKS_STEPS.map((step) => {
           const Icon = STEP_ICONS[step.iconName];
 
           return (
             <li
               key={step.stepNumber}
-              className="relative flex min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-2xs sm:flex-col sm:p-4"
+              className="relative flex min-w-0 items-start gap-4 after:absolute after:bottom-[-44px] after:left-7 after:top-7 after:w-px after:bg-border last:after:hidden md:flex-col md:items-center md:gap-0 md:after:hidden md:text-center"
             >
-              <div className="flex shrink-0 items-center gap-2 sm:w-full sm:justify-between">
-                <span
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-primary sm:h-10 sm:w-10"
-                  aria-hidden="true"
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="font-mono text-[11px] font-bold text-primary sm:text-xs">
-                  Step {step.stepNumber}
-                </span>
+              <div className="relative z-10 inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                <Icon className="h-6 w-6" aria-hidden="true" />
               </div>
 
-              <div className="min-w-0">
-                <h3 className="text-[15px] leading-tight font-bold text-foreground sm:mt-3 sm:text-base">
+              <div className="min-w-0 md:mt-3 md:max-w-[16rem]">
+                <p className="text-[11px] font-semibold tracking-wider text-primary">
+                  STEP {step.stepNumber}
+                </p>
+                <h3 className="mt-1 text-[17px] leading-tight font-semibold text-foreground">
                   {step.title}
                 </h3>
-                <p className="mt-1 text-[13px] leading-[1.35] text-muted-foreground">
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {step.description}
                 </p>
               </div>

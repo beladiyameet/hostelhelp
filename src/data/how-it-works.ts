@@ -3,27 +3,26 @@ import type { HowItWorksStep } from "@/types/accommodation";
 export const HOW_IT_WORKS_STEPS: HowItWorksStep[] = [
   {
     stepNumber: "01",
-    title: "Choose your stay",
-    description: "Select a city and accommodation type.",
+    title: "Choose your city",
+    description: "Select your city and preferred accommodation.",
     iconName: "search",
   },
   {
     stepNumber: "02",
-    title: "Compare options",
-    description: "Review rooms, rent, deposits and amenities.",
+    title: "Compare stays",
+    description: "Review rent, rooms and facilities.",
     iconName: "sliders",
   },
   {
     stepNumber: "03",
     title: "Contact the owner",
-    description: "Send an inquiry and discuss property details.",
+    description: "Ask questions and discuss availability.",
     iconName: "message-square",
   },
   {
     stepNumber: "04",
     title: "Plan your move",
-    description:
-      "Coordinate a visit and confirm arrangements with the property owner.",
+    description: "Arrange a visit and confirm details with the owner.",
     iconName: "key-round",
   },
 ];
