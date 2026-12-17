@@ -13,6 +13,8 @@ interface PropertyPhotoGalleryProps {
   cityName: string;
   frameClassName?: string;
   previewSizes?: string;
+  showThumbnails?: boolean;
+  showViewAll?: boolean;
 }
 
 export function PropertyPhotoGallery({
@@ -22,6 +24,8 @@ export function PropertyPhotoGallery({
   cityName,
   frameClassName,
   previewSizes = "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 40vw, (max-width: 1599px) 30vw, 23vw",
+  showThumbnails = false,
+  showViewAll = false,
 }: PropertyPhotoGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -37,6 +41,7 @@ export function PropertyPhotoGallery({
     const dialog = dialogRef.current;
     if (isExpanded && dialog && !dialog.open) {
       dialog.showModal();
+      window.dispatchEvent(new Event("hostelhelp-gallery-open"));
     }
   }, [isExpanded]);
 
@@ -50,6 +55,7 @@ export function PropertyPhotoGallery({
     const dialog = dialogRef.current;
     if (dialog?.open) dialog.close();
     setIsExpanded(false);
+    window.dispatchEvent(new Event("hostelhelp-gallery-close"));
     requestAnimationFrame(() => openerRef.current?.focus());
   };
   const openGallery = (button: HTMLButtonElement) => {
@@ -81,7 +87,7 @@ export function PropertyPhotoGallery({
     <>
       <div
         className={cn(
-          "relative isolate aspect-video overflow-hidden bg-secondary/60 sm:aspect-auto sm:h-full",
+          "relative isolate aspect-[16/10] h-auto min-h-40 w-full overflow-hidden rounded-xl bg-secondary/60",
           frameClassName
         )}
       >
@@ -185,6 +191,51 @@ export function PropertyPhotoGallery({
           </>
         )}
       </div>
+
+      {showThumbnails && imageCount > 1 && (
+        <div
+          aria-label="Property photo thumbnails"
+          className="flex max-w-full gap-2 overflow-x-auto pb-1 pt-3 [scrollbar-width:thin]"
+        >
+          {images.map((image, index) => (
+            <button
+              type="button"
+              key={image.id}
+              onClick={() => setActiveIndex(index)}
+              aria-label={`Show photo ${index + 1} of ${imageCount}`}
+              aria-current={index === activeIndex ? "true" : undefined}
+              className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-secondary transition-[border-color,opacity] ${
+                index === activeIndex
+                  ? "border-primary"
+                  : "border-transparent opacity-75 hover:opacity-100"
+              } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+            >
+              <PropertyImageWithFallback
+                src={image.imageUrl}
+                alt=""
+                sizes="80px"
+                className="object-cover"
+                retryable={false}
+                fallback={
+                  <span className="flex h-full items-center justify-center text-primary">
+                    <Building2 className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                }
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showViewAll && imageCount > 0 && (
+        <button
+          type="button"
+          onClick={(event) => openGallery(event.currentTarget)}
+          className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:hh-keyboard-focus"
+        >
+          View all {imageCount} photos
+        </button>
+      )}
 
       <dialog
         ref={dialogRef}

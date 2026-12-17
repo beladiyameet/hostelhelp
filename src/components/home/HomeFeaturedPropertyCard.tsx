@@ -33,6 +33,7 @@ export function HomeFeaturedPropertyCard({
           propertyTitle={listing.title}
           locality={listing.locality}
           cityName={listing.cityName}
+          frameClassName="aspect-video sm:aspect-auto sm:h-full"
         />
       </div>
 
