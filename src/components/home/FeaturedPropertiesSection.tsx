@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Building2, PlusCircle, ShieldCheck } from "lucide-react";
-import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
+import { HomeFeaturedPropertyCard } from "@/components/home/HomeFeaturedPropertyCard";
 import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
 import { Button } from "@/components/ui/button";
 import type { PublicListingSummary } from "@/lib/discovery/data";
@@ -25,9 +25,9 @@ export function FeaturedPropertiesSection({
     <section
       id="featured-properties"
       aria-labelledby="featured-properties-heading"
-      className="scroll-mt-20 border-y border-border/70 bg-white py-6 sm:py-8"
+      className="scroll-mt-20 border-y border-border/70 bg-white py-5 sm:py-6"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 min-[1600px]:max-w-[1600px]">
         <div className="flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
@@ -84,12 +84,11 @@ export function FeaturedPropertiesSection({
             </Button>
           </div>
         ) : listings.length > 0 ? (
-          <div className="mt-4 grid items-stretch gap-3 sm:mt-5 sm:gap-4 lg:grid-cols-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-4 lg:gap-5">
             {listings.map((listing) => (
-              <PropertyListingCard
+              <HomeFeaturedPropertyCard
                 key={listing.id}
                 listing={listing}
-                variant="home"
                 favouriteSlot={
                   <Suspense fallback={null}>
                     <FavouriteButtonSlot

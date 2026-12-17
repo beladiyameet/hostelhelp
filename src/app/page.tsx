@@ -20,14 +20,23 @@ function FeaturedPropertiesSkeleton() {
       aria-label="Loading featured verified properties"
       className="border-y border-border/70 bg-white py-6 sm:py-8"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 min-[1600px]:max-w-[1600px]">
         <div className="h-14 w-72 animate-pulse rounded-xl bg-muted/70" />
-        <div className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-2">
+        <div className="mt-4 flex flex-wrap justify-center gap-4 lg:gap-5">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="h-96 animate-pulse rounded-2xl border border-border bg-card"
-            />
+              className="h-full w-full min-w-0 max-w-[390px] flex-[1_1_310px] animate-pulse overflow-hidden rounded-2xl border border-border bg-card"
+            >
+              <div className="aspect-video bg-muted/70" />
+              <div className="space-y-3 p-3.5">
+                <div className="h-5 w-3/4 rounded bg-muted/70" />
+                <div className="h-4 w-1/2 rounded bg-muted/70" />
+                <div className="h-7 w-2/5 rounded bg-muted/70" />
+                <div className="h-4 w-4/5 rounded bg-muted/70" />
+                <div className="h-8 w-full rounded bg-muted/70" />
+              </div>
+            </div>
           ))}
         </div>
       </div>
@@ -41,7 +50,9 @@ async function FeaturedPropertiesSlot({
   catalogs: CachedPublicCatalogs;
 }) {
   const filters = parseDiscoverySearchParams({ page: "1" });
-  const results = await searchPublicListings(filters, catalogs);
+  const results = await searchPublicListings(filters, catalogs, {
+    includeGalleryImages: true,
+  });
 
   return (
     <FeaturedPropertiesSection
