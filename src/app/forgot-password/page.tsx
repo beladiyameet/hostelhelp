@@ -15,8 +15,9 @@ async function ForgotPasswordContent() {
 
   return (
     <AuthShell
-      title="Reset your password"
-      subtitle="Enter the email address linked to your HostelHelp account and we'll send you a secure recovery link."
+      title="Forgot your password?"
+      subtitle="Enter your email address to request a password reset link."
+      variant="recovery"
     >
       <ForgotPasswordForm />
     </AuthShell>
@@ -28,8 +29,9 @@ export default function ForgotPasswordPage() {
     <Suspense
       fallback={
         <AuthShell
-          title="Reset your password"
+          title="Forgot your password?"
           subtitle="Loading recovery form..."
+          variant="recovery"
         >
           <div className="h-44 animate-pulse rounded-xl bg-muted/60" />
         </AuthShell>

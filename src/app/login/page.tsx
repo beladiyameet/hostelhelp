@@ -27,7 +27,8 @@ async function LoginPageContent({
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in with your HostelHelp email and password to access your account."
+      subtitle="Sign in to continue your HostelHelp journey."
+      variant="login"
     >
       <LoginForm
         nextPath={nextRaw}

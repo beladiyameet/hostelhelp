@@ -17,7 +17,7 @@ async function ResetPasswordContent() {
   if (!user) {
     return (
       <AuthShell
-        title="Reset link expired or missing"
+        title="This reset link is no longer valid"
         subtitle="For your security, password recovery links are temporary and single-use."
       >
         <div className="space-y-4">
@@ -90,7 +90,8 @@ async function ResetPasswordContent() {
   return (
     <AuthShell
       title="Choose a new password"
-      subtitle="Enter a new password for your HostelHelp account below. Once saved, you will sign in with your new password."
+      subtitle="Enter a new password for your HostelHelp account."
+      variant="recovery"
     >
       <ResetPasswordForm />
     </AuthShell>
@@ -104,6 +105,7 @@ export default function ResetPasswordPage() {
         <AuthShell
           title="Choose a new password"
           subtitle="Verifying your password recovery session..."
+          variant="recovery"
         >
           <div className="h-48 animate-pulse rounded-xl bg-muted/60" />
         </AuthShell>

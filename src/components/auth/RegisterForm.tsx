@@ -1,13 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   Building2,
   CheckCircle2,
-  Eye,
-  EyeOff,
   GraduationCap,
   Loader2,
   UserPlus,
@@ -20,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { validateRegistrationInput } from "@/lib/auth/registration";
 import { cn } from "@/lib/utils";
+import { AuthPasswordField } from "@/components/auth/AuthPasswordField";
 
 const INITIAL_STATE: AuthActionState = { status: "idle" };
 
@@ -45,9 +44,17 @@ export function RegisterForm() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [hostDisplayName, setHostDisplayName] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
+  const [confirmTouched, setConfirmTouched] = useState(false);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("hostelhelp-auth-role", {
+        detail: { role },
+      })
+    );
+  }, [role]);
 
   const errorBanner =
     clientError ?? (state.status === "error" ? state.message : undefined);
@@ -147,7 +154,11 @@ export function RegisterForm() {
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-4">
+    <form
+      action={formAction}
+      onSubmit={handleSubmit}
+      className="space-y-2 [@media(min-width:64rem)_and_(max-height:720px)]:space-y-1.5 [@media(min-width:64rem)_and_(max-height:720px)]:[&_label[for]]:mb-1"
+    >
       <input type="hidden" name="role" value={role} />
       {role === "seeker" ? (
         <input type="hidden" name="userType" value={userType} />
@@ -166,63 +177,68 @@ export function RegisterForm() {
         </div>
       ) : null}
 
-      <div>
-        <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <fieldset>
+        <legend className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground [@media(min-width:64rem)_and_(max-height:720px)]:mb-1">
           I want to register as
-        </span>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setRole("seeker");
-              if (clientError) setClientError(null);
-            }}
-            className={cn(
-              "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors cursor-pointer",
-              role === "seeker"
-                ? "border-primary bg-secondary text-secondary-foreground"
-                : "border-border bg-background text-muted-foreground hover:bg-muted"
-            )}
-          >
-            <GraduationCap className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span className="text-sm font-semibold text-foreground">
-              Stay Seeker
-            </span>
-            <span className="text-[11px] leading-tight">
-              Student or professional
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setRole("owner");
-              if (clientError) setClientError(null);
-            }}
-            className={cn(
-              "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors cursor-pointer",
-              role === "owner"
-                ? "border-primary bg-secondary text-secondary-foreground"
-                : "border-border bg-background text-muted-foreground hover:bg-muted"
-            )}
-          >
-            <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span className="text-sm font-semibold text-foreground">
-              Property Owner
-            </span>
-            <span className="text-[11px] leading-tight">
-              Hostel, PG, or room host
-            </span>
-          </button>
+        </legend>
+        <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
+          {([
+            {
+              value: "seeker",
+              label: "Stay Seeker",
+              description: "Student or professional",
+              Icon: GraduationCap,
+            },
+            {
+              value: "owner",
+              label: "Property Owner",
+              description: "Hostel, PG or room host",
+              Icon: Building2,
+            },
+          ] as const).map(({ value, label, description, Icon }) => (
+            <label
+              key={value}
+              className={cn(
+                "relative flex min-h-12 cursor-pointer items-start gap-2.5 rounded-xl border p-2 transition-colors focus-within:ring-2 focus-within:ring-ring [@media(min-width:64rem)_and_(max-height:720px)]:min-h-11 [@media(min-width:64rem)_and_(max-height:720px)]:items-center",
+                role === value
+                  ? "border-primary bg-secondary text-secondary-foreground"
+                  : "border-border bg-background text-muted-foreground hover:bg-muted"
+              )}
+            >
+              <input
+                type="radio"
+                name="roleSelector"
+                value={value}
+                checked={role === value}
+                onChange={() => {
+                  setRole(value);
+                  if (clientError) setClientError(null);
+                }}
+                className="sr-only"
+              />
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  {label}
+                  {role === value ? (
+                    <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                  ) : null}
+                </span>
+                <span className="mt-1 block break-words text-[11px] leading-tight [@media(min-width:64rem)_and_(max-height:720px)]:sr-only">
+                  {description}
+                </span>
+              </span>
+            </label>
+          ))}
         </div>
-      </div>
+      </fieldset>
 
       {role === "seeker" ? (
-        <div>
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Current Status
-          </span>
-          <div className="grid grid-cols-2 gap-2">
+        <fieldset>
+          <legend className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            I am a
+          </legend>
+          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
             {(
               [
                 { value: "student", label: "Student" },
@@ -232,22 +248,31 @@ export function RegisterForm() {
                 },
               ] as const
             ).map((opt) => (
-              <button
+              <label
                 key={opt.value}
-                type="button"
-                onClick={() => setUserType(opt.value)}
                 className={cn(
-                  "h-10 rounded-xl border px-3 text-xs font-semibold transition-colors cursor-pointer",
+                  "flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-ring",
                   userType === opt.value
                     ? "border-primary bg-secondary text-secondary-foreground"
                     : "border-border bg-background text-muted-foreground hover:bg-muted"
                 )}
               >
+                <input
+                  type="radio"
+                  name="statusSelector"
+                  value={opt.value}
+                  checked={userType === opt.value}
+                  onChange={() => setUserType(opt.value)}
+                  className="sr-only"
+                />
+                {userType === opt.value ? (
+                  <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                ) : null}
                 {opt.label}
-              </button>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
       ) : (
         <div>
           <label
@@ -264,30 +289,59 @@ export function RegisterForm() {
             value={hostDisplayName}
             onChange={(event) => setHostDisplayName(event.target.value)}
             placeholder="e.g. Scholars Residency Group"
-            className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-12 w-full rounded-xl border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-11 sm:text-sm"
           />
         </div>
       )}
 
-      <div>
-        <label
-          htmlFor="register-full-name"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Full Name
-        </label>
-        <input
-          id="register-full-name"
-          name="fullName"
-          type="text"
-          autoComplete="name"
-          required
-          minLength={2}
-          value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
-          placeholder="Your full name"
-          className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="register-full-name"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
+            Full Name
+          </label>
+          <input
+            id="register-full-name"
+            name="fullName"
+            type="text"
+            autoComplete="name"
+            required
+            minLength={2}
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            placeholder="Your full name"
+            className="h-12 w-full rounded-xl border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-11 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="register-phone"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
+            Phone Number
+          </label>
+          <input
+            id="register-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            value={phone}
+            onChange={(event) => {
+              setPhone(event.target.value);
+              if (clientError) setClientError(null);
+            }}
+            aria-describedby="register-phone-guidance"
+            placeholder="e.g. +919876543210"
+            className="h-12 w-full rounded-xl border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-11 sm:text-sm"
+          />
+          <p id="register-phone-guidance" className="mt-1 text-[11px] text-muted-foreground">
+            10–15 digits, optional leading +.
+          </p>
+        </div>
       </div>
 
       <div>
@@ -309,100 +363,69 @@ export function RegisterForm() {
             if (clientError) setClientError(null);
           }}
           placeholder="you@example.com"
-          className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-12 w-full rounded-xl border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-11 sm:text-sm"
         />
       </div>
 
-      <div>
-        <label
-          htmlFor="register-phone"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Phone Number
-        </label>
-        <input
-          id="register-phone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          required
-          value={phone}
-          onChange={(event) => {
-            setPhone(event.target.value);
-            if (clientError) setClientError(null);
-          }}
-          placeholder="e.g. +919876543210"
-          className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Required (10 to 15 digits, optional leading +).
-        </p>
-      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="register-password"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          >
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="register-password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                if (clientError) setClientError(null);
-              }}
-              placeholder="Min. 6 characters"
-              className="h-11 w-full rounded-xl border border-input bg-background pl-3.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
+        <AuthPasswordField
+          id="register-password"
+          name="password"
+          label="Password"
+          value={password}
+          onChange={(value) => {
+            setPassword(value);
+            if (clientError) setClientError(null);
+          }}
+          autoComplete="new-password"
+          placeholder="Minimum 6 characters"
+          guidance={<p className="text-[11px] text-muted-foreground">Use at least 6 characters.</p>}
+        />
 
-        <div>
-          <label
-            htmlFor="register-confirm-password"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          >
-            Confirm Password
-          </label>
-          <input
-            id="register-confirm-password"
-            name="confirmPassword"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            required
-            minLength={6}
-            value={confirmPassword}
-            onChange={(event) => {
-              setConfirmPassword(event.target.value);
-              if (clientError) setClientError(null);
-            }}
-            placeholder="Re-enter password"
-            className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
+        <AuthPasswordField
+          id="register-confirm-password"
+          name="confirmPassword"
+          label="Confirm Password"
+          value={confirmPassword}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            setConfirmTouched(true);
+            if (clientError) setClientError(null);
+          }}
+          onBlur={() => setConfirmTouched(true)}
+          autoComplete="new-password"
+          placeholder="Re-enter password"
+          guidance={
+            confirmTouched && confirmPassword.length > 0 ? (
+              <p
+                role="status"
+                className={
+                  password === confirmPassword
+                    ? "text-[11px] font-medium text-emerald-700"
+                    : "text-[11px] font-medium text-red-700"
+                }
+              >
+                {password === confirmPassword
+                  ? "Passwords match"
+                  : "Passwords do not match"}
+              </p>
+            ) : null
+          }
+        />
       </div>
+
+      <p className="text-xs leading-relaxed text-muted-foreground [@media(min-width:64rem)_and_(max-height:720px)]:leading-normal">
+        View the{" "}
+        <Link href="/terms" className="font-semibold text-primary hover:underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="font-semibold text-primary hover:underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
 
       <Button type="submit" disabled={isPending} className="h-11 w-full">
         {isPending ? (
@@ -414,13 +437,15 @@ export function RegisterForm() {
           <>
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             <span>
-              Create {role === "owner" ? "Owner" : "Seeker"} Account
+              {role === "owner"
+                ? "Create owner account"
+                : "Create seeker account"}
             </span>
           </>
         )}
       </Button>
 
-      <p className="pt-2 text-center text-sm text-muted-foreground">
+      <p className="pt-2 text-center text-sm text-muted-foreground [@media(min-width:64rem)_and_(max-height:720px)]:pt-1">
         Already have an account?{" "}
         <Link
           href="/login"

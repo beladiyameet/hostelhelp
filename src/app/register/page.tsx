@@ -13,7 +13,8 @@ async function RegisterPageContent() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Join HostelHelp as a Stay Seeker or Property Owner across Gujarat."
+      subtitle="Choose how you want to use HostelHelp."
+      variant="register"
     >
       <RegisterForm />
     </AuthShell>
@@ -27,6 +28,7 @@ export default function RegisterPage() {
         <AuthShell
           title="Create your account"
           subtitle="Preparing registration..."
+          variant="register"
         >
           <div className="h-64 animate-pulse rounded-xl bg-muted/60" />
         </AuthShell>

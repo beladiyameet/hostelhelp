@@ -27,6 +27,31 @@ export function ForgotPasswordForm() {
     clientError ?? (state.status === "error" ? state.message : undefined);
   const successBanner = state.status === "success" ? state.message : undefined;
 
+  if (successBanner) {
+    return (
+      <div className="space-y-5">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950"
+        >
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold">Check your email</h2>
+              <p className="mt-1 text-sm leading-relaxed">
+                If an eligible account exists, follow the recovery link in your inbox.
+                Check spam or junk folders too.
+              </p>
+            </div>
+          </div>
+        </div>
+        <Button asChild className="h-11 w-full">
+          <Link href="/login">Back to sign in</Link>
+        </Button>
+      </div>
+    );
+  }
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (isPending) {
       event.preventDefault();
@@ -48,7 +73,7 @@ export function ForgotPasswordForm() {
       action={formAction}
       onSubmit={handleSubmit}
       aria-busy={isPending}
-      className="space-y-4"
+      className="space-y-3"
       noValidate
     >
       {errorBanner ? (
@@ -94,7 +119,7 @@ export function ForgotPasswordForm() {
             if (clientError) setClientError(null);
           }}
           placeholder="you@example.com"
-          className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-12 w-full rounded-xl border border-input bg-background px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-11 sm:text-sm"
         />
       </div>
 
