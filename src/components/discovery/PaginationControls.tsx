@@ -18,15 +18,14 @@ function getVisiblePages(current: number, total: number): number[] {
   const start = Math.max(1, current - 2);
   const end = Math.min(total, current + 2);
   const pages: number[] = [];
-  for (let p = start; p <= end; p += 1) {
-    pages.push(p);
-  }
+  for (let page = start; page <= end; page += 1) pages.push(page);
   return pages;
 }
 
-/**
- * URL-preserving pagination controls for /search results.
- */
+function pageHref(filters: DiscoverySearchFilters, page: number): string {
+  return `${buildDiscoverySearchUrl({ ...filters, page })}#search-results-heading`;
+}
+
 export function PaginationControls({
   filters,
   currentPage,
@@ -42,48 +41,65 @@ export function PaginationControls({
 
   return (
     <nav
-      aria-label="Search Results Pagination"
-      className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-border bg-card px-4 py-3 sm:flex-row"
+      aria-label="Search results pages"
+      className="mt-5 flex flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 sm:flex-row"
     >
-      <p className="text-xs font-medium text-muted-foreground">
-        Showing <span className="font-semibold text-foreground">{startItem}</span>
-        –<span className="font-semibold text-foreground">{endItem}</span> of{" "}
-        <span className="font-semibold text-foreground">{totalCount}</span>{" "}
-        stays (Page {currentPage} of {totalPages})
+      <p className="text-center text-xs font-medium text-muted-foreground sm:text-left">
+        Showing{" "}
+        <span className="font-semibold text-foreground">
+          {startItem}–{endItem}
+        </span>{" "}
+        of <span className="font-semibold text-foreground">{totalCount}</span>
+        <span className="hidden sm:inline"> stays</span>
+        <span className="sr-only sm:hidden"> stays</span>
       </p>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1">
         {currentPage > 1 ? (
           <Link
-            href={buildDiscoverySearchUrl({ ...filters, page: currentPage - 1 })}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+            href={pageHref(filters, currentPage - 1)}
+            aria-label="Go to previous results page"
+            className="inline-flex h-11 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Previous</span>
+            <span className="hidden sm:inline">Previous</span>
+            <span className="sr-only sm:hidden">Previous</span>
           </Link>
         ) : (
-          <span className="inline-flex h-9 items-center gap-1 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs font-semibold text-muted-foreground opacity-60">
+          <span
+            aria-disabled="true"
+            className="inline-flex h-11 items-center gap-1 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs font-semibold text-muted-foreground opacity-60"
+          >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Previous</span>
+            <span className="hidden sm:inline">Previous</span>
+            <span className="sr-only sm:hidden">Previous</span>
           </span>
         )}
 
-        <div className="flex items-center gap-1">
-          {visiblePages.map((pageNumber) => {
-            const isCurrent = pageNumber === currentPage;
-            return (
+        <div className="flex items-center gap-1" aria-label="Page numbers">
+          {visiblePages.map((page) => {
+            const isCurrent = page === currentPage;
+            const hideOnSmallScreens = Math.abs(page - currentPage) > 1;
+            return isCurrent ? (
+              <span
+                key={page}
+                aria-current="page"
+                aria-label={`Current page, ${page}`}
+                className="inline-flex h-11 w-10 items-center justify-center rounded-xl bg-primary text-xs font-semibold text-primary-foreground shadow-2xs"
+              >
+                {page}
+              </span>
+            ) : (
               <Link
-                key={pageNumber}
-                href={buildDiscoverySearchUrl({ ...filters, page: pageNumber })}
-                aria-current={isCurrent ? "page" : undefined}
+                key={page}
+                href={pageHref(filters, page)}
+                aria-label={`Go to page ${page}`}
                 className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-xl text-xs font-semibold transition-colors",
-                  isCurrent
-                    ? "bg-primary text-primary-foreground shadow-2xs"
-                    : "border border-border bg-background text-foreground hover:bg-muted"
+                  "inline-flex h-11 w-10 items-center justify-center rounded-xl border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  hideOnSmallScreens && "hidden sm:inline-flex"
                 )}
               >
-                {pageNumber}
+                {page}
               </Link>
             );
           })}
@@ -91,15 +107,21 @@ export function PaginationControls({
 
         {currentPage < totalPages ? (
           <Link
-            href={buildDiscoverySearchUrl({ ...filters, page: currentPage + 1 })}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+            href={pageHref(filters, currentPage + 1)}
+            aria-label="Go to next results page"
+            className="inline-flex h-11 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span>Next</span>
+            <span className="hidden sm:inline">Next</span>
+            <span className="sr-only sm:hidden">Next</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         ) : (
-          <span className="inline-flex h-9 items-center gap-1 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs font-semibold text-muted-foreground opacity-60">
-            <span>Next</span>
+          <span
+            aria-disabled="true"
+            className="inline-flex h-11 items-center gap-1 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs font-semibold text-muted-foreground opacity-60"
+          >
+            <span className="hidden sm:inline">Next</span>
+            <span className="sr-only sm:hidden">Next</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </span>
         )}
