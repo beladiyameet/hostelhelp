@@ -105,6 +105,7 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
             key={listing.id}
             listing={listing}
             variant="search"
+            returnPath={searchReturnPath}
             favouriteSlot={
               <Suspense fallback={null}>
                 <FavouriteButtonSlot

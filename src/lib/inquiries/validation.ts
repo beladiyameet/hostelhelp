@@ -373,6 +373,16 @@ export function canRoleTransitionInquiryStatus(
   );
 }
 
+export function resolveEffectiveRoomOptionId(
+  contextRoomOptionId: string | null | undefined,
+  localRoomOptionId: string
+): string {
+  return contextRoomOptionId !== undefined &&
+    contextRoomOptionId !== null
+    ? contextRoomOptionId
+    : localRoomOptionId;
+}
+
 interface PostgrestErrorLike {
   code?: string | null;
   message?: string | null;

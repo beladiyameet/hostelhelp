@@ -18,8 +18,12 @@ import {
   MIN_INITIAL_MESSAGE_LENGTH,
   MIN_OCCUPANT_COUNT,
 } from "@/lib/inquiries/constants";
-import { validateCreateInquiryInput } from "@/lib/inquiries/validation";
+import {
+  resolveEffectiveRoomOptionId,
+  validateCreateInquiryInput,
+} from "@/lib/inquiries/validation";
 import { formatInr } from "@/lib/utils";
+import { usePropertyRoomSelection } from "@/components/properties/PropertyRoomSelectionContext";
 
 interface PropertyInquiryCardProps {
   propertyId: string;
@@ -32,8 +36,16 @@ export function PropertyInquiryCard({
 }: PropertyInquiryCardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const roomSelection = usePropertyRoomSelection();
 
-  const [roomOptionId, setRoomOptionId] = useState<string>("");
+  const [roomOptionId, setRoomOptionId] = useState<string>(
+    roomSelection?.selectedRoomId ?? ""
+  );
+  const effectiveRoomOptionId =
+    resolveEffectiveRoomOptionId(
+      roomSelection?.selectedRoomId,
+      roomOptionId
+    );
   const [occupantCount, setOccupantCount] = useState<string>("1");
   const [preferredMoveInDate, setPreferredMoveInDate] = useState<string>("");
   const [initialMessage, setInitialMessage] = useState<string>("");
@@ -44,9 +56,45 @@ export function PropertyInquiryCard({
   const [isLocked, setIsLocked] = useState(false);
 
   const selectedRoom =
-    roomOptions.find((room) => room.id === roomOptionId) ?? null;
+    roomOptions.find((room) => room.id === effectiveRoomOptionId) ?? null;
   const trimmedMsgLength = initialMessage.trim().length;
   const isBusy = isPending || isLocked;
+  const occupantNumber = Number(occupantCount);
+  const roomCompatibilityError =
+    selectedRoom &&
+    Number.isInteger(occupantNumber) &&
+    occupantNumber >= 1 &&
+    (occupantNumber > selectedRoom.availableBeds ||
+      occupantNumber > selectedRoom.sharingCapacity)
+      ? `${selectedRoom.label} can accommodate up to ${Math.min(
+          selectedRoom.availableBeds,
+          selectedRoom.sharingCapacity
+        )} ${
+          Math.min(
+            selectedRoom.availableBeds,
+            selectedRoom.sharingCapacity
+          ) === 1
+            ? "occupant"
+            : "occupants"
+        }.`
+      : null;
+
+  const questionSuggestions = [
+    "Is this room currently available?",
+    "Are electricity charges included?",
+    "Are meals included in the rent?",
+    "What are the deposit refund conditions?",
+    "Can I arrange a property visit?",
+  ];
+
+  const insertSuggestion = (suggestion: string) => {
+    setInitialMessage((current) => {
+      if (current.includes(suggestion)) return current;
+      const separator =
+        current.trim().length > 0 && !current.trim().endsWith("\n") ? "\n" : "";
+      return `${current}${separator}${suggestion}`;
+    });
+  };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,7 +106,7 @@ export function PropertyInquiryCard({
 
     const payload = {
       propertyId,
-      roomOptionId: roomOptionId || null,
+      roomOptionId: effectiveRoomOptionId || null,
       occupantCount,
       preferredMoveInDate: preferredMoveInDate || null,
       initialMessage,
@@ -79,7 +127,11 @@ export function PropertyInquiryCard({
       const msg = `${selectedRoom.label} can accommodate up to ${Math.min(
         selectedRoom.availableBeds,
         selectedRoom.sharingCapacity
-      )} occupant(s).`;
+      )} ${
+        Math.min(selectedRoom.availableBeds, selectedRoom.sharingCapacity) === 1
+          ? "occupant"
+          : "occupants"
+      }.`;
       setFormError(msg);
       setFieldErrors({ occupantCount: msg });
       return;
@@ -173,8 +225,11 @@ export function PropertyInquiryCard({
             <select
               id="inquiry-room-option"
               name="roomOptionId"
-              value={roomOptionId}
-              onChange={(e) => setRoomOptionId(e.target.value)}
+              value={effectiveRoomOptionId}
+              onChange={(e) => {
+                setRoomOptionId(e.target.value);
+                roomSelection?.setSelectedRoomId(e.target.value);
+              }}
               disabled={isBusy}
               className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
@@ -220,6 +275,11 @@ export function PropertyInquiryCard({
                 {fieldErrors.occupantCount}
               </p>
             )}
+            {roomCompatibilityError && (
+              <p className="text-[11px] font-medium text-amber-700">
+                {roomCompatibilityError}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1">
@@ -243,6 +303,25 @@ export function PropertyInquiryCard({
                 {fieldErrors.preferredMoveInDate}
               </p>
             )}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-semibold text-muted-foreground">
+            Suggested questions
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {questionSuggestions.map((suggestion) => (
+              <button
+                type="button"
+                key={suggestion}
+                disabled={isBusy}
+                onClick={() => insertSuggestion(suggestion)}
+                className="rounded-full border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:border-primary/40 hover:text-primary disabled:opacity-60 focus-visible:hh-keyboard-focus"
+              >
+                {suggestion}
+              </button>
+            ))}
           </div>
         </div>
 

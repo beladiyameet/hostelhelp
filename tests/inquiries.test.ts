@@ -10,6 +10,7 @@ import {
 } from "@/lib/inquiries/constants";
 import {
   mapInquiryDbError,
+  resolveEffectiveRoomOptionId,
   validateCreateInquiryInput,
 } from "@/lib/inquiries/validation";
 
@@ -136,5 +137,20 @@ describe("Inquiry & Conversation Message Rate-Limit Error Mapping", () => {
       message: "duplicate key value violates unique constraint uq_inquiries_active_pair",
     });
     assert.equal(duplicate.code, "DUPLICATE_INQUIRY");
+  });
+});
+
+describe("Property Inquiry Room Selection Resolution", () => {
+  it("supports empty, selected and locally selected room states without TDZ-prone component derivation", () => {
+    assert.equal(resolveEffectiveRoomOptionId(undefined, ""), "");
+    assert.equal(resolveEffectiveRoomOptionId("", ""), "");
+    assert.equal(
+      resolveEffectiveRoomOptionId("room-a", ""),
+      "room-a"
+    );
+    assert.equal(
+      resolveEffectiveRoomOptionId(undefined, "room-b"),
+      "room-b"
+    );
   });
 });

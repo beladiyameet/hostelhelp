@@ -26,11 +26,13 @@ interface PropertyListingCardProps {
   listing: PublicListingSummary;
   favouriteSlot?: React.ReactNode;
   variant?: "discovery" | "home" | "search";
+  returnPath?: string;
 }
 
 function SearchPropertyCard({
   listing,
   favouriteSlot,
+  returnPath,
 }: Omit<PropertyListingCardProps, "variant">) {
   const galleryImages =
     listing.galleryImages?.length
@@ -56,6 +58,9 @@ function SearchPropertyCard({
     0,
     listing.amenities.length - 3
   );
+  const detailHref = returnPath
+    ? `/properties/${listing.id}?from=${encodeURIComponent(returnPath)}`
+    : `/properties/${listing.id}`;
 
   return (
     <article className="group flex h-full w-full min-w-0 max-w-[390px] flex-[1_1_300px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
@@ -84,7 +89,7 @@ function SearchPropertyCard({
         <div className="min-w-0">
           <div className="flex items-start gap-2">
             <Link
-              href={`/properties/${listing.id}`}
+              href={detailHref}
               className="min-w-0 flex-1 break-words text-[17px] font-bold leading-snug text-foreground motion-safe:transition-colors motion-safe:duration-150 group-hover:text-primary focus-visible:hh-keyboard-focus sm:text-[18px]"
             >
               {listing.title}
@@ -215,7 +220,7 @@ function SearchPropertyCard({
             </span>
           )}
           <Link
-            href={`/properties/${listing.id}`}
+            href={detailHref}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus-visible:hh-keyboard-focus"
           >
             View details
@@ -235,10 +240,15 @@ export function PropertyListingCard({
   listing,
   favouriteSlot,
   variant = "discovery",
+  returnPath,
 }: PropertyListingCardProps) {
   if (variant === "search") {
     return (
-      <SearchPropertyCard listing={listing} favouriteSlot={favouriteSlot} />
+      <SearchPropertyCard
+        listing={listing}
+        favouriteSlot={favouriteSlot}
+        returnPath={returnPath}
+      />
     );
   }
 

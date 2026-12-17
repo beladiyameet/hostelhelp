@@ -9,6 +9,11 @@ import {
   parseDiscoverySearchParams,
   validateDiscoveryRentRange,
 } from "@/lib/discovery/search-params";
+import {
+  getRoomOccupantCompatibilityMessage,
+  getSafePropertySearchReturn,
+  getStoredDepositLabel,
+} from "@/lib/discovery/property-detail-helpers";
 
 describe("Discovery Search Rent Range Validation & Parsing", () => {
   it("accepts valid rent bounds and empty optional inputs", () => {
@@ -142,5 +147,35 @@ describe("Homepage discovery search URL contract", () => {
       buildDiscoverySearchUrl(parseDiscoverySearchParams({ city: "surat", propertyType: "hostel" })),
       "/search?city=surat&propertyType=hostel",
     );
+  });
+});
+
+describe("Property detail safe return and room pricing presentation", () => {
+  it("allows only validated internal search return URLs", () => {
+    assert.equal(
+      getSafePropertySearchReturn("/search?city=surat&sort=rent_asc&page=2"),
+      "/search?city=surat&sort=rent_asc&page=2"
+    );
+    assert.equal(getSafePropertySearchReturn("https://example.com/search"), null);
+    assert.equal(getSafePropertySearchReturn("//example.com/search"), null);
+    assert.equal(getSafePropertySearchReturn("/properties/123"), null);
+  });
+
+  it("matches occupant count against both bed and sharing capacity", () => {
+    const room = { label: "Twin Room", availableBeds: 3, sharingCapacity: 2 };
+    assert.equal(getRoomOccupantCompatibilityMessage(room, 2), null);
+    assert.match(
+      getRoomOccupantCompatibilityMessage(room, 3) ?? "",
+      /up to 2/
+    );
+    assert.match(
+      getRoomOccupantCompatibilityMessage(room, 13) ?? "",
+      /1 and 12/
+    );
+  });
+
+  it("does not label a stored zero deposit as no deposit", () => {
+    assert.equal(getStoredDepositLabel(0), "₹0 stored deposit");
+    assert.equal(getStoredDepositLabel(5000), "Listed security deposit");
   });
 });
