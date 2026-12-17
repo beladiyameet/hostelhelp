@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
+import { PropertyPhotoGallery } from "@/components/discovery/PropertyPhotoGallery";
 import {
   GENDER_POLICY_LABELS,
   PROPERTY_TYPE_LABELS,
@@ -24,7 +25,206 @@ import { cn, formatInr } from "@/lib/utils";
 interface PropertyListingCardProps {
   listing: PublicListingSummary;
   favouriteSlot?: React.ReactNode;
-  variant?: "discovery" | "home";
+  variant?: "discovery" | "home" | "search";
+}
+
+function SearchPropertyCard({
+  listing,
+  favouriteSlot,
+}: Omit<PropertyListingCardProps, "variant">) {
+  const galleryImages =
+    listing.galleryImages?.length
+      ? listing.galleryImages
+      : listing.coverImageUrl
+        ? [
+            {
+              id: listing.coverImageId ?? listing.id,
+              caption: null,
+              altText: listing.coverImageAlt,
+              isCover: true,
+              sortOrder: 0,
+              imageUrl: listing.coverImageUrl,
+            },
+          ]
+        : [];
+  const visibleAmenities = listing.amenities.slice(0, 3);
+  const remainingMobileAmenityCount = Math.max(
+    0,
+    listing.amenities.length - 2
+  );
+  const remainingWideAmenityCount = Math.max(
+    0,
+    listing.amenities.length - 3
+  );
+
+  return (
+    <article className="group flex h-full w-full min-w-0 max-w-[390px] flex-[1_1_300px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
+      <div className="relative min-w-0">
+        <PropertyPhotoGallery
+          images={galleryImages}
+          propertyTitle={listing.title}
+          locality={listing.locality}
+          cityName={listing.cityName}
+          frameClassName="aspect-[16/10] max-h-[210px] w-full sm:aspect-[16/10] sm:h-auto"
+          previewSizes="(max-width: 639px) calc(100vw - 32px), 390px"
+        />
+        {listing.imageCount === 1 && (
+          <span className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-foreground/80 px-2.5 py-1 text-[11px] font-semibold text-white">
+            1 photo
+          </span>
+        )}
+        {favouriteSlot && (
+          <div className="absolute left-3 top-3 z-20 rounded-xl bg-white/95 shadow-sm">
+            {favouriteSlot}
+          </div>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col p-4">
+        <div className="min-w-0">
+          <div className="flex items-start gap-2">
+            <Link
+              href={`/properties/${listing.id}`}
+              className="min-w-0 flex-1 break-words text-[17px] font-bold leading-snug text-foreground motion-safe:transition-colors motion-safe:duration-150 group-hover:text-primary focus-visible:hh-keyboard-focus sm:text-[18px]"
+            >
+              {listing.title}
+            </Link>
+            {listing.isVerified && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                Verified
+              </span>
+            )}
+          </div>
+
+          <p className="mt-1 flex min-w-0 items-start gap-1.5 break-words text-[13px] leading-snug text-muted-foreground">
+            <MapPin
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>
+              {listing.locality}, {listing.cityName}
+            </span>
+          </p>
+
+          {(listing.collegeShortName || listing.collegeName) && (
+            <p className="mt-1 flex min-w-0 items-start gap-1.5 break-words text-xs font-medium leading-snug text-primary">
+              <GraduationCap
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>Near {listing.collegeShortName ?? listing.collegeName}</span>
+            </p>
+          )}
+          {!listing.collegeShortName &&
+            !listing.collegeName &&
+            listing.nearbyLandmark && (
+              <p className="mt-1 flex min-w-0 items-start gap-1.5 break-words text-xs leading-snug text-muted-foreground">
+                <Landmark
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span>{listing.nearbyLandmark}</span>
+              </p>
+            )}
+        </div>
+
+        <div className="mt-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-y border-border/70 py-2">
+          <p className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+            <span className="text-xs font-medium text-muted-foreground">
+              From
+            </span>
+            <span className="text-[22px] font-bold leading-tight tabular-nums text-foreground">
+              {formatInr(listing.startingRentInr)}
+            </span>
+            <span className="text-xs font-medium text-muted-foreground">
+              / month
+            </span>
+          </p>
+          <p className="text-xs font-medium tabular-nums text-muted-foreground">
+            {listing.totalAvailableBeds} bed
+            {listing.totalAvailableBeds === 1 ? "" : "s"} available
+          </p>
+          <p className="w-full text-xs text-muted-foreground">
+            {listing.availableRoomCount} room option
+            {listing.availableRoomCount === 1 ? "" : "s"}
+          </p>
+        </div>
+
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          <li className="max-w-full break-words rounded-md bg-secondary/70 px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground">
+            {PROPERTY_TYPE_LABELS[listing.propertyType]}
+          </li>
+          <li className="max-w-full break-words rounded-md bg-secondary/70 px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground">
+            {GENDER_POLICY_LABELS[listing.genderPolicy]}
+          </li>
+          {listing.roomTypes.slice(0, 1).map((roomType) => (
+            <li
+              key={roomType}
+              className="max-w-full break-words rounded-md bg-secondary/70 px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground"
+            >
+              {ROOM_TYPE_LABELS[roomType]}
+            </li>
+          ))}
+          {listing.roomTypes.length > 1 && (
+            <li className="rounded-md bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+              +{listing.roomTypes.length - 1} room type
+              {listing.roomTypes.length === 2 ? "" : "s"}
+            </li>
+          )}
+        </ul>
+
+        {visibleAmenities.length > 0 ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {visibleAmenities.map((amenity, index) => (
+              <li
+                key={amenity.id}
+                className={`max-w-full break-words rounded-md border border-border bg-muted/40 px-2 py-1 text-[11px] font-medium text-foreground ${
+                  index === 2 ? "hidden sm:inline-flex" : ""
+                }`}
+              >
+                {amenity.name}
+              </li>
+            ))}
+            {remainingMobileAmenityCount > 0 && (
+              <li className="inline-flex max-w-full rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground sm:hidden">
+                +{remainingMobileAmenityCount} more
+              </li>
+            )}
+            {remainingWideAmenityCount > 0 && (
+              <li className="hidden max-w-full rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground sm:inline-flex">
+                +{remainingWideAmenityCount} more
+              </li>
+            )}
+          </ul>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">
+            View the listing for full room and facility details.
+          </p>
+        )}
+
+        <div className="mt-auto flex min-w-0 items-center justify-between gap-2 pt-4">
+          {listing.isVerifiedOwner ? (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Verified Owner
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              Host: {listing.hostDisplayName}
+            </span>
+          )}
+          <Link
+            href={`/properties/${listing.id}`}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus-visible:hh-keyboard-focus"
+          >
+            View details
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
 }
 
 /**
@@ -36,6 +236,12 @@ export function PropertyListingCard({
   favouriteSlot,
   variant = "discovery",
 }: PropertyListingCardProps) {
+  if (variant === "search") {
+    return (
+      <SearchPropertyCard listing={listing} favouriteSlot={favouriteSlot} />
+    );
+  }
+
   const visibleAmenities = listing.amenities.slice(
     0,
     variant === "home" ? 3 : 4

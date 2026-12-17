@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { Building2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
 import type { PublicPropertyGalleryImage } from "@/lib/discovery/image-metadata";
+import { cn } from "@/lib/utils";
 
 interface PropertyPhotoGalleryProps {
   images: readonly PublicPropertyGalleryImage[];
   propertyTitle: string;
   locality: string;
   cityName: string;
+  frameClassName?: string;
+  previewSizes?: string;
 }
 
 export function PropertyPhotoGallery({
@@ -17,6 +20,8 @@ export function PropertyPhotoGallery({
   propertyTitle,
   locality,
   cityName,
+  frameClassName,
+  previewSizes = "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 40vw, (max-width: 1599px) 30vw, 23vw",
 }: PropertyPhotoGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -74,13 +79,18 @@ export function PropertyPhotoGallery({
 
   return (
     <>
-      <div className="relative isolate aspect-video overflow-hidden bg-secondary/60 sm:aspect-auto sm:h-full">
+      <div
+        className={cn(
+          "relative isolate aspect-video overflow-hidden bg-secondary/60 sm:aspect-auto sm:h-full",
+          frameClassName
+        )}
+      >
         {activeImage ? (
           <>
             <PropertyImageWithFallback
               src={activeImage.imageUrl}
               alt={imageAlt(activeImage, activeIndex)}
-              sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 40vw, (max-width: 1599px) 30vw, 23vw"
+              sizes={previewSizes}
               className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]"
               retryable
               fallback={
