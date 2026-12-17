@@ -71,6 +71,7 @@ export function Navbar({
   const guideRef = useRef<HTMLDetailsElement>(null);
   const guideTriggerRef = useRef<HTMLElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const isExploreActive =
     activeRoute === "search" ||
@@ -97,6 +98,16 @@ export function Navbar({
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        !mobileMenuRef.current?.contains(target) &&
+        !mobileToggleRef.current?.contains(target)
+      ) {
+        setMobileMenuPath(null);
+      }
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       const toggle = mobileToggleRef.current;
       if (event.key === "Escape" && !event.defaultPrevented && toggle?.getClientRects().length) {
@@ -106,8 +117,10 @@ export function Navbar({
       }
     };
 
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [mobileMenuOpen]);
@@ -260,8 +273,19 @@ export function Navbar({
       {/* Grouped mobile & tablet dropdown menu */}
       {mobileMenuOpen ? (
         <div
+          ref={mobileMenuRef}
           id={mobileDrawerId}
           className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card px-4 py-4 shadow-sm sm:px-6 min-[70rem]:hidden"
+          onBlur={(event) => {
+            const nextTarget = event.relatedTarget;
+            if (
+              nextTarget instanceof Node &&
+              !event.currentTarget.contains(nextTarget) &&
+              !mobileToggleRef.current?.contains(nextTarget)
+            ) {
+              setMobileMenuPath(null);
+            }
+          }}
         >
           <nav aria-label="Mobile navigation" className="space-y-4">
             <div>
@@ -338,7 +362,7 @@ export function Navbar({
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileMenuPath(null)}
-                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground motion-safe:transition-colors motion-safe:duration-150 hover:bg-muted focus-visible:hh-keyboard-focus"
                     >
                       <Icon
                         className="h-4 w-4 shrink-0 text-primary"
