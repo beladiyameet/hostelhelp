@@ -5,7 +5,6 @@ import {
   FileCheck2,
   MessageSquare,
   PlusCircle,
-  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -15,16 +14,16 @@ interface OwnerCtaSectionProps {
 
 const OWNER_BENEFITS = [
   {
-    icon: Users,
-    text: "Reach students and working professionals relocating across Gujarat.",
-  },
-  {
-    icon: FileCheck2,
-    text: "Present monthly rent, room-sharing types, and facilities clearly.",
+    icon: Building2,
+    text: "Showcase your rooms and facilities.",
   },
   {
     icon: MessageSquare,
-    text: "Receive direct seeker inquiries without middleman confusion.",
+    text: "Receive direct inquiries.",
+  },
+  {
+    icon: FileCheck2,
+    text: "Manage your listings in one place.",
   },
 ] as const;
 
@@ -39,10 +38,26 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
       aria-labelledby="owner-cta-heading"
       className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
     >
-      <div className="overflow-hidden rounded-xl border border-brand-secondary/40 bg-brand-strong p-4 shadow-sm sm:p-6">
-        <div className="grid items-center gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* Left column: clear message, 3 concise benefits, and primary CTA */}
-          <div className="lg:col-span-7">
+      <div className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-brand-strong p-5 text-white shadow-md sm:p-7 lg:px-9 lg:py-6">
+        <Image
+          src="/images/hostel-building.jpg"
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) calc(100vw - 64px), 1280px"
+          className="pointer-events-none object-cover object-[62%_50%] lg:object-[68%_50%]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-brand-strong/95 via-brand-strong/85 to-brand-strong/30 lg:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-brand-strong/90 lg:hidden"
+        />
+
+        <div className="relative z-10 lg:max-w-[58%]">
+          <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-semibold text-white">
               <Building2 className="h-3.5 w-3.5 text-white" aria-hidden="true" />
               <span>For Property Owners</span>
@@ -55,62 +70,45 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
               Have a hostel or PG to list?
             </h2>
 
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-secondary sm:text-sm">
-              Connect your property with students and working professionals
-              searching for comfortable accommodation across Gujarat.
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/90 sm:text-sm">
+              Reach students and working professionals looking for their next
+              stay across Gujarat.
             </p>
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
               {OWNER_BENEFITS.map((benefit) => {
                 const Icon = benefit.icon;
                 return (
                   <li
                     key={benefit.text}
-                    className="flex items-start gap-2.5 text-[13px] text-white"
+                    className="flex min-w-0 items-start gap-2 text-[13px] text-white"
                   >
                     <span
-                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white"
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"
                       aria-hidden="true"
                     >
                       <Icon className="h-4 w-4" />
                     </span>
-                    <span className="leading-relaxed">{benefit.text}</span>
+                    <span className="min-w-0 leading-relaxed">{benefit.text}</span>
                   </li>
                 );
               })}
             </ul>
 
             <div className="mt-4 flex flex-col items-start gap-2 sm:flex-row sm:items-center">
-              <Button asChild size="lg" className="w-full sm:w-auto bg-white text-brand-strong hover:bg-secondary">
+              <Button
+                asChild
+                size="lg"
+                className="w-full bg-white text-brand-strong hover:bg-secondary sm:w-auto"
+              >
                 <Link href="/owner/properties/new">
                   <PlusCircle className="h-5 w-5" aria-hidden="true" />
                   <span>List Your Property</span>
                 </Link>
               </Button>
-              <p className="text-[11px] text-secondary">
-                Create a draft, add rooms and photos, and submit for verification.
+              <p className="text-[11px] leading-snug text-white/90">
+                Create a draft and submit it for verification.
               </p>
-            </div>
-          </div>
-
-          {/* Right column: framed accommodation photograph */}
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-                <Image
-                  src="/images/hostel-building.jpg"
-                  alt="Modern multi-storey student hostel building in Gujarat"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="object-cover object-center"
-                />
-              </div>
-              <div className="flex items-center justify-between px-3 py-2 text-[11px]">
-                <span className="font-semibold text-white">
-                  Hostels, PGs & Student Rooms
-                </span>
-                <span className="text-secondary">Surat & Gujarat</span>
-              </div>
             </div>
           </div>
         </div>
