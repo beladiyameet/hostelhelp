@@ -11,6 +11,7 @@ import {
   type DiscoveryRoomType,
 } from "@/lib/discovery/constants";
 import type { DiscoverySearchFilters } from "@/lib/discovery/search-params";
+import { groupPublicPropertyImages } from "@/lib/discovery/image-metadata";
 
 export interface DiscoveryCity {
   id: string;
@@ -103,6 +104,7 @@ export interface PublicListingSummary {
   roomTypes: DiscoveryRoomType[];
   amenities: PublicPropertyAmenityItem[];
   imageCount: number;
+  galleryImages?: PublicPropertyImageMeta[];
 }
 
 export interface PublicListingDetail extends PublicListingSummary {
@@ -218,7 +220,8 @@ function emptySearchResult(
  */
 export async function searchPublicListings(
   filters: DiscoverySearchFilters,
-  catalogs: DiscoveryCatalogs
+  catalogs: DiscoveryCatalogs,
+  options: { includeGalleryImages?: boolean } = {}
 ): Promise<SearchPublicListingsResult> {
   const supabase = await createPublicAnonClient();
   const constraintIdSets: Set<string>[] = [];
@@ -402,7 +405,11 @@ export async function searchPublicListings(
     };
   }
 
-  const listings = await hydratePublicListingRows(supabase, typedRows);
+  const listings = await hydratePublicListingRows(
+    supabase,
+    typedRows,
+    options.includeGalleryImages ?? false
+  );
 
   return {
     listings,
@@ -419,7 +426,8 @@ export async function searchPublicListings(
  */
 async function hydratePublicListingRows(
   supabase: ReturnType<typeof getAnonPublicSupabaseClient>,
-  typedRows: PublicListingRow[]
+  typedRows: PublicListingRow[],
+  includeGalleryImages = false
 ): Promise<PublicListingSummary[]> {
   if (typedRows.length === 0) {
     return [];
@@ -479,27 +487,11 @@ async function hydratePublicListingRows(
     amenitiesByProperty.set(propId, list);
   }
 
-  const imageCountByProperty = new Map<string, number>();
-  const coverImageByProperty = new Map<
-    string,
-    { id: string; altText: string | null }
-  >();
-  for (const row of imagesRes.data ?? []) {
-    const propId = row.property_id as string;
-    imageCountByProperty.set(propId, (imageCountByProperty.get(propId) ?? 0) + 1);
-    if (!coverImageByProperty.has(propId)) {
-      coverImageByProperty.set(propId, {
-        id: row.id as string,
-        altText:
-          (row.alt_text as string | null) ??
-          (row.caption as string | null) ??
-          null,
-      });
-    }
-  }
+  const imagesByProperty = groupPublicPropertyImages(imagesRes.data ?? []);
 
   return typedRows.map((row) => {
-    const coverMeta = coverImageByProperty.get(row.id) ?? null;
+    const propertyImages = imagesByProperty.get(row.id) ?? [];
+    const coverMeta = propertyImages[0] ?? null;
     return {
       id: row.id,
       title: row.title,
@@ -532,7 +524,19 @@ async function hydratePublicListingRows(
       amenities: (amenitiesByProperty.get(row.id) ?? []).sort((a, b) =>
         a.name.localeCompare(b.name)
       ),
-      imageCount: imageCountByProperty.get(row.id) ?? 0,
+      imageCount: propertyImages.length,
+      ...(includeGalleryImages
+        ? {
+            galleryImages: propertyImages.map((image) => ({
+              id: image.id,
+              caption: image.caption,
+              altText: image.altText,
+              isCover: image.isCover,
+              sortOrder: image.sortOrder,
+              imageUrl: image.imageUrl,
+            })),
+          }
+        : {}),
     };
   });
 }
