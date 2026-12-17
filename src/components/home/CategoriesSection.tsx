@@ -16,10 +16,12 @@ const CATEGORY_ICONS: Record<CategoryInfo["iconName"], typeof Building> = {
 };
 
 const CATEGORY_CARD_DESCRIPTIONS: Record<string, string> = {
-  hostel: "Student residences with study areas, meal plans, and campus shuttles.",
-  pg: "Home-style stays with housekeeping, Wi-Fi, and optional tiffin.",
-  "private-room": "Furnished single rooms for focused study or remote work.",
-  "shared-room": "Twin and triple-sharing rooms that help split rent and utilities.",
+  hostel:
+    "Student residences with shared facilities and different room-sharing options.",
+  pg: "Paying guest accommodation with services that vary by property.",
+  "private-room": "Individual rooms for greater privacy and independent living.",
+  "shared-room":
+    "Shared accommodation for students and professionals looking to manage their budget.",
 };
 
 /**
@@ -63,20 +65,20 @@ export function CategoriesSection() {
             <Link
               key={category.id}
               href={categoryHref}
-              className="group flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card text-left motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div>
                 {/* Category visual preview */}
-                <div className="relative h-[150px] w-full overflow-hidden bg-muted sm:aspect-[16/9] sm:h-auto">
+                <div className="relative isolate h-[150px] w-full overflow-hidden rounded-t-[15px] bg-muted sm:aspect-[16/9] sm:h-auto">
                   <Image
                     src={category.imageSrc}
                     alt={category.imageAlt}
                     fill
                     sizes="(max-width: 479px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
                   />
                   <span
-                    className="absolute left-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-card/95 text-primary shadow-sm transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:left-2.5 sm:top-2.5"
+                    className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-card/95 text-primary shadow-sm transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:left-2.5 sm:top-2.5"
                     aria-hidden="true"
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -101,7 +103,7 @@ export function CategoriesSection() {
                 <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-primary">
                   <span>Browse</span>
                   <ArrowRight
-                    className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                    className="h-3.5 w-3.5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-0.5"
                     aria-hidden="true"
                   />
                 </span>
