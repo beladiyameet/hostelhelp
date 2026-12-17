@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle, SearchX } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { DiscoveryFooter } from "@/components/discovery/DiscoveryFooter";
 import { DiscoveryNavbar } from "@/components/discovery/DiscoveryNavbar";
 import { PaginationControls } from "@/components/discovery/PaginationControls";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
 import { SearchFiltersPanel } from "@/components/discovery/SearchFiltersPanel";
+import { SearchPageSkeleton } from "@/components/discovery/SearchPageSkeleton";
 import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,8 @@ import {
   searchPublicListings,
 } from "@/lib/discovery/data";
 import {
+  buildDiscoverySearchUrl,
+  isSearchPageOutOfRange,
   parseDiscoverySearchParams,
   type RawSearchParams,
 } from "@/lib/discovery/search-params";
@@ -29,36 +32,18 @@ interface SearchPageProps {
   searchParams: Promise<RawSearchParams>;
 }
 
-function SearchResultsSkeleton() {
-  return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="hidden h-[520px] animate-pulse rounded-2xl border border-border bg-card lg:col-span-4 lg:block xl:col-span-3" />
-      <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-        <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-96 animate-pulse rounded-2xl border border-border bg-card"
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 async function SearchResultsContent({ searchParams }: SearchPageProps) {
   const rawParams = await searchParams;
   const filters = parseDiscoverySearchParams(rawParams);
   const catalogs = await getDiscoveryCatalogs();
-  const results = await searchPublicListings(filters, catalogs);
-
-  const selectedCity = filters.city
-    ? catalogs.cities.find(
-        (c) => c.slug === filters.city || c.id === filters.city
-      )
-    : null;
+  const results = await searchPublicListings(filters, catalogs, {
+    includeGalleryImages: true,
+  });
+  const isOutOfRangePage = isSearchPageOutOfRange(
+    filters.page,
+    results.totalPages,
+    results.totalCount
+  );
 
   const filterSyncKey = JSON.stringify(filters);
   const queryBuilder = new URLSearchParams();
@@ -75,87 +60,82 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
     ? `/search?${queryBuilder.toString()}`
     : "/search";
 
+  const resultContent = results.hasError ? null : results.listings.length === 0 ? (
+    <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center sm:p-9">
+      <SearchX
+        className="mx-auto h-10 w-10 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <h3 className="mt-3 text-lg font-bold text-foreground">
+        {isOutOfRangePage
+          ? "This results page is no longer available."
+          : "No matching stays found"}
+      </h3>
+      <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
+        {isOutOfRangePage
+          ? `There are ${results.totalPages} page(s) of results for these filters. Return to the first page to see matching stays.`
+          : "Try a nearby city, a wider budget or fewer selected amenities."}
+      </p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {isOutOfRangePage ? (
+          <Button asChild>
+            <Link
+              href={`${buildDiscoverySearchUrl({ ...filters, page: 1 })}#search-results-heading`}
+            >
+              View first page
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild>
+            <Link href="/search#search-toolbar">Clear filters</Link>
+          </Button>
+        )}
+        <Button asChild variant="outline">
+          <Link href="#search-toolbar">Adjust search</Link>
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <>
+      <div
+        className="flex flex-wrap items-stretch justify-center gap-4"
+      >
+        {results.listings.map((listing) => (
+          <PropertyListingCard
+            key={listing.id}
+            listing={listing}
+            variant="search"
+            favouriteSlot={
+              <Suspense fallback={null}>
+                <FavouriteButtonSlot
+                  propertyId={listing.id}
+                  loginRedirectPath={searchReturnPath}
+                />
+              </Suspense>
+            }
+          />
+        ))}
+      </div>
+
+      <PaginationControls
+        filters={filters}
+        currentPage={results.page}
+        totalPages={results.totalPages}
+        totalCount={results.totalCount}
+        pageSize={results.pageSize}
+      />
+    </>
+  );
+
   return (
     <SearchFiltersPanel
       key={filterSyncKey}
       filters={filters}
       catalogs={catalogs}
       totalCount={results.totalCount}
+      hasError={results.hasError}
     >
-      {results.hasError ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50/70 p-8 text-center">
-          <AlertCircle
-            className="mx-auto h-8 w-8 text-red-600"
-            aria-hidden="true"
-          />
-          <h2 className="mt-3 text-lg font-bold text-foreground">
-            Unable to load listings right now
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            We encountered an error querying verified stays. Please try again in
-            a moment or reset your filters.
-          </p>
-          <div className="mt-5 flex justify-center gap-3">
-            <Button asChild variant="outline">
-              <Link href="/search">Reset Search</Link>
-            </Button>
-          </div>
-        </div>
-      ) : results.listings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-          <SearchX
-            className="mx-auto h-10 w-10 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <h2 className="mt-3 text-xl font-bold text-foreground">
-            {filters.page > 1 && results.totalCount > 0
-              ? "No stays on this page"
-              : "No matching approved stays found"}
-          </h2>
-          <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-            {filters.page > 1 && results.totalCount > 0
-              ? `Only ${results.totalPages} page(s) of results match your current criteria.`
-              : selectedCity
-              ? `No approved, available stays in ${selectedCity.name} currently match all selected filters.`
-              : "Try broadening your rent range, removing a few amenity filters, or searching another locality."}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button asChild>
-              <Link href="/search">Clear All Filters</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/">Back to Homepage</Link>
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {results.listings.map((listing) => (
-              <PropertyListingCard
-                key={listing.id}
-                listing={listing}
-                favouriteSlot={
-                  <Suspense fallback={null}>
-                    <FavouriteButtonSlot
-                      propertyId={listing.id}
-                      loginRedirectPath={searchReturnPath}
-                    />
-                  </Suspense>
-                }
-              />
-            ))}
-          </div>
-
-          <PaginationControls
-            filters={filters}
-            currentPage={results.page}
-            totalPages={results.totalPages}
-            totalCount={results.totalCount}
-            pageSize={results.pageSize}
-          />
-        </>
-      )}
+      {resultContent}
     </SearchFiltersPanel>
   );
 }
@@ -187,24 +167,22 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
 
       <main className="flex-1">
         {/* Page Header Banner */}
-        <section className="border-b border-border/70 bg-gradient-to-b from-secondary/40 to-background py-8 sm:py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Verified Student Stays · Gujarat
+        <section className="border-b border-border/70 bg-background py-4 sm:py-5">
+          <div className="mx-auto max-w-[1720px] px-4 sm:px-6 lg:px-8 2xl:px-10">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
+              Explore stays
             </p>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-              Search Hostels, PGs &amp; Student Rooms
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Find your next stay in Gujarat
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Compare admin-approved properties with live bed availability, room
-              sharing options, monthly rent and campus proximity.
+              Explore verified hostels, PGs and student rooms near your campus.
             </p>
           </div>
         </section>
 
-        {/* Search Workspace */}
-        <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <Suspense fallback={<SearchResultsSkeleton />}>
+        <section className="mx-auto max-w-[1720px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 2xl:px-10">
+          <Suspense fallback={<SearchPageSkeleton />}>
             <SearchResultsContent searchParams={searchParams} />
           </Suspense>
         </section>

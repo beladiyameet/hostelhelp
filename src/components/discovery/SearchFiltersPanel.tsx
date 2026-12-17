@@ -2,15 +2,26 @@
 
 import {
   ArrowUpDown,
+  Check,
+  ChevronDown,
   Filter,
   Loader2,
   RotateCcw,
   Search,
+  Share2,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,139 +45,256 @@ import {
   validateDiscoveryRentRange,
   type DiscoverySearchFilters,
 } from "@/lib/discovery/search-params";
+import {
+  countDiscoverySearchDraftFilters,
+  createDiscoverySearchDraft,
+  createEmptyDiscoverySearchDraft,
+  getActiveSearchBudgetPreset,
+  SEARCH_BUDGET_PRESETS,
+  type DiscoverySearchDraft,
+} from "@/lib/discovery/search-ui";
+import { formatInr } from "@/lib/utils";
 
 interface SearchFiltersPanelProps {
   filters: DiscoverySearchFilters;
   catalogs: DiscoveryCatalogs;
   totalCount: number;
-  children: React.ReactNode;
+  hasError: boolean;
+  children: ReactNode;
 }
 
-/**
- * Interactive filter sidebar, mobile drawer, sort bar, and active chips layout
- * synced cleanly with /search URL query parameters.
- */
+interface AppliedFilterChip {
+  key: string;
+  label: string;
+  remove: () => void;
+}
+
+const fieldClassName =
+  "h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+
+const iconButtonClassName =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+
+function getBudgetSummary(minRent: string, maxRent: string): string {
+  const preset = getActiveSearchBudgetPreset(minRent, maxRent);
+  if (preset !== null) {
+    return SEARCH_BUDGET_PRESETS.find((item) => item.maxRent === preset)?.label ?? "";
+  }
+  if (minRent.trim() && maxRent.trim()) {
+    return `${formatInr(Number(minRent))} – ${formatInr(Number(maxRent))}`;
+  }
+  if (minRent.trim()) return `From ${formatInr(Number(minRent))}`;
+  if (maxRent.trim()) return `Up to ${formatInr(Number(maxRent))}`;
+  return "Any monthly budget";
+}
+
 export function SearchFiltersPanel({
   filters,
   catalogs,
   totalCount,
+  hasError,
   children,
 }: SearchFiltersPanelProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const mobileDialogRef = useRef<HTMLDialogElement>(null);
+  const mobileFilterTriggerRef = useRef<HTMLButtonElement>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [rentError, setRentError] = useState<string | null>(null);
-
-  const [city, setCity] = useState(filters.city ?? "");
-  const [college, setCollege] = useState(filters.college ?? "");
-  const [locality, setLocality] = useState(filters.locality ?? "");
-  const [minRent, setMinRent] = useState(
-    filters.minRent !== null ? String(filters.minRent) : ""
+  const [draft, setDraft] = useState<DiscoverySearchDraft>(() =>
+    createDiscoverySearchDraft(filters)
   );
-  const [maxRent, setMaxRent] = useState(
-    filters.maxRent !== null ? String(filters.maxRent) : ""
-  );
-  const [propertyType, setPropertyType] = useState(filters.propertyType ?? "");
-  const [genderPolicy, setGenderPolicy] = useState(filters.genderPolicy ?? "");
-  const [roomType, setRoomType] = useState(filters.roomType ?? "");
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>(
-    filters.amenities
-  );
+  const {
+    city,
+    college,
+    locality,
+    minRent,
+    maxRent,
+    propertyType,
+    genderPolicy,
+    roomType,
+    amenities: selectedAmenities,
+  } = draft;
   const [sort, setSort] = useState<DiscoverySortOption>(filters.sort);
+  const [amenityQuery, setAmenityQuery] = useState("");
+  const [showAllAmenities, setShowAllAmenities] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
+  const [shareFallbackUrl, setShareFallbackUrl] = useState<string | null>(null);
 
   const activeFilterCount = countActiveDiscoveryFilters(filters);
+  const pendingFilterCount = countDiscoverySearchDraftFilters(draft);
 
-  const selectedCityObj = useMemo(() => {
-    if (!city) return null;
-    return (
+  const updateDraft = (patch: Partial<DiscoverySearchDraft>) => {
+    setDraft((previous) => ({ ...previous, ...patch }));
+  };
+  const setCollege = (value: string) => updateDraft({ college: value });
+  const setLocality = (value: string) => updateDraft({ locality: value });
+  const setMinRent = (value: string) => updateDraft({ minRent: value });
+  const setMaxRent = (value: string) => updateDraft({ maxRent: value });
+  const setPropertyType = (value: DiscoveryPropertyType | "") =>
+    updateDraft({ propertyType: value });
+  const setGenderPolicy = (value: DiscoveryGenderPolicy | "") =>
+    updateDraft({ genderPolicy: value });
+  const setRoomType = (value: DiscoveryRoomType | "") =>
+    updateDraft({ roomType: value });
+  const setSelectedAmenities = (
+    update: string[] | ((previous: string[]) => string[])
+  ) => {
+    setDraft((previous) => ({
+      ...previous,
+      amenities:
+        typeof update === "function"
+          ? update(previous.amenities)
+          : update,
+    }));
+  };
+
+  const selectedCityObj = useMemo(
+    () =>
       catalogs.cities.find(
         (item) => item.slug === city || item.id === city
-      ) ?? null
+      ) ?? null,
+    [city, catalogs.cities]
+  );
+  const availableColleges = useMemo(
+    () =>
+      selectedCityObj
+        ? catalogs.colleges.filter((item) => item.cityId === selectedCityObj.id)
+        : catalogs.colleges,
+    [selectedCityObj, catalogs.colleges]
+  );
+  const filteredAmenities = useMemo(() => {
+    const query = amenityQuery.trim().toLocaleLowerCase();
+    if (!query) return catalogs.amenities;
+    return catalogs.amenities.filter((amenity) =>
+      `${amenity.name} ${amenity.slug} ${amenity.category}`
+        .toLocaleLowerCase()
+        .includes(query)
     );
-  }, [city, catalogs.cities]);
+  }, [amenityQuery, catalogs.amenities]);
+  const resetDraftToApplied = () => {
+    setDraft(createDiscoverySearchDraft(filters));
+    setAmenityQuery("");
+    setShowAllAmenities(false);
+    setRentError(null);
+  };
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileFiltersOpen]);
 
-  const availableColleges = useMemo(() => {
-    if (!selectedCityObj) return catalogs.colleges;
-    return catalogs.colleges.filter(
-      (col) => col.cityId === selectedCityObj.id
+  const openMobileFilters = (resetDraft = true) => {
+    if (resetDraft) resetDraftToApplied();
+    const dialog = mobileDialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    setMobileFiltersOpen(true);
+  };
+
+  const closeMobileFilters = () => {
+    const dialog = mobileDialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    } else {
+      setMobileFiltersOpen(false);
+    }
+  };
+
+  const handleMobileDialogClose = () => {
+    setMobileFiltersOpen(false);
+    resetDraftToApplied();
+    requestAnimationFrame(() => mobileFilterTriggerRef.current?.focus());
+  };
+
+  const handleCityChange = (nextCity: string) => {
+    const nextCityObj = catalogs.cities.find(
+      (item) => item.slug === nextCity || item.id === nextCity
     );
-  }, [selectedCityObj, catalogs.colleges]);
+    const selectedCollege = catalogs.colleges.find(
+      (item) => item.slug === draft.college || item.id === draft.college
+    );
+    updateDraft({
+      city: nextCity,
+      college:
+        nextCityObj && selectedCollege?.cityId !== nextCityObj.id
+          ? ""
+          : draft.college,
+    });
+  };
 
-  const navigateWithFilters = (overrides?: Partial<DiscoverySearchFilters>) => {
-    const parsedMin =
-      minRent.trim() && /^\d+$/.test(minRent.trim())
-        ? Number.parseInt(minRent.trim(), 10)
-        : null;
-    const parsedMax =
-      maxRent.trim() && /^\d+$/.test(maxRent.trim())
-        ? Number.parseInt(maxRent.trim(), 10)
-        : null;
-
-    const nextUrl = buildDiscoverySearchUrl({
+  const getSearchUrlFromDraft = (
+    overrides: Partial<DiscoverySearchFilters> = {}
+  ) => {
+    const parsedMin = minRent.trim() ? Number.parseInt(minRent.trim(), 10) : null;
+    const parsedMax = maxRent.trim() ? Number.parseInt(maxRent.trim(), 10) : null;
+    return buildDiscoverySearchUrl({
       city: city || null,
       college: college || null,
       locality: locality.trim() || null,
       minRent: parsedMin,
       maxRent: parsedMax,
-      propertyType: (propertyType || null) as DiscoveryPropertyType | null,
-      genderPolicy: (genderPolicy || null) as DiscoveryGenderPolicy | null,
-      roomType: (roomType || null) as DiscoveryRoomType | null,
+      propertyType: propertyType || null,
+      genderPolicy: genderPolicy || null,
+      roomType: roomType || null,
       amenities: selectedAmenities,
       sort,
       page: 1,
       ...overrides,
     });
-
-    startTransition(() => {
-      router.push(nextUrl);
-    });
   };
 
-  const handleCityChange = (nextCitySlug: string) => {
-    setCity(nextCitySlug);
-    if (!nextCitySlug) return;
-    const cityMatch = catalogs.cities.find(
-      (item) => item.slug === nextCitySlug || item.id === nextCitySlug
-    );
-    if (!cityMatch) return;
-    const collegeMatch = catalogs.colleges.find(
-      (col) => col.slug === college || col.id === college
-    );
-    if (collegeMatch && collegeMatch.cityId !== cityMatch.id) {
-      setCollege("");
+  const focusRentField = (form: HTMLFormElement) => {
+    const input = form.querySelector<HTMLInputElement>('input[name="minRent"]');
+    if (input) {
+      input.closest("details")?.setAttribute("open", "");
+      input.focus();
+      return;
     }
+
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      openMobileFilters(false);
+      requestAnimationFrame(() => {
+        mobileDialogRef.current
+          ?.querySelector<HTMLInputElement>('input[name="minRent"]')
+          ?.focus();
+      });
+      return;
+    }
+
+    const desktopBudget = document.getElementById("desktop-filter-budget");
+    desktopBudget?.setAttribute("open", "");
+    desktopBudget
+      ?.querySelector<HTMLInputElement>('input[name="minRent"]')
+      ?.focus();
   };
 
-  const toggleAmenity = (slug: string) => {
-    setSelectedAmenities((prev) =>
-      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
-    );
-  };
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
     const validation = validateDiscoveryRentRange(minRent, maxRent);
     if (!validation.ok) {
       setRentError(validation.message);
+      focusRentField(event.currentTarget);
       return;
     }
 
     setRentError(null);
-    setMobileFiltersOpen(false);
-    navigateWithFilters({
+    const nextUrl = getSearchUrlFromDraft({
       minRent: validation.minRent,
       maxRent: validation.maxRent,
       page: 1,
     });
+    closeMobileFilters();
+    startTransition(() => router.push(nextUrl));
   };
 
-  const handleResetAll = () => {
+  const clearPendingFilters = () => {
+    setDraft(createEmptyDiscoverySearchDraft());
+    setAmenityQuery("");
+    setShowAllAmenities(false);
     setRentError(null);
-    setMobileFiltersOpen(false);
-    startTransition(() => {
-      router.push("/search");
-    });
   };
 
   const handleSortChange = (nextSort: DiscoverySortOption) => {
@@ -186,21 +314,14 @@ export function SearchFiltersPanel({
     key: keyof DiscoverySearchFilters,
     value?: string
   ) => {
-    const next: DiscoverySearchFilters = {
-      ...filters,
-      page: 1,
-    };
+    const next: DiscoverySearchFilters = { ...filters, page: 1 };
     if (key === "amenities" && value) {
       next.amenities = filters.amenities.filter((item) => item !== value);
-    } else if (key === "minRent") {
-      setRentError(null);
+    } else if (key === "minRent" || key === "maxRent") {
       next.minRent = null;
-    } else if (key === "maxRent") {
-      setRentError(null);
       next.maxRent = null;
     } else if (key === "city") {
       next.city = null;
-      next.college = null;
     } else if (key === "college") {
       next.college = null;
     } else if (key === "locality") {
@@ -213,491 +334,879 @@ export function SearchFiltersPanel({
       next.roomType = null;
     }
 
-    startTransition(() => {
-      router.push(buildDiscoverySearchUrl(next));
-    });
+    startTransition(() => router.push(buildDiscoverySearchUrl(next)));
   };
 
-  const renderFilterFields = (idPrefix: string) => (
-    <div className="space-y-5">
-      <div>
-        <label
-          htmlFor={`${idPrefix}-city`}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          City
-        </label>
-        <select
-          id={`${idPrefix}-city`}
-          name="city"
-          value={city}
-          onChange={(event) => handleCityChange(event.target.value)}
-          className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">All Gujarat Cities</option>
-          {catalogs.cities.map((item) => (
-            <option key={item.id} value={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </div>
+  const appliedChips: AppliedFilterChip[] = [];
+  const appliedCity = filters.city
+    ? catalogs.cities.find(
+        (item) => item.slug === filters.city || item.id === filters.city
+      )
+    : undefined;
+  const appliedCollege = filters.college
+    ? catalogs.colleges.find(
+        (item) => item.slug === filters.college || item.id === filters.college
+      )
+    : undefined;
 
-      <div>
-        <label
-          htmlFor={`${idPrefix}-college`}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Nearby College
-        </label>
-        <select
-          id={`${idPrefix}-college`}
-          name="college"
-          value={college}
-          onChange={(event) => setCollege(event.target.value)}
-          className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">All Colleges</option>
-          {availableColleges.map((col) => (
-            <option key={col.id} value={col.slug}>
-              {col.shortName ? `${col.shortName} — ${col.name}` : col.name}
-            </option>
-          ))}
-        </select>
-      </div>
+  if (filters.city) {
+    appliedChips.push({
+      key: "city",
+      label: appliedCity?.name ?? filters.city,
+      remove: () => removeAppliedFilter("city"),
+    });
+  }
+  if (filters.college) {
+    appliedChips.push({
+      key: "college",
+      label: appliedCollege?.shortName ?? appliedCollege?.name ?? filters.college,
+      remove: () => removeAppliedFilter("college"),
+    });
+  }
+  if (filters.locality) {
+    appliedChips.push({
+      key: "locality",
+      label: `“${filters.locality}”`,
+      remove: () => removeAppliedFilter("locality"),
+    });
+  }
+  if (filters.minRent !== null || filters.maxRent !== null) {
+    const rentLabel =
+      filters.minRent !== null && filters.maxRent !== null
+        ? `${formatInr(filters.minRent)} – ${formatInr(filters.maxRent)}`
+        : filters.maxRent !== null
+          ? `Up to ${formatInr(filters.maxRent)}`
+          : `From ${formatInr(filters.minRent ?? 0)}`;
+    appliedChips.push({
+      key: "rent",
+      label: rentLabel,
+      remove: () => removeAppliedFilter("minRent"),
+    });
+  }
+  if (filters.propertyType) {
+    appliedChips.push({
+      key: "propertyType",
+      label: PROPERTY_TYPE_LABELS[filters.propertyType],
+      remove: () => removeAppliedFilter("propertyType"),
+    });
+  }
+  if (filters.genderPolicy) {
+    appliedChips.push({
+      key: "genderPolicy",
+      label: GENDER_POLICY_LABELS[filters.genderPolicy],
+      remove: () => removeAppliedFilter("genderPolicy"),
+    });
+  }
+  if (filters.roomType) {
+    appliedChips.push({
+      key: "roomType",
+      label: ROOM_TYPE_LABELS[filters.roomType],
+      remove: () => removeAppliedFilter("roomType"),
+    });
+  }
+  for (const slug of filters.amenities) {
+    const amenity = catalogs.amenities.find((item) => item.slug === slug);
+    appliedChips.push({
+      key: `amenity-${slug}`,
+      label: amenity?.name ?? slug,
+      remove: () => removeAppliedFilter("amenities", slug),
+    });
+  }
 
-      <div>
-        <label
-          htmlFor={`${idPrefix}-locality`}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+  const selectedCity = filters.city
+    ? catalogs.cities.find(
+        (item) => item.slug === filters.city || item.id === filters.city
+      )
+    : undefined;
+  const selectedCollege = filters.college
+    ? catalogs.colleges.find(
+        (item) => item.slug === filters.college || item.id === filters.college
+      )
+    : undefined;
+  const contextLabel =
+    selectedCity?.name ??
+    selectedCollege?.shortName ??
+    selectedCollege?.name ??
+    (filters.locality ? `“${filters.locality}”` : "");
+  const resultsLabel = hasError
+    ? "Search temporarily unavailable"
+    : totalCount === 0
+      ? "No verified stays match this search"
+      : `${totalCount.toLocaleString("en-IN")} verified stay${
+          totalCount === 1 ? "" : "s"
+        }${contextLabel ? ` in ${contextLabel}` : ""}`;
+
+  const budgetPreset = getActiveSearchBudgetPreset(minRent, maxRent);
+  const selectedAmenityNames = selectedAmenities.map(
+    (slug) =>
+      catalogs.amenities.find((item) => item.slug === slug)?.name ??
+      slug.replaceAll("-", " ")
+  );
+
+  const renderFilterGroups = (prefix: string) => {
+    const group = (
+      id: string,
+      title: string,
+      summary: string,
+      body: ReactNode,
+      clear: () => void,
+      canClear: boolean
+    ) => (
+      <details
+        id={`${prefix}-${id}`}
+        key={id}
+        className="group rounded-xl border border-border/80 bg-background"
+      >
+        <summary
+          id={`${prefix}-${id}-summary`}
+          aria-controls={`${prefix}-${id}-content`}
+          className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
         >
-          Locality, Landmark or Name
-        </label>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-foreground">
+              {title}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {summary}
+            </span>
+          </span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
             aria-hidden="true"
           />
-          <input
-            id={`${idPrefix}-locality`}
-            name="locality"
-            type="text"
-            value={locality}
-            onChange={(event) => setLocality(event.target.value)}
-            placeholder="e.g. Piplod, Vesu, SVNIT"
-            maxLength={80}
-            className="h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
-      </div>
-
-      <div>
-        <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Monthly Rent Budget (INR)
-        </span>
-        <div className="grid grid-cols-2 gap-2.5">
-          <div>
-            <label htmlFor={`${idPrefix}-min-rent`} className="sr-only">
-              Minimum Monthly Rent
-            </label>
-            <input
-              id={`${idPrefix}-min-rent`}
-              name="minRent"
-              type="number"
-              min={0}
-              max={500000}
-              step={500}
-              value={minRent}
-              onChange={(event) => {
-                setMinRent(event.target.value);
-                if (rentError) setRentError(null);
-              }}
-              aria-invalid={Boolean(rentError)}
-              aria-describedby={rentError ? `${idPrefix}-rent-error` : undefined}
-              placeholder="Min ₹"
-              className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
+        </summary>
+        <div
+          id={`${prefix}-${id}-content`}
+          className="space-y-3 border-t border-border/70 px-3.5 py-3.5"
+        >
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={clear}
+              disabled={!canClear}
+              className="text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+            >
+              Clear
+            </button>
           </div>
-          <div>
-            <label htmlFor={`${idPrefix}-max-rent`} className="sr-only">
-              Maximum Monthly Rent
-            </label>
-            <input
-              id={`${idPrefix}-max-rent`}
-              name="maxRent"
-              type="number"
-              min={0}
-              max={500000}
-              step={500}
-              value={maxRent}
-              onChange={(event) => {
-                setMaxRent(event.target.value);
-                if (rentError) setRentError(null);
-              }}
-              aria-invalid={Boolean(rentError)}
-              aria-describedby={rentError ? `${idPrefix}-rent-error` : undefined}
-              placeholder="Max ₹"
-              className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+          {body}
         </div>
-        {rentError ? (
-          <p
-            id={`${idPrefix}-rent-error`}
-            role="alert"
-            className="mt-1.5 text-xs font-medium text-red-700"
-          >
-            {rentError}
-          </p>
-        ) : null}
-      </div>
+      </details>
+    );
 
-      <div>
-        <label
-          htmlFor={`${idPrefix}-property-type`}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Property Type
-        </label>
-        <select
-          id={`${idPrefix}-property-type`}
-          name="propertyType"
-          value={propertyType}
-          onChange={(event) => setPropertyType(event.target.value)}
-          className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">All Property Types</option>
-          {PROPERTY_TYPES.map((value) => (
-            <option key={value} value={value}>
-              {PROPERTY_TYPE_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </div>
+    const amenitiesQuery = amenityQuery.trim();
+    const shownAmenities = showAllAmenities || amenitiesQuery
+      ? filteredAmenities
+      : filteredAmenities.slice(0, 8);
 
-      <div>
-        <label
-          htmlFor={`${idPrefix}-gender-policy`}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Gender Policy
-        </label>
-        <select
-          id={`${idPrefix}-gender-policy`}
-          name="genderPolicy"
-          value={genderPolicy}
-          onChange={(event) => setGenderPolicy(event.target.value)}
-          className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">Any Policy</option>
-          {GENDER_POLICIES.map((value) => (
-            <option key={value} value={value}>
-              {GENDER_POLICY_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label
-          htmlFor={`${idPrefix}-room-type`}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-        >
-          Room Sharing Type
-        </label>
-        <select
-          id={`${idPrefix}-room-type`}
-          name="roomType"
-          value={roomType}
-          onChange={(event) => setRoomType(event.target.value)}
-          className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">Any Room Type</option>
-          {ROOM_TYPES.map((value) => (
-            <option key={value} value={value}>
-              {ROOM_TYPE_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Amenities (Matches All Selected)
-        </span>
-        <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-          {catalogs.amenities.map((amenity) => {
-            const checked = selectedAmenities.includes(amenity.slug);
-            return (
-              <label
-                key={amenity.id}
-                className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/70"
-              >
+    return (
+      <div className="space-y-2.5">
+        {group(
+          "budget",
+          "Monthly budget",
+          getBudgetSummary(minRent, maxRent),
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor={`${prefix}-min-rent`} className="sr-only">
+                  Minimum monthly rent
+                </label>
                 <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggleAmenity(amenity.slug)}
-                  className="h-4 w-4 rounded border-input accent-primary"
+                  id={`${prefix}-min-rent`}
+                  name="minRent"
+                  type="number"
+                  min={0}
+                  max={500000}
+                  step={1}
+                  value={minRent}
+                  onChange={(event) => {
+                    setMinRent(event.target.value);
+                    if (rentError) setRentError(null);
+                  }}
+                  aria-invalid={Boolean(rentError)}
+                  aria-describedby={rentError ? `${prefix}-rent-error` : undefined}
+                  placeholder="Min ₹"
+                  className={fieldClassName}
                 />
-                <span className="text-xs font-medium">{amenity.name}</span>
+              </div>
+              <div>
+                <label htmlFor={`${prefix}-max-rent`} className="sr-only">
+                  Maximum monthly rent
+                </label>
+                <input
+                  id={`${prefix}-max-rent`}
+                  name="maxRent"
+                  type="number"
+                  min={0}
+                  max={500000}
+                  step={1}
+                  value={maxRent}
+                  onChange={(event) => {
+                    setMaxRent(event.target.value);
+                    if (rentError) setRentError(null);
+                  }}
+                  aria-invalid={Boolean(rentError)}
+                  aria-describedby={rentError ? `${prefix}-rent-error` : undefined}
+                  placeholder="Max ₹"
+                  className={fieldClassName}
+                />
+              </div>
+            </div>
+            {rentError && (
+              <p
+                id={`${prefix}-rent-error`}
+                role="alert"
+                className="text-xs font-medium text-red-700"
+              >
+                {rentError}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {SEARCH_BUDGET_PRESETS.map((preset) => (
+                <button
+                  key={preset.maxRent}
+                  type="button"
+                  aria-pressed={budgetPreset === preset.maxRent}
+                  onClick={() => {
+                    setMinRent("");
+                    setMaxRent(String(preset.maxRent));
+                    setRentError(null);
+                  }}
+                  className={`min-h-10 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    budgetPreset === preset.maxRent
+                      ? "border-primary bg-secondary text-primary"
+                      : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </>,
+          () => {
+            setMinRent("");
+            setMaxRent("");
+            setRentError(null);
+          },
+          Boolean(minRent.trim() || maxRent.trim())
+        )}
+        {group(
+          "property-type",
+          "Accommodation type",
+          propertyType ? PROPERTY_TYPE_LABELS[propertyType] : "All types",
+          <div>
+            <label htmlFor={`${prefix}-property-type-select`} className="sr-only">
+              Accommodation type
+            </label>
+            <select
+              id={`${prefix}-property-type-select`}
+              value={propertyType}
+              onChange={(event) =>
+                setPropertyType(event.target.value as DiscoveryPropertyType | "")
+              }
+              className={fieldClassName}
+            >
+              <option value="">All accommodation types</option>
+              {PROPERTY_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {PROPERTY_TYPE_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>,
+          () => setPropertyType(""),
+          Boolean(propertyType)
+        )}
+        {group(
+          "gender-policy",
+          "Gender preference",
+          genderPolicy ? GENDER_POLICY_LABELS[genderPolicy] : "Any policy",
+          <div>
+            <label htmlFor={`${prefix}-gender-policy-select`} className="sr-only">
+              Gender preference
+            </label>
+            <select
+              id={`${prefix}-gender-policy-select`}
+              value={genderPolicy}
+              onChange={(event) =>
+                setGenderPolicy(event.target.value as DiscoveryGenderPolicy | "")
+              }
+              className={fieldClassName}
+            >
+              <option value="">Any gender policy</option>
+              {GENDER_POLICIES.map((value) => (
+                <option key={value} value={value}>
+                  {GENDER_POLICY_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>,
+          () => setGenderPolicy(""),
+          Boolean(genderPolicy)
+        )}
+        {group(
+          "room-type",
+          "Room sharing type",
+          roomType ? ROOM_TYPE_LABELS[roomType] : "Any room type",
+          <div>
+            <label htmlFor={`${prefix}-room-type-select`} className="sr-only">
+              Room sharing type
+            </label>
+            <select
+              id={`${prefix}-room-type-select`}
+              value={roomType}
+              onChange={(event) =>
+                setRoomType(event.target.value as DiscoveryRoomType | "")
+              }
+              className={fieldClassName}
+            >
+              <option value="">Any room type</option>
+              {ROOM_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {ROOM_TYPE_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>,
+          () => setRoomType(""),
+          Boolean(roomType)
+        )}
+        {group(
+          "amenities",
+          "Amenities and facilities",
+          selectedAmenities.length
+            ? selectedAmenityNames.join(", ")
+            : "Any listed facilities",
+          <div className="space-y-3">
+            {selectedAmenityNames.length > 0 && (
+              <ul
+                aria-label="Selected amenities"
+                className="flex flex-wrap gap-1.5"
+              >
+                {selectedAmenityNames.map((name, index) => (
+                  <li
+                    key={`${selectedAmenities[index]}-${index}`}
+                    className="inline-flex max-w-full items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground"
+                  >
+                    <span className="break-words">{name}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove pending amenity ${name}`}
+                      onClick={() =>
+                        setSelectedAmenities((previous) =>
+                          previous.filter(
+                            (slug) => slug !== selectedAmenities[index]
+                          )
+                        )
+                      }
+                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div>
+              <label
+                htmlFor={`${prefix}-amenity-search`}
+                className="sr-only"
+              >
+                Search amenities
               </label>
-            );
-          })}
-        </div>
+              <input
+                id={`${prefix}-amenity-search`}
+                type="search"
+                value={amenityQuery}
+                onChange={(event) => setAmenityQuery(event.target.value)}
+                placeholder="Search listed amenities"
+                className={fieldClassName}
+              />
+            </div>
+            {shownAmenities.length > 0 ? (
+              <div id={`${prefix}-amenity-list`} className="space-y-1">
+                {shownAmenities.map((amenity) => (
+                  <label
+                    key={amenity.id}
+                    className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/70"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedAmenities.includes(amenity.slug)}
+                      onChange={() =>
+                        setSelectedAmenities((previous) =>
+                          previous.includes(amenity.slug)
+                            ? previous.filter((item) => item !== amenity.slug)
+                            : [...previous, amenity.slug]
+                        )
+                      }
+                      className="h-4 w-4 shrink-0 rounded border-input accent-primary"
+                    />
+                    <span className="min-w-0 break-words text-xs font-medium">
+                      {amenity.name}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No amenities match that search.
+              </p>
+            )}
+            {!amenityQuery.trim() && filteredAmenities.length > 8 && (
+              <button
+                type="button"
+                onClick={() => setShowAllAmenities((previous) => !previous)}
+                className="min-h-9 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-expanded={showAllAmenities}
+                aria-controls={`${prefix}-amenity-list`}
+              >
+                {showAllAmenities
+                  ? "Show fewer amenities"
+                  : `Show all ${filteredAmenities.length} amenities`}
+              </button>
+            )}
+          </div>,
+          () => {
+            setSelectedAmenities([]);
+            setAmenityQuery("");
+            setShowAllAmenities(false);
+          },
+          selectedAmenities.length > 0
+        )}
       </div>
+    );
+  };
 
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <Button type="submit" disabled={isPending} className="w-full">
+  const toolbarCityKnown = catalogs.cities.some(
+    (item) => item.slug === city
+  );
+  const toolbarCollegeKnown = availableColleges.some(
+    (item) => item.slug === college
+  );
+
+  const handleShare = async () => {
+    const url = new URL(
+      buildDiscoverySearchUrl(filters),
+      window.location.origin
+    ).toString();
+    setShareMessage("");
+    setShareFallbackUrl(null);
+
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "HostelHelp search",
+          text: "Explore verified hostels, PGs and student accommodation.",
+          url,
+        });
+        setShareMessage("Search link shared.");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable.");
+      }
+      await navigator.clipboard.writeText(url);
+      setShareMessage("Search link copied.");
+    } catch {
+      setShareFallbackUrl(url);
+      setShareMessage("Copy the public search link below.");
+    }
+  };
+
+  const renderLocationToolbar = () => (
+    <section
+      id="search-toolbar"
+      aria-label="Search stays by location"
+      className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.7fr_auto] lg:items-end"
+      >
+        <div>
+          <label
+            htmlFor="search-city"
+            className="mb-1.5 block text-sm font-semibold text-foreground"
+          >
+            City
+          </label>
+          <select
+            id="search-city"
+            name="city"
+            value={city}
+            onChange={(event) => handleCityChange(event.target.value)}
+            className={fieldClassName}
+          >
+            <option value="">All Gujarat cities</option>
+            {city && !toolbarCityKnown && (
+              <option value={city}>Current city filter</option>
+            )}
+            {catalogs.cities.map((item) => (
+              <option key={item.id} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label
+            htmlFor="search-college"
+            className="mb-1.5 block text-sm font-semibold text-foreground"
+          >
+            Nearby college
+          </label>
+          <select
+            id="search-college"
+            name="college"
+            value={college}
+            onChange={(event) => setCollege(event.target.value)}
+            disabled={
+              catalogs.colleges.length === 0 ||
+              (Boolean(selectedCityObj) && availableColleges.length === 0)
+            }
+            className={fieldClassName}
+          >
+            <option value="">All nearby colleges</option>
+            {college && !toolbarCollegeKnown && (
+              <option value={college}>Current college filter</option>
+            )}
+            {availableColleges.map((item) => (
+              <option key={item.id} value={item.slug}>
+                {item.shortName ? `${item.shortName} — ${item.name}` : item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label
+            htmlFor="search-locality"
+            className="mb-1.5 block text-sm font-semibold text-foreground"
+          >
+            Locality, landmark or property
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              id="search-locality"
+              name="locality"
+              type="search"
+              maxLength={80}
+              value={locality}
+              onChange={(event) => setLocality(event.target.value)}
+              placeholder="e.g. Piplod, Vesu or SVNIT"
+              className={`${fieldClassName} pl-9`}
+            />
+          </div>
+        </div>
+        <Button
+          type="submit"
+          disabled={isPending}
+          className="h-11 w-full gap-2 lg:col-span-1 lg:w-auto"
+        >
           {isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Filter className="h-4 w-4" aria-hidden="true" />
+            <Search className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>{isPending ? "Updating..." : "Apply Filters"}</span>
+          <span>{isPending ? "Searching..." : "Search stays"}</span>
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isPending}
-          onClick={handleResetAll}
-          className="w-full"
-        >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          <span>Clear All Filters</span>
-        </Button>
-      </div>
-    </div>
+      </form>
+    </section>
   );
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      {/* Desktop persistent filter sidebar */}
-      <aside className="hidden lg:col-span-4 lg:block xl:col-span-3">
-        <form
-          onSubmit={handleSubmit}
-          aria-label="Search filters"
-          className="sticky top-22 rounded-2xl border border-border bg-card p-5 shadow-2xs"
-        >
-          <div className="mb-4 flex items-center justify-between border-b border-border/70 pb-3">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal
-                className="h-4 w-4 text-primary"
-                aria-hidden="true"
-              />
-              <h2 className="text-sm font-bold text-foreground">Filters</h2>
+    <div className="space-y-5">
+      {renderLocationToolbar()}
+
+      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="hidden lg:block">
+          <form
+            onSubmit={handleSubmit}
+            aria-label="Advanced search filters"
+            className="rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                <h2 className="text-base font-bold text-foreground">Filters</h2>
+                {activeFilterCount > 0 && (
+                  <Badge variant="primary">{activeFilterCount} applied</Badge>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={clearPendingFilters}
+                disabled={pendingFilterCount === 0}
+                className="min-h-9 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+              >
+                Clear all
+              </button>
             </div>
-            {activeFilterCount > 0 && (
-              <Badge variant="primary">{activeFilterCount} active</Badge>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Changes apply when you select Apply filters.
+            </p>
+            {renderFilterGroups("desktop-filter")}
+            <div className="mt-4 border-t border-border pt-4">
+              <Button
+                type="submit"
+                disabled={isPending}
+                className="h-11 w-full gap-2"
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Filter className="h-4 w-4" aria-hidden="true" />
+                )}
+                Apply filters
+              </Button>
+            </div>
+          </form>
+        </aside>
+
+        <section aria-label="Search results" className="min-w-0 space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4 lg:p-5">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2
+                    id="search-results-heading"
+                    tabIndex={-1}
+                    className="scroll-mt-24 text-base font-bold text-foreground focus:outline-none sm:text-lg"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {resultsLabel}
+                  </h2>
+                  <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+                    {hasError
+                      ? "Please retry in a moment. Your search filters are unchanged."
+                      : "Compare approved stays, room options and listed amenities."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Share search"
+                  onClick={handleShare}
+                  className={iconButtonClassName}
+                >
+                  {shareMessage === "Search link copied." ||
+                  shareMessage === "Search link shared." ? (
+                    <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">Share search</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 md:flex md:justify-end">
+                <button
+                  ref={mobileFilterTriggerRef}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={mobileFiltersOpen}
+                  aria-controls="mobile-search-filters"
+                  onClick={() => openMobileFilters()}
+                  className={`${iconButtonClassName} lg:hidden`}
+                >
+                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                  </span>
+                </button>
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="search-sort"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"
+                  >
+                    <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="sr-only md:not-sr-only">Sort</span>
+                  </label>
+                  <select
+                    id="search-sort"
+                    value={sort}
+                    onChange={(event) =>
+                      handleSortChange(event.target.value as DiscoverySortOption)
+                    }
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-input bg-background px-2.5 text-xs font-semibold text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-w-36 md:flex-initial"
+                  >
+                    {DISCOVERY_SORT_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {DISCOVERY_SORT_LABELS[option]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+            {shareMessage && (
+              <p role="status" className="mt-3 text-xs text-muted-foreground">
+                {shareMessage}
+              </p>
+            )}
+            {shareFallbackUrl && (
+              <div className="mt-3">
+                <label
+                  htmlFor="share-search-url"
+                  className="mb-1 block text-xs font-semibold text-foreground"
+                >
+                  Public search link — select and copy
+                </label>
+                <input
+                  id="share-search-url"
+                  type="text"
+                  readOnly
+                  value={shareFallbackUrl}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onClick={(event) => event.currentTarget.select()}
+                  className={fieldClassName}
+                />
+              </div>
             )}
           </div>
-          {renderFilterFields("desktop-filter")}
-        </form>
-      </aside>
 
-      {/* Main results column */}
-      <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-        {/* Top results count, mobile filter toggle & sort control */}
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-2xs">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-foreground">
-                {totalCount === 0
-                  ? "No verified stays found"
-                  : `${totalCount} verified ${
-                      totalCount === 1 ? "stay" : "stays"
-                    } available`}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Only admin-approved, currently available properties with open
-                beds are displayed.
-              </p>
-            </div>
+          {appliedChips.length > 0 && (
+            <section
+              aria-label="Applied search filters"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span className="mr-1 text-xs font-semibold text-muted-foreground">
+                Applied filters
+              </span>
+              {appliedChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.remove}
+                  aria-label={`Remove ${chip.label} filter`}
+                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="break-words">{chip.label}</span>
+                  <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </button>
+              ))}
+            </section>
+          )}
 
-            <div className="flex flex-wrap items-center gap-2.5">
+          {hasError ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 text-center">
+              <p className="text-base font-bold text-foreground">
+                We couldn’t load search results.
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                This is a temporary error; it does not mean there are no stays.
+              </p>
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className="lg:hidden"
+                onClick={() => router.refresh()}
+                disabled={isPending}
+                className="mt-4 gap-2"
               >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-                </span>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Try again
               </Button>
+            </div>
+          ) : (
+            children
+          )}
+        </section>
+      </div>
 
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="sort-select"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground"
-                >
-                  <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Sort:</span>
-                </label>
-                <select
-                  id="sort-select"
-                  value={sort}
-                  onChange={(event) =>
-                    handleSortChange(event.target.value as DiscoverySortOption)
-                  }
-                  className="h-9 rounded-xl border border-input bg-background px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {DISCOVERY_SORT_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {DISCOVERY_SORT_LABELS[option]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+      <dialog
+        ref={mobileDialogRef}
+        id="mobile-search-filters"
+        aria-labelledby="mobile-search-filters-title"
+        aria-modal="true"
+        onClose={handleMobileDialogClose}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeMobileFilters();
+        }}
+        className="fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none border-0 bg-transparent p-0 text-foreground backdrop:bg-black/50 lg:hidden"
+      >
+        <form
+          onSubmit={handleSubmit}
+          aria-label="Mobile search filters"
+          className="ml-auto flex h-full max-h-dvh w-full max-w-lg flex-col bg-background shadow-xl"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div>
+              <h2
+                id="mobile-search-filters-title"
+                className="text-lg font-bold text-foreground"
+              >
+                Filters
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {activeFilterCount > 0
+                  ? `${activeFilterCount} currently applied`
+                  : "Choose filters to narrow your search."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={closeMobileFilters}
+              aria-label="Close filters"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <p className="mb-4 text-xs text-muted-foreground">
+              Changes apply when you select Apply filters.
+            </p>
+            {renderFilterGroups("mobile-filter")}
+          </div>
+          <div className="border-t border-border bg-background px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeMobileFilters}
+                className="h-11"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={clearPendingFilters}
+                disabled={pendingFilterCount === 0}
+                className="h-11 gap-2"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Clear all
+              </Button>
+              <Button
+                type="submit"
+                disabled={isPending}
+                className="col-span-2 h-11 gap-2"
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Filter className="h-4 w-4" aria-hidden="true" />
+                )}
+                Apply filters
+              </Button>
             </div>
           </div>
-
-          {activeFilterCount > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
-              <span className="text-xs font-semibold text-muted-foreground">
-                Active filters:
-              </span>
-              {filters.city && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("city")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>
-                    City:{" "}
-                    {catalogs.cities.find((c) => c.slug === filters.city)
-                      ?.name ?? filters.city}
-                  </span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.college && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("college")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>
-                    College:{" "}
-                    {catalogs.colleges.find((c) => c.slug === filters.college)
-                      ?.shortName ?? filters.college}
-                  </span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.locality && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("locality")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>Query: &ldquo;{filters.locality}&rdquo;</span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.minRent !== null && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("minRent")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>Min ₹{filters.minRent.toLocaleString("en-IN")}</span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.maxRent !== null && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("maxRent")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>Max ₹{filters.maxRent.toLocaleString("en-IN")}</span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.propertyType && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("propertyType")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>{PROPERTY_TYPE_LABELS[filters.propertyType]}</span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.genderPolicy && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("genderPolicy")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>{GENDER_POLICY_LABELS[filters.genderPolicy]}</span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.roomType && (
-                <button
-                  type="button"
-                  onClick={() => removeAppliedFilter("roomType")}
-                  className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                >
-                  <span>{ROOM_TYPE_LABELS[filters.roomType]}</span>
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-              {filters.amenities.map((slug) => {
-                const label =
-                  catalogs.amenities.find((a) => a.slug === slug)?.name ?? slug;
-                return (
-                  <button
-                    key={slug}
-                    type="button"
-                    onClick={() => removeAppliedFilter("amenities", slug)}
-                    className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80"
-                  >
-                    <span>{label}</span>
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={handleResetAll}
-                className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Reset all
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Mobile collapsible filters */}
-        {mobileFiltersOpen && (
-          <form
-            onSubmit={handleSubmit}
-            aria-label="Mobile search filters"
-            className="rounded-2xl border border-border bg-card p-5 shadow-xs lg:hidden"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-foreground">
-                Filter Stays
-              </h2>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="text-xs font-semibold text-muted-foreground hover:text-foreground"
-              >
-                Close
-              </button>
-            </div>
-            {renderFilterFields("mobile-filter")}
-          </form>
-        )}
-
-        {/* Server-rendered result cards & pagination */}
-        {children}
-      </div>
+        </form>
+      </dialog>
     </div>
   );
 }
