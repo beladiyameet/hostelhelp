@@ -7,7 +7,7 @@ import { WhyChooseSection } from "@/components/home/WhyChooseSection";
 import { GuestAuthActions } from "@/components/layout/GuestAuthActions";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import {
-  getCachedPublicCatalogs,
+  getPublicCatalogsWithFallback,
   type CachedPublicCatalogs,
 } from "@/lib/discovery/catalogs";
 import { searchPublicListings } from "@/lib/discovery/data";
@@ -64,7 +64,7 @@ async function FeaturedPropertiesSlot({
 }
 
 export default async function HomePage() {
-  const catalogs = await getCachedPublicCatalogs();
+  const catalogs = await getPublicCatalogsWithFallback();
 
   return (
     <HomePageClient

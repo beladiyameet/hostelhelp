@@ -1,7 +1,7 @@
 import "server-only";
 
 import { connection } from "next/server";
-import { getCachedPublicCatalogs } from "@/lib/discovery/catalogs";
+import { getPublicCatalogsWithFallback } from "@/lib/discovery/catalogs";
 import { getAnonPublicSupabaseClient } from "@/lib/supabase/public";
 import {
   SEARCH_PAGE_SIZE,
@@ -201,7 +201,7 @@ function intersectIdSets(sets: Set<string>[]): string[] {
  * Returns active Gujarat cities, colleges, and amenities from Next.js cache.
  */
 export async function getDiscoveryCatalogs(): Promise<DiscoveryCatalogs> {
-  return getCachedPublicCatalogs();
+  return getPublicCatalogsWithFallback();
 }
 
 function emptySearchResult(

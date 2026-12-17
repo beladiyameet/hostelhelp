@@ -45,35 +45,51 @@ export async function getCachedPublicCatalogs(): Promise<CachedPublicCatalogs> {
   cacheTag("public-catalogs");
 
   const supabase = getAnonPublicSupabaseClient();
+  const abortController = new AbortController();
+  const timeout = setTimeout(() => abortController.abort(), 5_000);
 
-  const [citiesRes, collegesRes, amenitiesRes] = await Promise.all([
-    supabase
-      .from("cities")
-      .select("id, name, slug, state, tagline, is_launch_city")
-      .eq("is_active", true)
-      .order("display_order", { ascending: true })
-      .order("name", { ascending: true }),
-    supabase
-      .from("colleges")
-      .select("id, city_id, name, short_name, slug, locality")
-      .eq("is_active", true)
-      .order("name", { ascending: true }),
-    supabase
-      .from("amenities")
-      .select("id, name, slug, category, icon_name")
-      .eq("is_active", true)
-      .order("category", { ascending: true })
-      .order("name", { ascending: true }),
-  ]);
+  let citiesRes;
+  let collegesRes;
+  let amenitiesRes;
 
-  if (citiesRes.error) {
-    console.error("Error loading cached cities:", citiesRes.error.message);
+  try {
+    [citiesRes, collegesRes, amenitiesRes] = await Promise.all([
+      supabase
+        .from("cities")
+        .select("id, name, slug, state, tagline, is_launch_city")
+        .eq("is_active", true)
+        .order("display_order", { ascending: true })
+        .order("name", { ascending: true })
+        .abortSignal(abortController.signal),
+      supabase
+        .from("colleges")
+        .select("id, city_id, name, short_name, slug, locality")
+        .eq("is_active", true)
+        .order("name", { ascending: true })
+        .abortSignal(abortController.signal),
+      supabase
+        .from("amenities")
+        .select("id, name, slug, category, icon_name")
+        .eq("is_active", true)
+        .order("category", { ascending: true })
+        .order("name", { ascending: true })
+        .abortSignal(abortController.signal),
+    ]);
+  } catch (error) {
+    if (abortController.signal.aborted) {
+      throw new Error("Public catalog request timed out");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-  if (collegesRes.error) {
-    console.error("Error loading cached colleges:", collegesRes.error.message);
-  }
-  if (amenitiesRes.error) {
-    console.error("Error loading cached amenities:", amenitiesRes.error.message);
+
+  const catalogError =
+    citiesRes.error ?? collegesRes.error ?? amenitiesRes.error;
+  if (catalogError) {
+    throw new Error(
+      `Public catalog request failed: ${catalogError.message}`
+    );
   }
 
   return {
@@ -101,4 +117,20 @@ export async function getCachedPublicCatalogs(): Promise<CachedPublicCatalogs> {
       iconName: amenity.icon_name,
     })),
   };
+}
+
+export async function getPublicCatalogsWithFallback(): Promise<CachedPublicCatalogs> {
+  try {
+    return await getCachedPublicCatalogs();
+  } catch (error) {
+    console.error(
+      "Public catalog request unavailable:",
+      error instanceof Error ? error.message : "Unknown catalog error"
+    );
+    return {
+      cities: [],
+      colleges: [],
+      amenities: [],
+    };
+  }
 }
