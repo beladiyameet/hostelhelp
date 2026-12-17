@@ -92,8 +92,8 @@ export function PopularCitiesSection({
       </div>
 
       {cities.length > 0 ? (
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-          {cities.map((city, index) => {
+        <div className="mt-4 grid grid-cols-1 gap-4 min-[560px]:grid-cols-2 sm:mt-5 md:grid-cols-3 lg:grid-cols-5">
+          {cities.map((city) => {
             const cityColleges = collegesByCityId.get(city.id) ?? [];
             const highlights = cityColleges
               .slice(0, 2)
@@ -102,26 +102,22 @@ export function PopularCitiesSection({
               parseDiscoverySearchParams({ city: city.slug })
             );
             const cityImage = CITY_IMAGE_BY_SLUG[city.slug];
-            const isUnpairedLastCity =
-              cities.length % 2 === 1 && index === cities.length - 1;
-
             return (
               <Link
                 key={city.id}
                 href={cityHref}
                 className={cn(
                   "group flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  city.isLaunchCity ? "border-primary/50" : "border-border",
-                  isUnpairedLastCity && "col-span-2 sm:col-span-1"
+                  city.isLaunchCity ? "border-primary/50" : "border-border"
                 )}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+                <div className="relative h-[160px] w-full overflow-hidden bg-muted sm:aspect-[16/10] sm:h-auto">
                   {cityImage ? (
                     <Image
                       src={cityImage.src}
                       alt={cityImage.alt}
                       fill
-                      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 20vw"
+                      sizes="(max-width: 559px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 20vw"
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       style={{ objectPosition: cityImage.position }}
                     />
@@ -147,7 +143,7 @@ export function PopularCitiesSection({
                   </div>
                 </div>
                 <div className="p-2.5 sm:p-3">
-                  <h3 className="text-[15px] leading-tight font-bold text-foreground sm:text-[17px]">
+                  <h3 className="text-[17px] leading-tight font-bold text-foreground">
                     {city.name}
                   </h3>
                   <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.35] text-muted-foreground sm:block sm:text-[13px]">
@@ -169,7 +165,7 @@ export function PopularCitiesSection({
                   ) : null}
                 </div>
 
-                <p className="mt-auto border-t border-border/70 px-2.5 py-2 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-[11px]">
+                <p className="mt-auto border-t border-border/70 px-3 py-2.5 text-[11px] font-medium leading-snug text-muted-foreground">
                   {cityColleges.length > 0 ? (
                     <>
                       <span className="sm:hidden">
