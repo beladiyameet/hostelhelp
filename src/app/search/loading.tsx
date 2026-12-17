@@ -1,21 +1,18 @@
+import { SearchPageSkeleton } from "@/components/discovery/SearchPageSkeleton";
+
 export default function SearchRouteLoading() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="hidden h-[520px] animate-pulse rounded-2xl border border-border bg-card lg:col-span-4 lg:block xl:col-span-3" />
-        <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-          <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-96 animate-pulse rounded-2xl border border-border bg-card"
-              />
-            ))}
-          </div>
+    <main className="min-h-screen bg-background">
+      <section className="border-b border-border/70 py-6 sm:py-7">
+        <div className="mx-auto max-w-[1720px] px-4 sm:px-6 lg:px-8 2xl:px-10">
+          <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+          <div className="mt-3 h-8 w-80 max-w-full animate-pulse rounded bg-muted" />
+          <div className="mt-3 h-4 w-[34rem] max-w-full animate-pulse rounded bg-muted" />
         </div>
-      </div>
-    </div>
+      </section>
+      <section className="mx-auto max-w-[1720px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 2xl:px-10">
+        <SearchPageSkeleton />
+      </section>
+    </main>
   );
 }
