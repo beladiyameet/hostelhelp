@@ -81,11 +81,11 @@ export interface BenefitItem {
   title: string;
   description: string;
   iconName:
-    | "search"
+    | "shield-check"
     | "indian-rupee"
-    | "file-text"
-    | "message-square"
-    | "sliders";
+    | "graduation-cap"
+    | "images"
+    | "messages-square";
 }
 
 export interface FacilityShowcaseItem {

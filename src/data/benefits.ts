@@ -2,34 +2,38 @@ import type { BenefitItem } from "@/types/accommodation";
 
 export const WHY_CHOOSE_BENEFITS: BenefitItem[] = [
   {
-    id: "benefit-discovery",
-    title: "Easy property discovery",
-    description: "Find stays by city, locality, type and budget.",
-    iconName: "search",
+    id: "benefit-verified-listings",
+    title: "Verified Listings",
+    description:
+      "Explore accommodation listings reviewed and approved by HostelHelp.",
+    iconName: "shield-check",
   },
   {
     id: "benefit-pricing",
-    title: "Transparent pricing",
-    description: "Compare monthly rent and security deposits.",
+    title: "Clear Pricing",
+    description:
+      "Check monthly rent, listed security deposits and available room options.",
     iconName: "indian-rupee",
   },
   {
-    id: "benefit-info",
-    title: "Useful property information",
-    description: "Review rooms, amenities and nearby colleges.",
-    iconName: "file-text",
+    id: "benefit-campus",
+    title: "Near Your Campus",
+    description:
+      "Explore stays by locality and check nearby colleges and landmarks.",
+    iconName: "graduation-cap",
+  },
+  {
+    id: "benefit-property-insights",
+    title: "Property Insights",
+    description:
+      "View property photos, room-sharing options and listed amenities.",
+    iconName: "images",
   },
   {
     id: "benefit-inquiries",
-    title: "Direct owner inquiries",
-    description: "Message owners and coordinate property visits.",
-    iconName: "message-square",
-  },
-  {
-    id: "benefit-comparison",
-    title: "Convenient accommodation comparison",
-    description: "Compare accommodation options in one place.",
-    iconName: "sliders",
+    title: "Direct Inquiries",
+    description: "Contact property owners, ask questions and coordinate visits.",
+    iconName: "messages-square",
   },
 ];
 

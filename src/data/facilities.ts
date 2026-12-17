@@ -7,7 +7,7 @@ export const FACILITY_SHOWCASE: FacilityShowcaseItem[] = [
   {
     id: "facility-building",
     title: "Dedicated Student Residences",
-    subtitle: "Purpose-built hostels & residential PGs near major Gujarat campuses",
+    subtitle: "Purpose-built hostels and residential PGs near major campuses",
     highlights: ["Balcony ventilation", "Two-wheeler parking", "Secure entry"],
     imageSrc: "/images/hostel-building.jpg",
     imageAlt:
@@ -16,7 +16,7 @@ export const FACILITY_SHOWCASE: FacilityShowcaseItem[] = [
   {
     id: "facility-study",
     title: "Quiet Common Study Areas",
-    subtitle: "Dedicated reading desks, power sockets, and Wi-Fi for exam prep",
+    subtitle: "Study desks, power sockets and Wi-Fi for focused work",
     highlights: ["High-speed Wi-Fi", "Study tables & chairs", "Reading lighting"],
     imageSrc: "/images/common-study-area.jpg",
     imageAlt:
@@ -25,7 +25,7 @@ export const FACILITY_SHOWCASE: FacilityShowcaseItem[] = [
   {
     id: "facility-dining",
     title: "Dining & Recreation Spaces",
-    subtitle: "Clean mess halls and shared lounges to unwind after classes",
+    subtitle: "Shared dining areas and lounges for everyday downtime",
     highlights: ["Daily meal options", "RO drinking water", "Common lounge"],
     imageSrc: "/images/dining-recreation.jpg",
     imageAlt:
