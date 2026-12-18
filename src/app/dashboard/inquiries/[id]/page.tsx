@@ -46,7 +46,7 @@ async function SeekerConversationContent({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="inquiries" />
-      <main className="hh-portal-main">
+      <main className="hh-portal-main-narrow">
         <ConversationThreadClient
           key={detail.id}
           initialDetail={detail}

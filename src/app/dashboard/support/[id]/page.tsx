@@ -33,7 +33,7 @@ async function SeekerSupportDetailContent({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SeekerPortalHeader user={user} activeTab="support" />
-      <main className="hh-portal-main">
+      <main className="hh-portal-main-narrow">
         <SupportThreadView ticket={ticket} backHref="/dashboard/support" />
       </main>
     </div>

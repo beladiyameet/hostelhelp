@@ -21,7 +21,7 @@ export function SupportThreadView({
   backHref,
 }: SupportThreadViewProps) {
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="ghost" size="sm">
           <Link href={backHref}>
@@ -42,7 +42,7 @@ export function SupportThreadView({
               <SupportStatusBadge status={ticket.status} />
               <SupportCategoryBadge category={ticket.category} />
             </div>
-            <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+            <h1 className="break-words text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
               {ticket.subject}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -62,7 +62,7 @@ export function SupportThreadView({
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-6 p-5 sm:p-6">
+        <CardContent className="space-y-5 p-4 sm:p-6">
           <div className="space-y-4" aria-label="Support conversation history">
             {ticket.messages.map((msg) => {
               const isAdminReply = msg.senderRole === "admin";
@@ -97,7 +97,7 @@ export function SupportThreadView({
                       <FormattedTimestamp value={msg.createdAt} />
                     </span>
                   </div>
-                  <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                  <p className="mt-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed text-foreground">
                     {msg.body}
                   </p>
                 </div>
