@@ -5,6 +5,7 @@ import {
   getAdminSidebarBadges,
   sanitizeAdminReturnPath,
 } from "@/lib/admin/format";
+import { resolveSelectedVerificationId } from "@/lib/admin/validation";
 import {
   executePropertyLifecycleModeration,
   type PropertyModerationDbClientLike,
@@ -15,6 +16,27 @@ const OWNER_ID = "564be0c9-3810-4329-baf3-eb34ed8270b1";
 const SEEKER_ID = "f461547b-c0a1-4378-9315-efe50ba884bb";
 const PROP_ID = "0896284d-1ca8-44cc-aa4d-39b53e3ca4a1";
 const VR_ID = "77777777-7777-4777-8777-777777777777";
+
+describe("Admin verification history selection", () => {
+  it("only selects a requested verification record that belongs to the property", () => {
+    const recordIds = [
+      "77777777-7777-4777-8777-777777777777",
+      "88888888-8888-4888-8888-888888888888",
+    ];
+    assert.equal(resolveSelectedVerificationId(recordIds), recordIds[0]);
+    assert.equal(
+      resolveSelectedVerificationId(recordIds, recordIds[1]),
+      recordIds[1]
+    );
+    assert.equal(
+      resolveSelectedVerificationId(
+        recordIds,
+        "99999999-9999-4999-8999-999999999999"
+      ),
+      null
+    );
+  });
+});
 
 function createModerationStub(initial: {
   property: {

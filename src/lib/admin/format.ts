@@ -102,6 +102,7 @@ export function getAdminSidebarBadges(stats: {
     openCount: number;
     inProgressCount: number;
   };
+  failedSections?: string[];
 }): {
   pendingVerifications: number;
   openReports: number;
@@ -112,14 +113,31 @@ export function getAdminSidebarBadges(stats: {
     openReports: number;
     openSupport?: number;
   } = {
-    pendingVerifications: stats.pendingVerificationCount,
-    openReports: stats.reports.openCount + stats.reports.underReviewCount,
+    pendingVerifications: stats.failedSections?.includes(
+      "pendingVerification"
+    )
+      ? 0
+      : stats.pendingVerificationCount,
+    openReports: stats.failedSections?.includes("reports")
+      ? 0
+      : stats.reports.openCount + stats.reports.underReviewCount,
   };
 
-  if (stats.support) {
+  if (
+    stats.support &&
+    !stats.failedSections?.includes("support")
+  ) {
     result.openSupport =
       stats.support.openCount + stats.support.inProgressCount;
   }
 
   return result;
+}
+
+export function formatAdminWaitingTime(iso: string): string {
+  const timestamp = Date.parse(iso);
+  if (!Number.isFinite(timestamp)) return "Waiting time unavailable";
+  const days = Math.max(0, Math.floor((Date.now() - timestamp) / 86400000));
+  if (days === 0) return "Waiting less than one day";
+  return "Waiting " + days + (days === 1 ? " day" : " days");
 }

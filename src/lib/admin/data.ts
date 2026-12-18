@@ -1,3 +1,4 @@
+import { adminDateBoundary } from "@/lib/admin/date-range";
 import "server-only";
 
 import { connection } from "next/server";
@@ -20,6 +21,7 @@ import {
   isUserAccountRole,
   isValidUuid,
   normalizePagination,
+  resolveSelectedVerificationId,
   sanitizeAdminSearchTerm,
 } from "@/lib/admin/validation";
 import { createClient } from "@/lib/supabase/server";
@@ -50,6 +52,7 @@ export interface PaginatedAdminResult<T> {
   page: number;
   pageSize: number;
   totalPages: number;
+  hasError?: boolean;
 }
 
 export interface AdminOverviewStats {
@@ -77,6 +80,14 @@ export interface AdminOverviewStats {
     openCount: number;
     inProgressCount: number;
   };
+  failedSections: (
+    | "properties"
+    | "pendingVerification"
+    | "users"
+    | "reports"
+    | "support"
+  )[];
+  hasError: boolean;
 }
 
 export interface AdminVerificationQueueItem {
@@ -200,6 +211,7 @@ export interface AdminVerificationDetail {
     notes: string | null;
   }[];
   verificationRecords: AdminVerificationRecordDetail[];
+  selectedVerificationId: string | null;
 }
 
 export interface AdminPropertyDirectoryItem {
@@ -340,6 +352,7 @@ export interface AdminCatalogData {
     isLaunchCity: boolean;
     isActive: boolean;
     displayOrder: number;
+    propertyCount: number;
     createdAt: string;
     updatedAt: string;
   }[];
@@ -354,6 +367,7 @@ export interface AdminCatalogData {
     longitude: number | null;
     isActive: boolean;
     createdAt: string;
+    propertyCount: number;
     updatedAt: string;
   }[];
   amenities: {
@@ -364,7 +378,9 @@ export interface AdminCatalogData {
     iconName: string | null;
     isActive: boolean;
     createdAt: string;
+    propertyCount: number;
   }[];
+  hasError: boolean;
 }
 
 async function createSignedUrlBatch(
@@ -388,33 +404,38 @@ async function createSignedUrlBatch(
   for (const [path, url] of signedPairs) {
     result.set(path, url);
   }
+
   return result;
+}
+
+type CountResponse = {
+  count: number | null;
+  error: unknown;
+};
+
+function readCountResponse(
+  result: PromiseSettledResult<CountResponse>
+): number | null {
+  if (
+    result.status === "rejected" ||
+    result.value.error ||
+    typeof result.value.count !== "number"
+  ) {
+    return null;
+  }
+  return result.value.count;
 }
 
 /**
  * Loads platform-wide overview counts via authenticated Admin RLS client.
  */
-export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
+export async function getAdminOverviewStats(options?: {
+  lite?: boolean;
+}): Promise<AdminOverviewStats> {
   const { supabase } = await requireAdminContext();
 
-  const [
-    totalPropsRes,
-    draftPropsRes,
-    pendingPropsRes,
-    approvedPropsRes,
-    rejectedPropsRes,
-    suspendedPropsRes,
-    pendingVrRes,
-    ownersRes,
-    seekersRes,
-    adminsRes,
-    activeAccountsRes,
-    suspendedAccountsRes,
-    openReportsRes,
-    underReviewReportsRes,
-    openSupportRes,
-    inProgressSupportRes,
-  ] = await Promise.all([
+  const lite = options?.lite === true;
+  const countPromises: PromiseLike<CountResponse>[] = [
     supabase.from("properties").select("id", { count: "exact", head: true }),
     supabase
       .from("properties")
@@ -481,33 +502,133 @@ export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
       .from("support_tickets")
       .select("id", { count: "exact", head: true })
       .eq("status", "in_progress"),
-  ]);
+  ];
+
+  const countResults = await Promise.allSettled(
+    lite
+      ? [
+          countPromises[6],
+          countPromises[12],
+          countPromises[13],
+          countPromises[14],
+          countPromises[15],
+        ]
+      : countPromises
+  );
+
+  const counts = countResults.map(readCountResponse);
+  const failedSections: AdminOverviewStats["failedSections"] = [];
+
+  if (lite) {
+    const [pendingVr, openReports, underReviewReports, openSupport, inProgressSupport] =
+      counts;
+    if (pendingVr === null) failedSections.push("pendingVerification");
+    if (openReports === null || underReviewReports === null)
+      failedSections.push("reports");
+    if (openSupport === null || inProgressSupport === null)
+      failedSections.push("support");
+
+    return {
+      properties: {
+        total: 0,
+        draft: 0,
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        suspended: 0,
+      },
+      pendingVerificationCount: pendingVr ?? 0,
+      users: {
+        ownersTotal: 0,
+        seekersTotal: 0,
+        adminsTotal: 0,
+        activeAccounts: 0,
+        suspendedAccounts: 0,
+      },
+      reports: {
+        openCount: openReports ?? 0,
+        underReviewCount: underReviewReports ?? 0,
+      },
+      support: {
+        openCount: openSupport ?? 0,
+        inProgressCount: inProgressSupport ?? 0,
+      },
+      failedSections,
+      hasError: failedSections.length > 0,
+    };
+  }
+
+  const [
+    totalProps,
+    draftProps,
+    pendingProps,
+    approvedProps,
+    rejectedProps,
+    suspendedProps,
+    pendingVr,
+    owners,
+    seekers,
+    admins,
+    activeAccounts,
+    suspendedAccounts,
+    openReports,
+    underReviewReports,
+    openSupport,
+    inProgressSupport,
+  ] = counts;
+
+  if (
+    [
+      totalProps,
+      draftProps,
+      pendingProps,
+      approvedProps,
+      rejectedProps,
+      suspendedProps,
+    ].some((count) => count === null)
+  ) {
+    failedSections.push("properties");
+  }
+  if (pendingVr === null) failedSections.push("pendingVerification");
+  if (
+    [owners, seekers, admins, activeAccounts, suspendedAccounts].some(
+      (count) => count === null
+    )
+  ) {
+    failedSections.push("users");
+  }
+  if (openReports === null || underReviewReports === null)
+    failedSections.push("reports");
+  if (openSupport === null || inProgressSupport === null)
+    failedSections.push("support");
 
   return {
     properties: {
-      total: totalPropsRes.count ?? 0,
-      draft: draftPropsRes.count ?? 0,
-      pending: pendingPropsRes.count ?? 0,
-      approved: approvedPropsRes.count ?? 0,
-      rejected: rejectedPropsRes.count ?? 0,
-      suspended: suspendedPropsRes.count ?? 0,
+      total: totalProps ?? 0,
+      draft: draftProps ?? 0,
+      pending: pendingProps ?? 0,
+      approved: approvedProps ?? 0,
+      rejected: rejectedProps ?? 0,
+      suspended: suspendedProps ?? 0,
     },
-    pendingVerificationCount: pendingVrRes.count ?? 0,
+    pendingVerificationCount: pendingVr ?? 0,
     users: {
-      ownersTotal: ownersRes.count ?? 0,
-      seekersTotal: seekersRes.count ?? 0,
-      adminsTotal: adminsRes.count ?? 0,
-      activeAccounts: activeAccountsRes.count ?? 0,
-      suspendedAccounts: suspendedAccountsRes.count ?? 0,
+      ownersTotal: owners ?? 0,
+      seekersTotal: seekers ?? 0,
+      adminsTotal: admins ?? 0,
+      activeAccounts: activeAccounts ?? 0,
+      suspendedAccounts: suspendedAccounts ?? 0,
     },
     reports: {
-      openCount: openReportsRes.count ?? 0,
-      underReviewCount: underReviewReportsRes.count ?? 0,
+      openCount: openReports ?? 0,
+      underReviewCount: underReviewReports ?? 0,
     },
     support: {
-      openCount: openSupportRes.count ?? 0,
-      inProgressCount: inProgressSupportRes.count ?? 0,
+      openCount: openSupport ?? 0,
+      inProgressCount: inProgressSupport ?? 0,
     },
+    failedSections,
+    hasError: failedSections.length > 0,
   };
 }
 
@@ -538,6 +659,7 @@ export async function getAdminVerificationQueue(options?: {
       { count: "exact" }
     )
     .order("created_at", { ascending: decisionFilter === "pending" })
+    .order("id", { ascending: true })
     .range(from, to);
 
   if (decisionFilter !== "all") {
@@ -556,13 +678,25 @@ export async function getAdminVerificationQueue(options?: {
   const { data: vrRows, count, error } = await query;
   const totalCount = count ?? 0;
 
-  if (error || !vrRows || vrRows.length === 0) {
+  if (error) {
+    return {
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+      totalPages: 0,
+      hasError: true,
+    };
+  }
+
+  if (!vrRows || vrRows.length === 0) {
     return {
       items: [],
       totalCount,
       page,
       pageSize,
       totalPages: totalCount > 0 ? Math.ceil(totalCount / pageSize) : 0,
+      hasError: false,
     };
   }
 
@@ -597,6 +731,9 @@ export async function getAdminVerificationQueue(options?: {
         .is("archived_at", null),
     ]);
 
+  if ([propsRes, citiesRes, profilesRes, publicProfilesRes, imgRes, roomRes].some(result => result.error)) {
+    throw new Error("Could not load verification queue context.");
+  }
   const cityNameById = new Map((citiesRes.data ?? []).map((c) => [c.id, c.name]));
   const propById = new Map((propsRes.data ?? []).map((p) => [p.id, p]));
   const profileById = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
@@ -675,6 +812,7 @@ export async function getAdminVerificationQueue(options?: {
     page,
     pageSize,
     totalPages: Math.ceil(totalCount / pageSize),
+    hasError: false,
   };
 }
 
@@ -683,7 +821,10 @@ async function loadPropertyBaseContext(
   propertyId: string,
   options: { includeVerificationEvidence: boolean }
 ): Promise<{
-  detail: Omit<AdminVerificationDetail, "verificationRecords">;
+  detail: Omit<
+    AdminVerificationDetail,
+    "verificationRecords" | "selectedVerificationId"
+  >;
   rawVrList: {
     id: string;
     property_id: string;
@@ -712,7 +853,10 @@ async function loadPropertyBaseContext(
     .eq("id", propertyId)
     .maybeSingle();
 
-  if (propErr || !prop) {
+  if (propErr) {
+    throw new Error("Failed to load property moderation context.");
+  }
+  if (!prop) {
     return null;
   }
 
@@ -786,6 +930,9 @@ async function loadPropertyBaseContext(
   ]);
 
   const rawImages = imagesRes.data ?? [];
+  if ([cityRes, collegeRes, ownerProfileRes, ownerPubRes, roomsRes, imagesRes, propAmenitiesRes, amenitiesRes, vrRes, reportCountRes].some(result => result.error)) {
+    throw new Error("Could not load the complete property review.");
+  }
   const rawVrList = (vrRes.data ?? []) as unknown as {
     id: string;
     property_id: string;
@@ -910,7 +1057,8 @@ async function loadPropertyBaseContext(
  * private property-images and verification-evidence via authenticated Admin RLS.
  */
 export async function getAdminVerificationDetail(
-  propertyId: string
+  propertyId: string,
+  verificationId?: string
 ): Promise<AdminVerificationDetail | null> {
   const { supabase } = await requireAdminContext();
   const context = await loadPropertyBaseContext(supabase, propertyId, {
@@ -921,8 +1069,17 @@ export async function getAdminVerificationDetail(
     return null;
   }
 
+  const selectedVerificationId = resolveSelectedVerificationId(
+    context.rawVrList.map((record) => record.id),
+    verificationId
+  );
+  if (verificationId && selectedVerificationId === null) {
+    return null;
+  }
+
   return {
     ...context.detail,
+    selectedVerificationId,
     verificationRecords: context.rawVrList.map((vr) => ({
       id: vr.id,
       propertyId: vr.property_id,
@@ -989,10 +1146,56 @@ export async function getAdminPropertyDirectory(options?: {
   cityId?: string | null;
   search?: string;
   isVerified?: boolean | null;
+  ownerSearch?: string;
+  isArchived?: boolean | null;
+  visibility?: "all" | "public" | "private";
+  fromDate?: string;
+  toDate?: string;
+  sort?: "updated" | "created" | "title";
 }): Promise<PaginatedAdminResult<AdminPropertyDirectoryItem>> {
   const { supabase } = await requireAdminContext();
   const { page, pageSize, from, to } = normalizePagination(options);
   const search = sanitizeAdminSearchTerm(options?.search);
+  const ownerSearch = sanitizeAdminSearchTerm(options?.ownerSearch);
+
+  let matchedOwnerIds: string[] | null = null;
+  if (ownerSearch) {
+    const [publicOwnerRes, profileOwnerRes] = await Promise.all([
+      supabase
+        .from("public_profiles")
+        .select("id")
+        .or(
+          `display_name.ilike.%${ownerSearch}%,host_display_name.ilike.%${ownerSearch}%`
+        )
+        .limit(100),
+      supabase
+        .from("profiles")
+        .select("id")
+        .or(
+          `full_name.ilike.%${ownerSearch}%,email.ilike.%${ownerSearch}%`
+        )
+        .limit(100),
+    ]);
+    if (publicOwnerRes.error || profileOwnerRes.error) throw new Error("Could not search property owners.");
+    matchedOwnerIds = Array.from(
+      new Set([
+        ...((publicOwnerRes.data ?? []) as { id: string }[]).map((row) => row.id),
+        ...((profileOwnerRes.data ?? []) as { id: string }[]).map(
+          (row) => row.id
+        ),
+      ])
+    );
+    if (matchedOwnerIds.length === 0) {
+      return {
+        items: [],
+        totalCount: 0,
+        page,
+        pageSize,
+        totalPages: 0,
+        hasError: false,
+      };
+    }
+  }
 
   let query = supabase
     .from("properties")
@@ -1000,7 +1203,15 @@ export async function getAdminPropertyDirectory(options?: {
       "id, owner_id, city_id, title, slug, property_type, gender_policy, locality, status, is_verified, is_available, archived_at, published_at, created_at, updated_at",
       { count: "exact" }
     )
-    .order("updated_at", { ascending: false })
+    .order(
+      options?.sort === "created"
+        ? "created_at"
+        : options?.sort === "title"
+          ? "title"
+          : "updated_at",
+      { ascending: options?.sort === "title" }
+    )
+    .order("id", { ascending: true })
     .range(from, to);
 
   if (options?.status && options.status !== "all" && isPropertyLifecycleStatus(options.status)) {
@@ -1012,6 +1223,28 @@ export async function getAdminPropertyDirectory(options?: {
   if (typeof options?.isVerified === "boolean") {
     query = query.eq("is_verified", options.isVerified);
   }
+  if (matchedOwnerIds) {
+    query = query.in("owner_id", matchedOwnerIds);
+  }
+  if (typeof options?.isArchived === "boolean") {
+    query = options.isArchived
+      ? query.not("archived_at", "is", null)
+      : query.is("archived_at", null);
+  }
+  if (options?.visibility === "public") {
+    query = query
+      .eq("status", "approved")
+      .eq("is_available", true)
+      .is("archived_at", null);
+  } else if (options?.visibility === "private") {
+    query = query.or(
+      "status.neq.approved,is_available.eq.false,archived_at.not.is.null"
+    );
+  }
+  const startDate = adminDateBoundary(options?.fromDate);
+  const endDate = adminDateBoundary(options?.toDate, true);
+  if (startDate) query = query.gte("updated_at", startDate);
+  if (endDate) query = query.lte("updated_at", endDate);
   if (search) {
     query = query.or(
       `title.ilike.%${search}%,locality.ilike.%${search}%,address_line.ilike.%${search}%,slug.ilike.%${search}%`
@@ -1021,13 +1254,24 @@ export async function getAdminPropertyDirectory(options?: {
   const { data: rows, count, error } = await query;
   const totalCount = count ?? 0;
 
-  if (error || !rows || rows.length === 0) {
+  if (error) {
+    return {
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+      totalPages: 0,
+      hasError: true,
+    };
+  }
+  if (!rows || rows.length === 0) {
     return {
       items: [],
       totalCount,
       page,
       pageSize,
       totalPages: totalCount > 0 ? Math.ceil(totalCount / pageSize) : 0,
+      hasError: false,
     };
   }
 
@@ -1056,6 +1300,9 @@ export async function getAdminPropertyDirectory(options?: {
       .order("created_at", { ascending: false }),
   ]);
 
+  if ([citiesRes, ownersRes, roomsRes, imagesRes, vrRes].some(result => result.error)) {
+    throw new Error("Could not load listing details for this page.");
+  }
   const cityById = new Map((citiesRes.data ?? []).map((c) => [c.id, c.name]));
   const ownerById = new Map((ownersRes.data ?? []).map((o) => [o.id, o]));
   const roomCountByProp = new Map<string, number>();
@@ -1138,6 +1385,7 @@ export async function getAdminPropertyDirectory(options?: {
     page,
     pageSize,
     totalPages: Math.ceil(totalCount / pageSize),
+    hasError: false,
   };
 }
 
@@ -1151,6 +1399,8 @@ export async function getAdminUserDirectory(options?: {
   role?: UserAccountRole | "all";
   isActive?: boolean | null;
   search?: string;
+  isVerifiedOwner?: boolean | null;
+  deleted?: boolean | null;
 }): Promise<PaginatedAdminResult<AdminUserDirectoryItem>> {
   const { supabase } = await requireAdminContext();
   const { page, pageSize, from, to } = normalizePagination(options);
@@ -1163,6 +1413,7 @@ export async function getAdminUserDirectory(options?: {
       { count: "exact" }
     )
     .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
     .range(from, to);
 
   if (options?.role && options.role !== "all" && isUserAccountRole(options.role)) {
@@ -1170,6 +1421,14 @@ export async function getAdminUserDirectory(options?: {
   }
   if (typeof options?.isActive === "boolean") {
     query = query.eq("is_active", options.isActive);
+  }
+  if (typeof options?.isVerifiedOwner === "boolean") {
+    query = query.eq("role", "owner").eq("is_verified_owner", options.isVerifiedOwner);
+  }
+  if (typeof options?.deleted === "boolean") {
+    query = options.deleted
+      ? query.not("deleted_at", "is", null)
+      : query.is("deleted_at", null);
   }
   if (search) {
     query = query.or(
@@ -1180,13 +1439,24 @@ export async function getAdminUserDirectory(options?: {
   const { data: rows, count, error } = await query;
   const totalCount = count ?? 0;
 
-  if (error || !rows || rows.length === 0) {
+  if (error) {
+    return {
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+      totalPages: 0,
+      hasError: true,
+    };
+  }
+  if (!rows || rows.length === 0) {
     return {
       items: [],
       totalCount,
       page,
       pageSize,
       totalPages: totalCount > 0 ? Math.ceil(totalCount / pageSize) : 0,
+      hasError: false,
     };
   }
 
@@ -1224,6 +1494,7 @@ export async function getAdminUserDirectory(options?: {
     page,
     pageSize,
     totalPages: Math.ceil(totalCount / pageSize),
+    hasError: false,
   };
 }
 
@@ -1247,7 +1518,10 @@ export async function getAdminUserDetail(
     .eq("id", userId)
     .maybeSingle();
 
-  if (error || !row) {
+  if (error) {
+    throw new Error("Failed to load administrator account details.");
+  }
+  if (!row) {
     return null;
   }
 
@@ -1364,6 +1638,9 @@ export async function getAdminReports(options?: {
   pageSize?: number;
   status?: ReportStatus | "all";
   search?: string;
+  fromDate?: string;
+  toDate?: string;
+  sort?: "oldest" | "updated";
 }): Promise<PaginatedAdminResult<AdminReportItem>> {
   const { supabase } = await requireAdminContext();
   const { page, pageSize, from, to } = normalizePagination(options);
@@ -1375,12 +1652,20 @@ export async function getAdminReports(options?: {
       "id, property_id, reporter_id, reason, details, status, reviewed_by, resolution_notes, created_at, updated_at",
       { count: "exact" }
     )
-    .order("created_at", { ascending: false })
+    .order(
+      options?.sort === "updated" ? "updated_at" : "created_at",
+      { ascending: options?.sort === "oldest" }
+    )
+    .order("id", { ascending: true })
     .range(from, to);
 
   if (options?.status && options.status !== "all" && isReportStatus(options.status)) {
     query = query.eq("status", options.status);
   }
+  const startDate = adminDateBoundary(options?.fromDate);
+  const endDate = adminDateBoundary(options?.toDate, true);
+  if (startDate) query = query.gte("created_at", startDate);
+  if (endDate) query = query.lte("created_at", endDate);
 
   if (search) {
     const normalizedSearch = search.toLowerCase();
@@ -1637,7 +1922,13 @@ export async function getAdminReportDetail(
 export async function getAdminCatalogs(): Promise<AdminCatalogData> {
   const { supabase } = await requireAdminContext();
 
-  const [citiesRes, collegesRes, amenitiesRes] = await Promise.all([
+  const [
+    citiesRes,
+    collegesRes,
+    amenitiesRes,
+    propertiesUsageRes,
+    amenitiesUsageRes,
+  ] = await Promise.all([
     supabase
       .from("cities")
       .select(
@@ -1656,7 +1947,43 @@ export async function getAdminCatalogs(): Promise<AdminCatalogData> {
       .select("id, name, slug, category, icon_name, is_active, created_at")
       .order("category", { ascending: true })
       .order("name", { ascending: true }),
+    supabase
+      .from("properties")
+      .select("city_id, nearby_college_id", { count: "exact" }),
+    supabase
+      .from("property_amenities")
+      .select("amenity_id", { count: "exact" }),
   ]);
+
+  if (citiesRes.error || collegesRes.error || amenitiesRes.error) throw new Error("Catalog data unavailable.");
+  const propertyRows = (propertiesUsageRes.data ?? []) as Array<{
+    city_id: string;
+    nearby_college_id: string | null;
+  }>;
+  const propertyAmenityRows = (amenitiesUsageRes.data ?? []) as Array<{
+    amenity_id: string;
+  }>;
+  const propertyCountByCity = new Map<string, number>();
+  const propertyCountByCollege = new Map<string, number>();
+  const propertyCountByAmenity = new Map<string, number>();
+  for (const row of propertyRows) {
+    propertyCountByCity.set(
+      row.city_id,
+      (propertyCountByCity.get(row.city_id) ?? 0) + 1
+    );
+    if (row.nearby_college_id) {
+      propertyCountByCollege.set(
+        row.nearby_college_id,
+        (propertyCountByCollege.get(row.nearby_college_id) ?? 0) + 1
+      );
+    }
+  }
+  for (const row of propertyAmenityRows) {
+    propertyCountByAmenity.set(
+      row.amenity_id,
+      (propertyCountByAmenity.get(row.amenity_id) ?? 0) + 1
+    );
+  }
 
   return {
     cities: (citiesRes.data ?? []).map((c) => ({
@@ -1668,6 +1995,7 @@ export async function getAdminCatalogs(): Promise<AdminCatalogData> {
       isLaunchCity: Boolean(c.is_launch_city),
       isActive: Boolean(c.is_active),
       displayOrder: c.display_order,
+      propertyCount: propertyCountByCity.get(c.id) ?? 0,
       createdAt: c.created_at,
       updatedAt: c.updated_at,
     })),
@@ -1683,6 +2011,7 @@ export async function getAdminCatalogs(): Promise<AdminCatalogData> {
       isActive: Boolean(col.is_active),
       createdAt: col.created_at,
       updatedAt: col.updated_at,
+      propertyCount: propertyCountByCollege.get(col.id) ?? 0,
     })),
     amenities: (amenitiesRes.data ?? []).map((a) => ({
       id: a.id,
@@ -1692,6 +2021,56 @@ export async function getAdminCatalogs(): Promise<AdminCatalogData> {
       iconName: a.icon_name,
       isActive: Boolean(a.is_active),
       createdAt: a.created_at,
+      propertyCount: propertyCountByAmenity.get(a.id) ?? 0,
+    })),
+    hasError: Boolean(
+      citiesRes.error ||
+      collegesRes.error ||
+      amenitiesRes.error ||
+      propertiesUsageRes.count !== propertyRows.length ||
+      amenitiesUsageRes.count !== propertyAmenityRows.length ||
+      propertiesUsageRes.error ||
+      amenitiesUsageRes.error
+    ),
+  };
+}
+
+export async function getAdminCityOptions() {
+  const { supabase } = await requireAdminContext();
+  const result = await supabase.from("cities").select("id, name, is_active").order("name");
+  if (result.error) throw new Error("City filters unavailable.");
+  return { cities: result.data.map(city => ({ id: city.id, name: city.name, isActive: city.is_active })) };
+}
+
+export async function getAdminInsights() {
+  const { supabase } = await requireAdminContext();
+  const [properties, cities, reviews] = await Promise.all([
+    supabase.from("properties").select("city_id, property_type", { count: "exact" })
+      .is("archived_at", null).order("id").limit(1000),
+    supabase.from("cities").select("id, name"),
+    supabase.from("verification_records").select("id, property_id, decision, reviewed_at, properties(title)")
+      .not("reviewed_at", "is", null).order("reviewed_at", { ascending: false })
+      .order("id").limit(5),
+  ]);
+  const names = new Map((cities.data ?? []).map(city => [city.id, city.name]));
+  const byCity = new Map<string, number>();
+  const byType = new Map<string, number>();
+  const complete = !properties.error && properties.count === properties.data?.length;
+  if (complete) {
+    for (const listing of properties.data ?? []) {
+      const city = names.get(listing.city_id) ?? "Unknown city";
+      byCity.set(city, (byCity.get(city) ?? 0) + 1);
+      byType.set(listing.property_type, (byType.get(listing.property_type) ?? 0) + 1);
+    }
+  }
+  const leaders = (counts: Map<string, number>) =>
+    Array.from(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return {
+    cities: complete && !cities.error ? leaders(byCity) : null,
+    types: complete ? leaders(byType) : null,
+    reviews: reviews.error ? null : reviews.data.map(({ properties, ...record }) => ({
+      ...record,
+      propertyTitle: (Array.isArray(properties) ? properties[0] : properties)?.title ?? null,
     })),
   };
 }

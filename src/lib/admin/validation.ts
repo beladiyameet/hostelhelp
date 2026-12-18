@@ -82,6 +82,16 @@ export function isValidUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value.trim());
 }
 
+export function resolveSelectedVerificationId(
+  recordIds: readonly string[],
+  requested?: string
+): string | null {
+  if (!requested) return recordIds[0] ?? null;
+  if (!isValidUuid(requested)) return null;
+  const normalized = requested.trim();
+  return recordIds.includes(normalized) ? normalized : null;
+}
+
 export function normalizePagination(options?: {
   page?: number;
   pageSize?: number;
