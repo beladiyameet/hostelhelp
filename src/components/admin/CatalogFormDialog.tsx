@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Building2, GraduationCap, Sparkles, X } from "lucide-react";
 import {
   upsertAmenityAction,
@@ -31,6 +31,7 @@ export type CatalogEditTarget =
 interface CatalogFormDialogProps {
   target: CatalogEditTarget;
   cities: CatalogCityItem[];
+  catalog: AdminCatalogData;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -73,6 +74,7 @@ function getKindMeta(kind: CatalogEntityKind) {
  */
 export function CatalogFormDialog({
   target,
+  catalog,
   cities,
   onClose,
   onSaved,
@@ -139,10 +141,66 @@ export function CatalogFormDialog({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
 
+  const slug = target.kind === "cities" ? citySlug : target.kind === "colleges" ? collegeSlug : amenitySlug;
+  const duplicate = catalog[target.kind].some(item => item.id !== target.item?.id && item.slug === slug.trim()) ||
+    (target.kind === "colleges" && catalog.colleges.some(item => item.id !== collegeItem?.id && item.cityId === collegeCityId && item.name === collegeName.trim()));
+  const isDirty =
+    target.kind === "cities"
+      ? cityName !== (cityItem?.name ?? "") ||
+        citySlug !== (cityItem?.slug ?? "") ||
+        cityState !== (cityItem?.state ?? "") ||
+        cityTagline !== (cityItem?.tagline ?? "") ||
+        cityDisplayOrder !== String(cityItem?.displayOrder ?? 0) ||
+        cityIsLaunch !== (cityItem?.isLaunchCity ?? false) ||
+        isActive !== (cityItem?.isActive ?? true)
+      : target.kind === "colleges"
+        ? collegeCityId !== (collegeItem?.cityId ?? cities.find(city => city.isActive)?.id ?? cities[0]?.id ?? "") ||
+          collegeName !== (collegeItem?.name ?? "") ||
+          collegeShortName !== (collegeItem?.shortName ?? "") ||
+          collegeSlug !== (collegeItem?.slug ?? "") ||
+          collegeLocality !== (collegeItem?.locality ?? "") ||
+          collegeLatitude !==
+            (collegeItem?.latitude !== null &&
+            collegeItem?.latitude !== undefined
+              ? String(collegeItem.latitude)
+              : "") ||
+          collegeLongitude !==
+            (collegeItem?.longitude !== null &&
+            collegeItem?.longitude !== undefined
+              ? String(collegeItem.longitude)
+              : "") ||
+          isActive !== (collegeItem?.isActive ?? true)
+        : amenityName !== (amenityItem?.name ?? "") ||
+          amenitySlug !== (amenityItem?.slug ?? "") ||
+          amenityCategory !== (amenityItem?.category ?? "general") ||
+          amenityIconName !== (amenityItem?.iconName ?? "") ||
+          isActive !== (amenityItem?.isActive ?? true);
+
+  const handleClose = () => {
+    if (isPending) return;
+    if (
+      isDirty &&
+      !window.confirm("Discard unsaved catalog changes?")
+    ) {
+      return;
+    }
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
   useAccessibleDialog({
     open: true,
     containerRef: dialogRef,
-    onClose,
+    onClose: handleClose,
     closeDisabled: isPending,
     getInitialFocus: () =>
       formRef.current?.querySelector<HTMLElement>(
@@ -169,7 +227,7 @@ export function CatalogFormDialog({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isPending) return;
+    if (isPending || duplicate) return;
 
     setErrorMessage(null);
     setFieldErrors({});
@@ -257,7 +315,7 @@ export function CatalogFormDialog({
       aria-labelledby="catalog-form-title"
       aria-describedby="catalog-form-description"
       onClick={() => {
-        if (!isPending) onClose();
+        if (!isPending) handleClose();
       }}
     >
       <div
@@ -291,7 +349,7 @@ export function CatalogFormDialog({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isPending}
             aria-label="Close catalog dialog"
             className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
@@ -301,6 +359,7 @@ export function CatalogFormDialog({
         </div>
 
         <form ref={formRef} onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {duplicate && <p role="alert" className="text-sm text-red-700">This slug or college name is already in use. Choose another before saving.</p>}
           {target.kind === "cities" ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -695,12 +754,12 @@ export function CatalogFormDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={isPending}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending} aria-busy={isPending}>
+            <Button type="submit" disabled={isPending || duplicate} aria-busy={isPending}>
               {isPending
                 ? "Saving..."
                 : isEdit

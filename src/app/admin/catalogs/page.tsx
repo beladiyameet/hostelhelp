@@ -11,7 +11,7 @@ async function AdminCatalogsContent() {
 
   const [catalogs, stats] = await Promise.all([
     getAdminCatalogs(),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   return (

@@ -371,6 +371,16 @@ export function CatalogsManagementView({
           {feedback.type === "success" ? (
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : null}
+
+          {initialData.hasError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            >
+              One or more catalog sections could not be loaded. Available records
+              are shown, but the complete catalog is not reliable.
+            </div>
+          ) : null}
           <span>{feedback.message}</span>
         </div>
       ) : null}
@@ -551,6 +561,10 @@ export function CatalogsManagementView({
                     <p className="text-xs text-muted-foreground">
                       Updated {formatAdminDate(city.updatedAt)}
                     </p>
+                    <p className="text-xs font-medium text-foreground">
+                      {initialData.hasError ? "Unknown" : city.propertyCount} linked{" "}
+                      {city.propertyCount === 1 ? "property" : "properties"}
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -629,6 +643,10 @@ export function CatalogsManagementView({
                       <p className="text-xs text-muted-foreground">
                         Updated {formatAdminDate(college.updatedAt)}
                       </p>
+                      <p className="text-xs font-medium text-foreground">
+                        {initialData.hasError ? "Unknown" : college.propertyCount} linked{" "}
+                        {college.propertyCount === 1 ? "property" : "properties"}
+                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -697,6 +715,10 @@ export function CatalogsManagementView({
                     <p className="text-xs text-muted-foreground">
                       Added {formatAdminDate(amenity.createdAt)}
                     </p>
+                    <p className="text-xs font-medium text-foreground">
+                      Used by {initialData.hasError ? "Unknown" : amenity.propertyCount}{" "}
+                      {amenity.propertyCount === 1 ? "property" : "properties"}
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -738,6 +760,7 @@ export function CatalogsManagementView({
           key={`${editTarget.kind}:${editTarget.item?.id ?? "new"}`}
           target={editTarget}
           cities={initialData.cities}
+          catalog={initialData}
           onClose={() => setEditTarget(null)}
           onSaved={(message) => {
             setEditTarget(null);
@@ -754,7 +777,7 @@ export function CatalogsManagementView({
           if (confirmDeactivate) executeToggleStatus(confirmDeactivate);
         }}
         title={`Deactivate "${confirmDeactivate?.item.name ?? ""}"?`}
-        description="Inactive catalog items stay preserved in the database for existing properties but are hidden from public search filters and new listing options."
+        description={(initialData.hasError ? "Usage unavailable." : String(confirmDeactivate?.item.propertyCount ?? 0) + " linked properties.") + " Existing references are preserved. This item will be hidden from public filters and new listings."}
         confirmLabel="Deactivate"
         tone="destructive"
         isPending={isToggling}
