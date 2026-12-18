@@ -435,7 +435,8 @@ export async function searchPublicListings(
   const to = from + SEARCH_PAGE_SIZE - 1;
   listingQuery = listingQuery.range(from, to);
 
-  const { data: rows, error, count } = await listingQuery;
+  const started = performance.now();
+  const { data: rows, error, count, status } = await listingQuery;
   if (error) {
     if (isOutOfRangeSearchPageError(error)) {
       const { count: recoveredCount, error: countError } =
@@ -459,7 +460,9 @@ export async function searchPublicListings(
       };
     }
 
-    console.error("Error searching public_property_listings:", error.message);
+    console.error("Public listing read failed", {
+      status, code: error.code, durationMs: Math.round(performance.now() - started),
+    });
     return emptySearchResult(filters.page, true);
   }
 

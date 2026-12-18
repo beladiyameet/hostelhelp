@@ -1112,12 +1112,12 @@ export function SearchFiltersPanel({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => router.refresh()}
+                onClick={() => startTransition(() => router.refresh())}
                 disabled={isPending}
                 className="mt-4 gap-2"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                Try again
+                {isPending ? "Retrying…" : "Try again"}
               </Button>
             </div>
           ) : (
