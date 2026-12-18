@@ -1,4 +1,6 @@
 import "server-only";
+import { ids, pairRoom, rankStays } from "./tools";
+import { publicRead, inventory } from "@/lib/read-state";
 
 import { connection } from "next/server";
 import { getPublicCatalogsWithFallback } from "@/lib/discovery/catalogs";
@@ -112,6 +114,9 @@ export interface PublicListingSummary {
 }
 
 export interface PublicListingDetail extends PublicListingSummary {
+  roomFailure?: boolean;
+  amenityFailure?: boolean;
+  imageFailure?: boolean;
   description: string;
   addressLine: string;
   postalCode: string | null;
@@ -495,13 +500,19 @@ export async function searchPublicListings(
 async function hydratePublicListingRows(
   supabase: ReturnType<typeof getAnonPublicSupabaseClient>,
   typedRows: PublicListingRow[],
-  includeGalleryImages = false
+  includeGalleryImages = false,
+  strict = false
 ): Promise<PublicListingSummary[]> {
   if (typedRows.length === 0) {
     return [];
   }
 
   const pagePropertyIds = typedRows.map((row) => row.id);
+
+  const imageQuery = supabase.from("property_images")
+    .select("id, property_id, caption, alt_text, is_cover, sort_order")
+    .in("property_id", pagePropertyIds);
+  if (strict) imageQuery.eq("is_cover", true);
 
   // Batch-load safe summary metadata for only the requested IDs (no N+1 queries)
   const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
@@ -520,15 +531,13 @@ async function hydratePublicListingRows(
         "property_id, notes, amenity:amenities(id, name, slug, category, icon_name)"
       )
       .in("property_id", pagePropertyIds),
-    supabase
-      .from("property_images")
-      .select("id, property_id, caption, alt_text, is_cover, sort_order")
-      .in("property_id", pagePropertyIds)
+    imageQuery
       .order("is_cover", { ascending: false })
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true }),
   ]);
 
+  if (strict && (roomsRes.error || amenitiesRes.error || imagesRes.error)) throw Error("Listing details unavailable");
   const roomTypesByProperty = new Map<string, Set<DiscoveryRoomType>>();
   for (const row of roomsRes.data ?? []) {
     const propId = row.property_id as string;
@@ -664,15 +673,15 @@ export async function getPublicPropertyDetail(
     .eq("id", id)
     .maybeSingle();
 
-  if (error) {
-    console.error("Error loading public property detail:", error.message);
-    return null;
+  if (publicRead(error, Boolean(row)) === "failed") {
+    throw new Error("Property details are temporarily unavailable.");
   }
 
   if (!row) {
     return null;
   }
 
+  if (error) return null;
   const typedRow = row as PublicListingRow;
 
   const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
@@ -702,7 +711,8 @@ export async function getPublicPropertyDetail(
       .order("created_at", { ascending: true }),
   ]);
 
-  const roomOptions: PublicRoomOptionSummary[] = (roomsRes.data ?? []).map(
+  const roomFailure = inventory(roomsRes.error, roomsRes.data?.length ?? 0) === "unavailable";
+  const roomOptions: PublicRoomOptionSummary[] = (roomFailure ? [] : roomsRes.data ?? []).map(
     (room) => ({
       id: room.id,
       label: room.label,
@@ -717,7 +727,7 @@ export async function getPublicPropertyDetail(
   );
 
   const amenities: PublicPropertyAmenityItem[] = [];
-  for (const item of amenitiesRes.data ?? []) {
+  for (const item of amenitiesRes.error ? [] : amenitiesRes.data ?? []) {
     const rel = Array.isArray(item.amenity) ? item.amenity[0] : item.amenity;
     if (!rel) continue;
     amenities.push({
@@ -731,7 +741,7 @@ export async function getPublicPropertyDetail(
   }
   amenities.sort((a, b) => a.name.localeCompare(b.name));
 
-  const images: PublicPropertyImageMeta[] = (imagesRes.data ?? []).map(
+  const images: PublicPropertyImageMeta[] = (imagesRes.error ? [] : imagesRes.data ?? []).map(
     (img) => ({
       id: img.id,
       caption: img.caption,
@@ -745,6 +755,9 @@ export async function getPublicPropertyDetail(
   const coverImage = images[0] ?? null;
 
   return {
+    roomFailure,
+    amenityFailure: Boolean(amenitiesRes.error),
+    imageFailure: Boolean(imagesRes.error),
     id: typedRow.id,
     title: typedRow.title,
     slug: typedRow.slug,
@@ -779,4 +792,38 @@ export async function getPublicPropertyDetail(
     roomOptions,
     images,
   };
+}
+
+export async function comparison(values: string[]) {
+  const selected = ids(values);
+  if (!selected.length) return [];
+  const client = await createPublicAnonClient();
+  const properties = await client.from("public_property_listings").select(PUBLIC_LISTING_SELECT)
+    .in("id",selected).gt("total_available_beds",0);
+  if (properties.error) throw Error("Listings unavailable");
+  const rows = (properties.data ?? []) as PublicListingRow[];
+  if (!rows.length) return [];
+  const [listings, rooms] = await Promise.all([
+    hydratePublicListingRows(client, rows, false, true),
+    client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath")
+      .in("property_id",rows.map(v => v.id)).eq("is_available",true).gt("available_beds",0)
+      .is("archived_at",null).order("monthly_rent_inr").order("id")
+  ]);
+  if (rooms.error) throw Error("Room data unavailable");
+  return selected.flatMap(id => {
+    const listing = listings.find(v => v.id === id);
+    const room = pairRoom(rooms.data ?? [],id);
+    return listing && room ? [{listing,room}] : [];
+  });
+}
+
+export async function recommendations(source:PublicListingDetail) {
+  if (source.roomFailure || source.amenityFailure || source.imageFailure) return [];
+  const client = await createPublicAnonClient();
+  const result = await client.from("public_property_listings").select(PUBLIC_LISTING_SELECT)
+    .neq("id",source.id).eq("city_id",source.cityId).gt("total_available_beds",0)
+    .in("gender_policy",[source.genderPolicy,"co_ed"]).order("id").limit(24);
+  if (result.error) return [];
+  const rows = await hydratePublicListingRows(client, (result.data ?? []) as PublicListingRow[],false,true);
+  return rankStays(source, rows.filter(row => row.roomTypes.length > 0));
 }

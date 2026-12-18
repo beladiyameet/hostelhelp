@@ -42,6 +42,7 @@ import { formatInr } from "@/lib/utils";
 interface PropertyDetailExperienceProps {
   property: PublicListingDetail;
   searchReturnPath: string;
+  tools?: React.ReactNode;
   inquiryAction: { label: string; href: string };
   favouriteSlot: React.ReactNode;
   inquirySlot: React.ReactNode;
@@ -162,7 +163,7 @@ function RoomAndPriceContent({ property }: { property: PublicListingDetail }) {
         <CardHeader>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold tracking-tight text-foreground">
-              Available Room Options ({property.roomOptions.length})
+              Room options {property.roomFailure ? null : "(" + property.roomOptions.length + ")"}
             </h2>
             {selectedRoom && (
               <button
@@ -176,7 +177,7 @@ function RoomAndPriceContent({ property }: { property: PublicListingDetail }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {property.roomOptions.length === 0 ? (
+          {property.roomFailure ? <p role="alert">Room details unavailable. Refresh to try again.</p> : property.roomOptions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No open beds are currently listed.</p>
           ) : (
             property.roomOptions.map((room) => {
@@ -279,6 +280,7 @@ function SidebarAndMobileBar({
   reportSlot,
 }: {
   property: PublicListingDetail;
+  tools?: React.ReactNode;
   inquiryAction: { label: string; href: string };
   favouriteSlot: React.ReactNode;
   inquirySlot: React.ReactNode;
@@ -317,12 +319,12 @@ function SidebarAndMobileBar({
                   Listed deposit: {formatInr(selectedRoom.securityDepositInr)}
                 </p>
               )}
-              <p className="mt-2 text-xs font-semibold text-emerald-700">
+              {property.roomFailure ? <p className="mt-2 text-xs text-muted-foreground">Room availability unavailable</p> : <p className="mt-2 text-xs font-semibold text-emerald-700">
                 {selectedRoom
                   ? `${selectedRoom.availableBeds} ${selectedRoom.availableBeds === 1 ? "bed" : "beds"} available`
                   : `${property.totalAvailableBeds} ${property.totalAvailableBeds === 1 ? "bed" : "beds"} available`}
                 {selectedRoom ? ` for ${selectedRoom.label}` : ` across ${property.availableRoomCount} ${property.availableRoomCount === 1 ? "room option" : "room options"}`}
-              </p>
+              </p>}
             </div>
             <div className="rounded-xl border border-border bg-background p-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Listed By</p>
@@ -471,16 +473,16 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
               ) : (
                 <CardContent className="flex min-h-64 flex-col items-center justify-center p-6 text-center">
                   <Building2 className="h-8 w-8 text-primary" aria-hidden="true" />
-                  <h2 className="mt-3 text-lg font-bold">No property photos yet</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">The property owner has not uploaded photographs.</p>
+                  <h2 className="mt-3 text-lg font-bold">{property.imageFailure ? "Photos temporarily unavailable" : "No property photos yet"}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{property.imageFailure ? "Refresh to try again." : "The property owner has not uploaded photographs."}</p>
                 </CardContent>
               )}
             </Card>
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-xl border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">Starting rent</p><p className="mt-1 font-bold tabular-nums">{formatInr(property.startingRentInr)}<span className="text-xs text-muted-foreground"> /mo</span></p></div>
-              <div className="rounded-xl border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">{property.totalAvailableBeds === 1 ? "Bed available" : "Beds available"}</p><p className="mt-1 font-bold tabular-nums">{property.totalAvailableBeds}</p></div>
-              <div className="rounded-xl border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">{property.availableRoomCount === 1 ? "Room option" : "Room options"}</p><p className="mt-1 font-bold tabular-nums">{property.availableRoomCount}</p></div>
+              <div className="rounded-xl border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">{property.totalAvailableBeds === 1 ? "Bed available" : "Beds available"}</p><p className="mt-1 font-bold tabular-nums">{property.roomFailure ? "—" : property.totalAvailableBeds}</p></div>
+              <div className="rounded-xl border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">{property.availableRoomCount === 1 ? "Room option" : "Room options"}</p><p className="mt-1 font-bold tabular-nums">{property.roomFailure ? "—" : property.availableRoomCount}</p></div>
               <div className="rounded-xl border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">Accommodation</p><p className="mt-1 text-sm font-bold">{PROPERTY_TYPE_LABELS[property.propertyType]}</p></div>
             </div>
 
@@ -498,10 +500,11 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
 
             <RoomAndPriceContent property={property} />
 
+            {props.tools}
             <Card id="amenities">
               <CardHeader><h2 className="text-lg font-bold tracking-tight text-foreground">Amenities &amp; Facilities</h2></CardHeader>
               <CardContent>
-                {groupedAmenities.length === 0 ? (
+                {property.amenityFailure ? <p role="alert">Facilities temporarily unavailable.</p> : groupedAmenities.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No facility highlights have been added to this listing yet.</p>
                 ) : (
                   <div className="grid gap-5 sm:grid-cols-2">
