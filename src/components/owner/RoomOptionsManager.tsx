@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
   AlertCircle,
   BedDouble,
@@ -47,12 +47,21 @@ export function RoomOptionsManager({
   rooms,
   canAddRooms,
 }: RoomOptionsManagerProps) {
-  const [state, formAction, isSaving] = useActionState(
-    saveRoomOptionAction,
-    INITIAL_STATE
-  );
   const [editingRoom, setEditingRoom] = useState<OwnerRoomOption | null>(null);
   const [showAddForm, setShowAddForm] = useState(rooms.length === 0 && canAddRooms);
+  const submitting = useRef(false);
+  const [state, formAction, isSaving] = useActionState(
+    async (previous:OwnerActionState,form:FormData)=>{
+      const result = await saveRoomOptionAction(previous,form).finally(() => { submitting.current = false; });
+      if (result.status === "success") {
+        setShowAddForm(false);
+        setEditingRoom(null);
+        notify(result.message || "Room saved");
+      }
+      return result;
+    },
+    INITIAL_STATE
+  );
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteFeedback, setDeleteFeedback] = useState<OwnerActionState>({
     status: "idle",
@@ -73,10 +82,18 @@ export function RoomOptionsManager({
   const [sortOrder, setSortOrder] = useState("0");
   const hasUnsavedRoomInput =
     showAddForm &&
-    (Boolean(label.trim()) ||
-      Boolean(monthlyRentInr) ||
-      Boolean(securityDepositInr && securityDepositInr !== "0") ||
-      Boolean(availableBeds));
+    (label !== (editingRoom?.label ?? "") ||
+      monthlyRentInr !== String(editingRoom?.monthly_rent_inr ?? "") ||
+      securityDepositInr !== String(editingRoom?.security_deposit_inr ?? 0) ||
+      availableBeds !== String(editingRoom?.available_beds ?? 2) ||
+      totalBeds !== String(editingRoom?.total_beds ?? 2) ||
+      sharingCapacity !== String(editingRoom?.sharing_capacity ?? 2) ||
+      roomType !== (editingRoom?.room_type ?? "twin_sharing") ||
+      isAc !== (editingRoom?.is_ac ?? false) ||
+      hasAttachedBath !== (editingRoom?.has_attached_bath ?? false) ||
+      isAvailable !== (editingRoom?.is_available ?? true) ||
+      sortOrder !== String(editingRoom?.sort_order ?? rooms.length));
+  useDirtyLinks(hasUnsavedRoomInput);
 
   useEffect(() => {
     if (!hasUnsavedRoomInput) return;
@@ -96,6 +113,8 @@ export function RoomOptionsManager({
   const activeCount = rooms.filter((r) => r.archived_at === null).length;
 
   const openAddForm = () => {
+    if (submitting.current || isSaving) return;
+    if (hasUnsavedRoomInput && !confirm("Discard current room changes?")) return;
     setEditingRoom(null);
     setLabel("");
     setRoomType("twin_sharing");
@@ -112,6 +131,8 @@ export function RoomOptionsManager({
   };
 
   const openEditForm = (room: OwnerRoomOption) => {
+    if (submitting.current || isSaving) return;
+    if (hasUnsavedRoomInput && !confirm("Discard current room changes?")) return;
     setEditingRoom(room);
     setLabel(room.label);
     setRoomType(room.room_type);
@@ -205,6 +226,10 @@ export function RoomOptionsManager({
       {showAddForm && (editingRoom !== null || canAddRooms) ? (
         <form
           action={formAction}
+          onSubmit={event => {
+            if (submitting.current || isSaving) event.preventDefault();
+            else submitting.current = true;
+          }}
           className="space-y-4 rounded-2xl border border-primary/30 bg-card p-5 shadow-xs"
         >
           <input type="hidden" name="propertyId" value={propertyId} />
@@ -231,11 +256,14 @@ export function RoomOptionsManager({
             </h4>
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => {
+                if (submitting.current || isSaving) return;
+                if (hasUnsavedRoomInput && !confirm("Discard current room changes?")) return;
                 setShowAddForm(false);
                 setEditingRoom(null);
               }}
-              className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+              className="min-h-11 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Close
             </button>
@@ -628,3 +656,5 @@ export function RoomOptionsManager({
     </div>
   );
 }
+
+import { notify, useDirtyLinks } from "@/components/ui/Feedback";

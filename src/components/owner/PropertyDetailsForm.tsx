@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 import {
@@ -58,10 +58,8 @@ export function PropertyDetailsForm({
   const router = useRouter();
   const actionFn =
     mode === "create" ? createPropertyDraftAction : updatePropertyDetailsAction;
-  const [state, formAction, isPending] = useActionState(
-    actionFn,
-    INITIAL_STATE
-  );
+  const alert = useRef<HTMLDivElement>(null);
+  const locked = useRef(false);
 
   const defaultCityId =
     property?.city_id ??
@@ -92,7 +90,7 @@ export function PropertyDetailsForm({
   );
   const [clientError, setClientError] = useState<string | null>(null);
 
-  const initialValues = useMemo(
+  const original = useMemo(
     () => ({
       title: property?.title ?? "",
       propertyType: property?.property_type ?? ("hostel" as DbPropertyType),
@@ -108,8 +106,20 @@ export function PropertyDetailsForm({
     }),
     [property, defaultCityId]
   );
+  const [saved,setSaved] = useState<{before:typeof original; values:typeof original} | null>(null);
+  const initialValues = saved && JSON.stringify(saved.before)===JSON.stringify(original) ? saved.values : original;
+  const snapshot = {title,propertyType,genderPolicy,cityId,nearbyCollegeId,locality,addressLine,postalCode,nearbyLandmark,description,isAvailable};
+  const [state,formAction,isPending] = useActionState(async (previous:OwnerActionState, form:FormData) => {
+    try {
+      const result = await actionFn(previous, form);
+      if (result.status === "success") {
+        setSaved({before:original,values:snapshot});
+        notify(result.message || "Changes saved");
+      }
+      return result;
+    } finally { locked.current=false; }
+  },INITIAL_STATE);
   const isDirty =
-    mode === "edit" &&
     (title !== initialValues.title ||
       propertyType !== initialValues.propertyType ||
       genderPolicy !== initialValues.genderPolicy ||
@@ -131,12 +141,13 @@ export function PropertyDetailsForm({
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty]);
+  useDirtyLinks(isDirty);
 
   useEffect(() => {
     if (state.status === "success") {
       router.refresh();
     }
-  }, [state.status, router]);
+  }, [state, router]);
 
   const resetForm = () => {
     setTitle(initialValues.title);
@@ -161,7 +172,8 @@ export function PropertyDetailsForm({
   const errorBanner =
     clientError ?? (state.status === "error" ? state.message : undefined);
   const successBanner =
-    state.status === "success" ? state.message : undefined;
+    state.status === "success" && !isDirty ? state.message : undefined;
+  useEffect(()=>{ if (errorBanner) alert.current?.focus(); },[errorBanner,state]);
 
   const handleCityChange = (nextCityId: string) => {
     setCityId(nextCityId);
@@ -174,7 +186,9 @@ export function PropertyDetailsForm({
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (locked.current || isPending) {event.preventDefault(); return;}
     if (mode === "edit" && !canEditMaterialDetails) {
+      locked.current=true;
       setClientError(null);
       return;
     }
@@ -209,6 +223,7 @@ export function PropertyDetailsForm({
       setClientError("Description must be at least 20 characters.");
       return;
     }
+    locked.current=true;
     setClientError(null);
   };
 
@@ -216,6 +231,7 @@ export function PropertyDetailsForm({
     return (
       <form
         action={formAction}
+        onSubmit={handleSubmit}
         className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs"
       >
         <input type="hidden" name="propertyId" value={property?.id} />
@@ -238,7 +254,7 @@ export function PropertyDetailsForm({
 
         {errorBanner ? (
           <div
-            role="alert"
+            role="alert" ref={alert} tabIndex={-1}
             className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -313,7 +329,7 @@ export function PropertyDetailsForm({
 
       {errorBanner ? (
         <div
-          role="alert"
+          role="alert" ref={alert} tabIndex={-1}
           className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-900"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
@@ -557,7 +573,7 @@ export function PropertyDetailsForm({
               ? "Starts as a private Draft so you can add room options, amenities, and photos next."
               : "Changes save directly to your listing."}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {mode === "edit" ? (
               <Button
                 type="button"
@@ -593,3 +609,5 @@ export function PropertyDetailsForm({
     </form>
   );
 }
+
+import { notify, useDirtyLinks } from "@/components/ui/Feedback";

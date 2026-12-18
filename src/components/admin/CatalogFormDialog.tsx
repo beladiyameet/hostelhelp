@@ -196,6 +196,7 @@ export function CatalogFormDialog({
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty]);
+  useDirtyLinks(isDirty);
 
   useAccessibleDialog({
     open: true,
@@ -772,3 +773,5 @@ export function CatalogFormDialog({
     </div>
   );
 }
+
+import { useDirtyLinks } from "@/components/ui/Feedback";
