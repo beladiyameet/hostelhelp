@@ -172,3 +172,51 @@ export function isValidUuid(value: string): boolean {
     value
   );
 }
+
+export function getSafeOwnerPropertiesReturn(
+  raw: string | string[] | undefined
+): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (
+    !value ||
+    !value.startsWith("/owner/properties") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/owner/properties";
+  }
+  try {
+    const url = new URL(value, "https://hostelhelp.local");
+    if (
+      url.origin !== "https://hostelhelp.local" ||
+      url.pathname !== "/owner/properties"
+    ) {
+      return "/owner/properties";
+    }
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return "/owner/properties";
+  }
+}
+
+export type OwnerAvailabilityFilter = "all" | "available" | "low" | "full";
+
+export function matchesOwnerAvailability(
+  property: {
+    inventoryKnown: boolean;
+    status: DbPropertyStatus;
+    is_available: boolean;
+    archived_at: string | null;
+    publicAvailableBeds: number;
+  },
+  filter: OwnerAvailabilityFilter
+): boolean {
+  if (filter === "all") return true;
+  if (!property.inventoryKnown || property.status !== "approved" ||
+    !property.is_available || property.archived_at !== null) return false;
+
+  const beds = property.publicAvailableBeds;
+  if (filter === "available") return beds > 0;
+  if (filter === "low") return beds >= 1 && beds <= 2;
+  return beds === 0;
+}

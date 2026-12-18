@@ -8,6 +8,7 @@ import {
   getOwnerCatalogs,
   getOwnerPropertyDetail,
 } from "@/lib/owner/data";
+import { getSafeOwnerPropertiesReturn } from "@/lib/owner/validation";
 
 async function OwnerPropertyDetailContent({
   params,
@@ -21,6 +22,7 @@ async function OwnerPropertyDetailContent({
     searchParams,
     requireRole(["owner"], `/owner/properties/${id}`),
   ]);
+  const returnHref = getSafeOwnerPropertiesReturn(queryParams.returnTo);
 
   const [property, catalogs] = await Promise.all([
     getOwnerPropertyDetail(id, user.id, user.hostDisplayName),
@@ -44,6 +46,8 @@ async function OwnerPropertyDetailContent({
           ownerId={user.id}
           initialHostDisplayName={user.hostDisplayName}
           justCreated={queryParams.created === "1"}
+          initialPreview={queryParams.preview === "1"}
+          returnHref={returnHref}
         />
       </main>
     </div>

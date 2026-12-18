@@ -35,6 +35,7 @@ interface PropertyVerificationPanelProps {
   property: OwnerPropertyDetail;
   ownerId: string;
   initialHostDisplayName: string | null;
+  onNavigate?: (section: "rooms" | "photos" | "brand") => void;
 }
 
 /**
@@ -45,6 +46,7 @@ export function PropertyVerificationPanel({
   property,
   ownerId,
   initialHostDisplayName,
+  onNavigate,
 }: PropertyVerificationPanelProps) {
   const [state, formAction, isSubmitting] = useActionState(
     submitPropertyForVerificationAction,
@@ -145,15 +147,18 @@ export function PropertyVerificationPanel({
       ok:
         property.readiness.hasHostDisplayName ||
         hostDisplayName.trim().length >= 2,
+      target: "brand" as const,
     },
     {
       label: "At least 1 property image uploaded",
       ok: property.readiness.hasImage,
+      target: "photos" as const,
     },
     {
       label:
         "At least 1 active room option with available beds > 0 and Available enabled",
       ok: property.readiness.hasAvailableRoom,
+      target: "rooms" as const,
     },
   ];
 
@@ -208,6 +213,15 @@ export function PropertyVerificationPanel({
                 >
                   {item.label}
                 </span>
+                {!item.ok && onNavigate ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(item.target)}
+                    className="ml-auto text-xs font-bold text-primary hover:underline"
+                  >
+                    Fix
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -366,7 +380,7 @@ export function PropertyVerificationPanel({
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {property.status === "pending"
-                  ? "Your submission is in the admin moderation queue. Material edits, photos, and room additions stay frozen until review completes."
+                  ? `Your submission has been in the admin moderation queue for ${property.pendingAgeDays ?? 0} day(s). Material edits, photos, and room additions stay frozen until review completes.`
                   : property.status === "approved"
                     ? "Admin approval is active. You can manage live bed counts and availability or move the listing back to Draft if you need to edit core details or photos."
                     : property.archived_at

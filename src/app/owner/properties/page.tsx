@@ -50,7 +50,26 @@ async function OwnerPropertiesContent({
           </div>
         ) : null}
 
-        <OwnerPropertiesBrowser properties={overview.properties} />
+        {overview.hasError && overview.counts !== null ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            Some property details could not be loaded. Available cards and
+            counts are limited to successfully loaded records.
+          </div>
+        ) : null}
+
+        {overview.counts === null ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
+          >
+            Your property portfolio could not be loaded. Refresh to try again.
+          </div>
+        ) : (
+          <OwnerPropertiesBrowser properties={overview.properties} />
+        )}
       </main>
     </div>
   );

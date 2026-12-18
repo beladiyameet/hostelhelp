@@ -102,8 +102,14 @@ export interface OwnerPropertySummary {
   coverSignedUrl: string | null;
   roomCount: number;
   availableRoomCount: number;
+  inventoryKnown: boolean;
+  operationalAvailableBeds: number;
+  publicAvailableBeds: number;
   minRentInr: number | null;
   imageCount: number;
+  inquiryCount: number | null;
+  completionPercent: number | null;
+  completionMissing: string[];
   latestDecision: DbVerificationDecision | null;
   latestReviewNotes: string | null;
 }
@@ -135,6 +141,7 @@ export interface OwnerPropertyDetail {
   selectedAmenities: OwnerPropertyAmenity[];
   verificationRecords: OwnerVerificationRecord[];
   hasPendingVerification: boolean;
+  pendingAgeDays: number | null;
   canDeleteDraft: boolean;
   readiness: {
     hasHostDisplayName: boolean;
@@ -162,8 +169,11 @@ export interface OwnerDashboardOverview {
     approved: number;
     rejected: number;
     archived: number;
-  };
+  } | null;
   properties: OwnerPropertySummary[];
+  portfolioComplete: boolean;
+  inventoryComplete: boolean;
+  hasError: boolean;
 }
 
 async function signStoragePaths(
@@ -230,15 +240,26 @@ export async function getOwnerDashboardOverview(
   await connection();
   const supabase = await createClient();
 
-  const { data: rawProps, error } = await supabase
+  const { data: rawProps, error, count: exactTotal } = await supabase
     .from("properties")
     .select(
-      "id, city_id, title, slug, property_type, gender_policy, locality, status, is_verified, is_available, archived_at, updated_at"
+      "id, city_id, title, slug, description, property_type, gender_policy, locality, address_line, status, is_verified, is_available, archived_at, updated_at",
+      { count: "exact" }
     )
     .eq("owner_id", ownerId)
     .order("updated_at", { ascending: false });
 
-  if (error || !rawProps || rawProps.length === 0) {
+  if (error || !rawProps) {
+    return {
+      counts: null,
+      properties: [],
+      portfolioComplete: false,
+      inventoryComplete: false,
+      hasError: true,
+    };
+  }
+
+  if (rawProps.length === 0) {
     return {
       counts: {
         total: 0,
@@ -249,17 +270,29 @@ export async function getOwnerDashboardOverview(
         archived: 0,
       },
       properties: [],
+      portfolioComplete: true,
+      inventoryComplete: true,
+      hasError: false,
     };
   }
 
   const propertyIds = rawProps.map((p) => p.id);
 
-  const [catalogs, roomsRes, imagesRes, vrRes] = await Promise.all([
+  const [
+    catalogsResult,
+    roomsResult,
+    imagesResult,
+    verificationResult,
+    amenitiesResult,
+    inquiriesResult,
+    profileResult,
+  ] = await Promise.allSettled([
     getCachedPublicCatalogs(),
     supabase
       .from("room_options")
       .select(
-        "property_id, monthly_rent_inr, available_beds, is_available, archived_at"
+        "property_id, monthly_rent_inr, available_beds, is_available, archived_at",
+        { count: "exact" }
       )
       .in("property_id", propertyIds),
     supabase
@@ -271,7 +304,72 @@ export async function getOwnerDashboardOverview(
       .select("property_id, decision, review_notes, created_at")
       .in("property_id", propertyIds)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("property_amenities")
+      .select("property_id")
+      .in("property_id", propertyIds),
+    supabase
+      .from("inquiries")
+      .select("property_id", { count: "exact" })
+      .eq("owner_id", ownerId),
+    supabase
+      .from("public_profiles")
+      .select("host_display_name")
+      .eq("id", ownerId)
+      .maybeSingle(),
   ]);
+
+  const portfolioComplete = exactTotal === rawProps.length;
+  const inventoryKnown = roomsResult.status === "fulfilled" &&
+    !roomsResult.value.error && roomsResult.value.count === roomsResult.value.data?.length;
+  const inquiryCountsKnown = inquiriesResult.status === "fulfilled" &&
+    !inquiriesResult.value.error && inquiriesResult.value.count === inquiriesResult.value.data?.length;
+  const childReadFailed =
+    !portfolioComplete || !inventoryKnown || !inquiryCountsKnown ||
+    catalogsResult.status === "rejected" ||
+    imagesResult.status === "rejected" ||
+    verificationResult.status === "rejected" ||
+    amenitiesResult.status === "rejected" ||
+    profileResult.status === "rejected" ||
+    (roomsResult.status === "fulfilled" &&
+      Boolean(roomsResult.value.error)) ||
+    (imagesResult.status === "fulfilled" &&
+      Boolean(imagesResult.value.error)) ||
+    (verificationResult.status === "fulfilled" &&
+      Boolean(verificationResult.value.error)) ||
+    (amenitiesResult.status === "fulfilled" &&
+      Boolean(amenitiesResult.value.error)) ||
+    (inquiriesResult.status === "fulfilled" &&
+      Boolean(inquiriesResult.value.error)) ||
+    (profileResult.status === "fulfilled" &&
+      Boolean(profileResult.value.error));
+
+  const catalogs =
+    catalogsResult.status === "fulfilled"
+      ? catalogsResult.value
+      : { cities: [], colleges: [], amenities: [] };
+  const roomsRes =
+    roomsResult.status === "fulfilled"
+      ? roomsResult.value
+      : { data: null, error: null };
+  const imagesRes =
+    imagesResult.status === "fulfilled"
+      ? imagesResult.value
+      : { data: null, error: null };
+  const vrRes =
+    verificationResult.status === "fulfilled"
+      ? verificationResult.value
+      : { data: null, error: null };
+  const amenitiesRes =
+    amenitiesResult.status === "fulfilled"
+      ? amenitiesResult.value
+      : { data: null, error: null };
+  const inquiriesRes =
+    inquiriesResult.status === "fulfilled"
+      ? inquiriesResult.value
+      : { data: null, error: null };
+  const profile =
+    profileResult.status === "fulfilled" ? profileResult.value.data : null;
 
   const cityById = new Map(catalogs.cities.map((c) => [c.id, c]));
 
@@ -313,6 +411,17 @@ export async function getOwnerDashboardOverview(
     }
   }
 
+  const amenityPropertyIds = new Set(
+    (amenitiesRes.data ?? []).map((row) => row.property_id)
+  );
+  const inquiryCountByProp = new Map<string, number>();
+  for (const row of inquiriesRes.data ?? []) {
+    inquiryCountByProp.set(
+      row.property_id,
+      (inquiryCountByProp.get(row.property_id) ?? 0) + 1
+    );
+  }
+
   const coverPaths: string[] = [];
   const chosenCoverByProp = new Map<string, string>();
   for (const row of rawProps) {
@@ -329,7 +438,7 @@ export async function getOwnerDashboardOverview(
   const signedCovers = await signStoragePaths("property-images", coverPaths);
 
   const counts = {
-    total: rawProps.length,
+    total: exactTotal ?? rawProps.length,
     draft: 0,
     pending: 0,
     approved: 0,
@@ -339,7 +448,7 @@ export async function getOwnerDashboardOverview(
 
   const properties: OwnerPropertySummary[] = rawProps.map((row) => {
     if (row.archived_at) counts.archived += 1;
-    if (row.status === "draft") counts.draft += 1;
+    else if (row.status === "draft") counts.draft += 1;
     else if (row.status === "pending") counts.pending += 1;
     else if (row.status === "approved") counts.approved += 1;
     else if (row.status === "rejected") counts.rejected += 1;
@@ -347,9 +456,20 @@ export async function getOwnerDashboardOverview(
     const cityObj = cityById.get(row.city_id);
     const propRooms = roomsByProp.get(row.id) ?? [];
     const activeRooms = propRooms.filter((r) => r.archived_at === null);
-    const availableRooms = activeRooms.filter(
+    const availableRooms = (row.archived_at !== null ? [] : activeRooms).filter(
       (r) => r.is_available && r.available_beds > 0
     );
+    const operationalAvailableBeds = availableRooms.reduce(
+      (total, room) => total + room.available_beds,
+      0
+    );
+    const publiclyEligible =
+      row.status === "approved" &&
+      row.is_available &&
+      row.archived_at === null;
+    const publicAvailableBeds = publiclyEligible
+      ? operationalAvailableBeds
+      : 0;
     const minRentInr =
       activeRooms.length > 0
         ? Math.min(...activeRooms.map((r) => r.monthly_rent_inr))
@@ -357,6 +477,40 @@ export async function getOwnerDashboardOverview(
 
     const latestVr = latestVrByProp.get(row.id) ?? null;
     const coverPath = chosenCoverByProp.get(row.id);
+    const imageCount = imgsByProp.get(row.id)?.length ?? 0;
+    const hasDetails =
+      Boolean(row.title?.trim()) &&
+      Boolean(row.description?.trim()) &&
+      Boolean(row.locality?.trim()) &&
+      Boolean(row.address_line?.trim()) &&
+      Boolean(row.city_id) &&
+      Boolean(row.property_type) &&
+      Boolean(row.gender_policy);
+    const hasEligibleRoom = availableRooms.length > 0;
+    const hasHostBrand =
+      Boolean(profile?.host_display_name) &&
+      (profile?.host_display_name?.trim().length ?? 0) >= 2;
+    const hasAmenities = amenityPropertyIds.has(row.id);
+    const completionItems = [
+      { label: "Saved details", ok: hasDetails },
+      { label: "Eligible room inventory", ok: hasEligibleRoom },
+      { label: "Property photo", ok: imageCount > 0 },
+      { label: "Host brand", ok: hasHostBrand },
+      { label: "Amenities", ok: hasAmenities },
+    ];
+    const completionUnavailable =
+      !inventoryKnown ||
+      imagesResult.status === "rejected" ||
+      amenitiesResult.status === "rejected" ||
+      profileResult.status === "rejected" ||
+      (roomsResult.status === "fulfilled" &&
+        Boolean(roomsResult.value.error)) ||
+      (imagesResult.status === "fulfilled" &&
+        Boolean(imagesResult.value.error)) ||
+      (amenitiesResult.status === "fulfilled" &&
+        Boolean(amenitiesResult.value.error)) ||
+      (profileResult.status === "fulfilled" &&
+        Boolean(profileResult.value.error));
 
     return {
       id: row.id,
@@ -375,14 +529,30 @@ export async function getOwnerDashboardOverview(
       coverSignedUrl: coverPath ? signedCovers.get(coverPath) ?? null : null,
       roomCount: activeRooms.length,
       availableRoomCount: availableRooms.length,
+      inventoryKnown,
+      operationalAvailableBeds,
+      publicAvailableBeds,
       minRentInr,
-      imageCount: imgsByProp.get(row.id)?.length ?? 0,
+      imageCount,
+      inquiryCount: inquiryCountsKnown ? inquiryCountByProp.get(row.id) ?? 0 : null,
+      completionPercent: completionUnavailable
+        ? null
+        : Math.round(
+            (completionItems.filter((item) => item.ok).length /
+              completionItems.length) *
+              100
+          ),
+      completionMissing: completionUnavailable
+        ? []
+        : completionItems
+            .filter((item) => !item.ok)
+            .map((item) => item.label),
       latestDecision: latestVr?.decision ?? null,
       latestReviewNotes: latestVr?.review_notes ?? null,
     };
   });
 
-  return { counts, properties };
+  return { counts, properties, portfolioComplete, inventoryComplete: portfolioComplete && inventoryKnown, hasError: childReadFailed };
 }
 
 export async function getOwnerPropertyDetail(
@@ -503,6 +673,18 @@ export async function getOwnerPropertyDetail(
   const hasPendingVerification = verificationRecords.some(
     (vr) => vr.decision === "pending"
   );
+  const pendingRecord = verificationRecords.find(
+    (vr) => vr.decision === "pending"
+  );
+  const pendingAgeDays = pendingRecord
+    ? Math.max(
+        0,
+        Math.floor(
+          (Date.now() - new Date(pendingRecord.created_at).getTime()) /
+            (1000 * 60 * 60 * 24)
+        )
+      )
+    : null;
   const status = prop.status as DbPropertyStatus;
   const isArchived = prop.archived_at !== null;
   const isSuspended = status === "suspended";
@@ -570,6 +752,7 @@ export async function getOwnerPropertyDetail(
     selectedAmenities,
     verificationRecords,
     hasPendingVerification,
+    pendingAgeDays,
     canDeleteDraft,
     readiness: {
       hasHostDisplayName,

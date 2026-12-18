@@ -1,15 +1,19 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BedDouble,
   CheckCircle2,
+  Eye,
   FileText,
   Image as ImageIcon,
   Send,
   Sparkles,
+  X,
 } from "lucide-react";
 import { AmenitiesSelector } from "@/components/owner/AmenitiesSelector";
 import { PropertyDetailsForm } from "@/components/owner/PropertyDetailsForm";
@@ -34,6 +38,8 @@ interface OwnerPropertyWorkspaceProps {
   ownerId: string;
   initialHostDisplayName: string | null;
   justCreated?: boolean;
+  initialPreview?: boolean;
+  returnHref?: string;
 }
 
 type WorkspaceTab = "details" | "rooms" | "amenities" | "photos" | "submit";
@@ -49,10 +55,14 @@ export function OwnerPropertyWorkspace({
   ownerId,
   initialHostDisplayName,
   justCreated,
+  initialPreview = false,
+  returnHref = "/owner/properties",
 }: OwnerPropertyWorkspaceProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(
     justCreated ? "rooms" : "details"
   );
+  const [showPreview, setShowPreview] = useState(initialPreview);
   const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>(
     {}
   );
@@ -104,7 +114,7 @@ export function OwnerPropertyWorkspace({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/owner/properties"
+          href={returnHref}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -119,7 +129,34 @@ export function OwnerPropertyWorkspace({
         </span>
       </div>
 
-      {justCreated ? (
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setShowPreview((value) => !value)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {showPreview ? (
+            <>
+              <X className="h-4 w-4" aria-hidden="true" />
+              Close private preview
+            </>
+          ) : (
+            <>
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              Private owner preview
+            </>
+          )}
+        </button>
+      </div>
+
+      {showPreview && (
+        <OwnerPropertyPreview
+          property={property}
+          onClose={() => setShowPreview(false)}
+        />
+      )}
+      <div hidden={showPreview} className="min-w-0 space-y-6">
+          {justCreated ? (
         <div
           role="status"
           className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950"
@@ -131,7 +168,7 @@ export function OwnerPropertyWorkspace({
             for verification.
           </div>
         </div>
-      ) : null}
+          ) : null}
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -144,7 +181,7 @@ export function OwnerPropertyWorkspace({
             {property.slug}
           </span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
           {property.title}
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -188,14 +225,9 @@ export function OwnerPropertyWorkspace({
         })}
       </div>
 
-      <div
-        id={`owner-workspace-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`owner-workspace-tab-${activeTab}`}
-        tabIndex={0}
-      >
-        {activeTab === "details" ? (
+        <div id="owner-workspace-panel-details" role="tabpanel" aria-labelledby="owner-workspace-tab-details" tabIndex={0} hidden={activeTab !== "details"}>
           <PropertyDetailsForm
+            key={property.updated_at}
             mode="edit"
             cities={cities}
             colleges={colleges}
@@ -203,9 +235,9 @@ export function OwnerPropertyWorkspace({
             canEditMaterialDetails={property.permissions.canEditMaterialDetails}
             canToggleAvailability={property.permissions.canToggleAvailability}
           />
-        ) : null}
+</div>
 
-        {activeTab === "rooms" ? (
+        <div id="owner-workspace-panel-rooms" role="tabpanel" aria-labelledby="owner-workspace-tab-rooms" tabIndex={0} hidden={activeTab !== "rooms"}>
           <RoomOptionsManager
             propertyId={property.id}
             propertyStatus={property.status}
@@ -214,18 +246,18 @@ export function OwnerPropertyWorkspace({
             rooms={property.rooms}
             canAddRooms={property.permissions.canAddRooms}
           />
-        ) : null}
+</div>
 
-        {activeTab === "amenities" ? (
+        <div id="owner-workspace-panel-amenities" role="tabpanel" aria-labelledby="owner-workspace-tab-amenities" tabIndex={0} hidden={activeTab !== "amenities"}>
           <AmenitiesSelector
             propertyId={property.id}
             amenitiesCatalog={amenitiesCatalog}
             selectedAmenities={property.selectedAmenities}
             canManageAmenities={property.permissions.canManageAmenities}
           />
-        ) : null}
+</div>
 
-        {activeTab === "photos" ? (
+        <div id="owner-workspace-panel-photos" role="tabpanel" aria-labelledby="owner-workspace-tab-photos" tabIndex={0} hidden={activeTab !== "photos"}>
           <PropertyImagesManager
             propertyId={property.id}
             ownerId={ownerId}
@@ -234,16 +266,94 @@ export function OwnerPropertyWorkspace({
             canUploadImages={property.permissions.canUploadImages}
             images={property.images}
           />
-        ) : null}
+</div>
 
-        {activeTab === "submit" ? (
+        <div id="owner-workspace-panel-submit" role="tabpanel" aria-labelledby="owner-workspace-tab-submit" tabIndex={0} hidden={activeTab !== "submit"}>
           <PropertyVerificationPanel
             property={property}
             ownerId={ownerId}
             initialHostDisplayName={initialHostDisplayName}
+            onNavigate={(section) => {
+              if (section === "brand") {
+                router.push("/owner#owner-brand");
+              } else {
+                setActiveTab(section);
+              }
+            }}
           />
-        ) : null}
+</div>
       </div>
     </div>
+  );
+}
+
+function OwnerPropertyPreview({
+  property,
+  onClose,
+}: {
+  property: OwnerPropertyDetail;
+  onClose: () => void;
+}) {
+  const cover = property.images.find((image) => image.is_cover) ?? property.images[0];
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <div className="relative aspect-[16/7] overflow-hidden bg-muted">
+        {cover?.signedUrl ? (
+          <Image
+            src={cover.signedUrl}
+            alt={property.title}
+            fill
+            unoptimized
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            No property photo available
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-background/95 px-3 text-xs font-semibold text-foreground shadow-sm"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+          Close preview
+        </button>
+      </div>
+      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.55fr)]">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+            Private owner preview
+          </p>
+          <h2 className="mt-1 text-2xl font-bold text-foreground">
+            {property.title}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {property.locality}, {property.city_name}
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            {property.description}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-background p-4">
+          <h3 className="text-sm font-bold text-foreground">Room inventory</h3>
+          <div className="mt-3 space-y-2">
+            {property.rooms.map((room) => (
+              <div
+                key={room.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+              >
+                <span className="truncate text-xs font-semibold text-foreground">
+                  {room.label}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {room.available_beds}/{room.total_beds} beds
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 import {
   createPropertyDraftAction,
@@ -54,6 +55,7 @@ export function PropertyDetailsForm({
   canEditMaterialDetails,
   canToggleAvailability,
 }: PropertyDetailsFormProps) {
+  const router = useRouter();
   const actionFn =
     mode === "create" ? createPropertyDraftAction : updatePropertyDetailsAction;
   const [state, formAction, isPending] = useActionState(
@@ -89,6 +91,67 @@ export function PropertyDetailsForm({
     property?.is_available ?? false
   );
   const [clientError, setClientError] = useState<string | null>(null);
+
+  const initialValues = useMemo(
+    () => ({
+      title: property?.title ?? "",
+      propertyType: property?.property_type ?? ("hostel" as DbPropertyType),
+      genderPolicy: property?.gender_policy ?? ("boys" as DbGenderPolicy),
+      cityId: defaultCityId,
+      nearbyCollegeId: property?.nearby_college_id ?? "",
+      locality: property?.locality ?? "",
+      addressLine: property?.address_line ?? "",
+      postalCode: property?.postal_code ?? "",
+      nearbyLandmark: property?.nearby_landmark ?? "",
+      description: property?.description ?? "",
+      isAvailable: property?.is_available ?? false,
+    }),
+    [property, defaultCityId]
+  );
+  const isDirty =
+    mode === "edit" &&
+    (title !== initialValues.title ||
+      propertyType !== initialValues.propertyType ||
+      genderPolicy !== initialValues.genderPolicy ||
+      cityId !== initialValues.cityId ||
+      nearbyCollegeId !== initialValues.nearbyCollegeId ||
+      locality !== initialValues.locality ||
+      addressLine !== initialValues.addressLine ||
+      postalCode !== initialValues.postalCode ||
+      nearbyLandmark !== initialValues.nearbyLandmark ||
+      description !== initialValues.description ||
+      isAvailable !== initialValues.isAvailable);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  useEffect(() => {
+    if (state.status === "success") {
+      router.refresh();
+    }
+  }, [state.status, router]);
+
+  const resetForm = () => {
+    setTitle(initialValues.title);
+    setPropertyType(initialValues.propertyType);
+    setGenderPolicy(initialValues.genderPolicy);
+    setCityId(initialValues.cityId);
+    setNearbyCollegeId(initialValues.nearbyCollegeId);
+    setLocality(initialValues.locality);
+    setAddressLine(initialValues.addressLine);
+    setPostalCode(initialValues.postalCode);
+    setNearbyLandmark(initialValues.nearbyLandmark);
+    setDescription(initialValues.description);
+    setIsAvailable(initialValues.isAvailable);
+    setClientError(null);
+  };
 
   const filteredColleges = useMemo(
     () => colleges.filter((col) => col.city_id === cityId),
@@ -494,7 +557,18 @@ export function PropertyDetailsForm({
               ? "Starts as a private Draft so you can add room options, amenities, and photos next."
               : "Changes save directly to your listing."}
           </p>
-          <Button type="submit" disabled={isPending}>
+          <div className="flex items-center gap-2">
+            {mode === "edit" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={!isDirty || isPending}
+                onClick={resetForm}
+              >
+                Cancel
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={isPending}>
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -512,7 +586,8 @@ export function PropertyDetailsForm({
                 </span>
               </>
             )}
-          </Button>
+            </Button>
+          </div>
         </div>
       ) : null}
     </form>
