@@ -93,6 +93,7 @@ function isRouteActive(
  * clean grouped drawer.
  */
 export function PortalNavShell({
+  role,
   roleLabel,
   displayName,
   email,
@@ -105,6 +106,7 @@ export function PortalNavShell({
   realtimeListenerSlot,
 }: PortalNavShellProps) {
   const pathname = usePathname();
+  const isOwner = role === "owner";
   const [openMenu, setOpenMenu] = useState<{
     kind: "account" | "mobile";
     path: string | null;
@@ -184,12 +186,12 @@ export function PortalNavShell({
 
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Left: Brand + 4 Prioritized Primary Links */}
-        <div className="flex min-w-0 items-center gap-5 lg:gap-7">
+        <div className={cn("flex min-w-0 items-center gap-5", isOwner ? "min-[1100px]:gap-4 xl:gap-7" : "lg:gap-7")}>
           <BrandLogo onClick={() => setOpenMenu(null)} />
 
           <nav
             aria-label={navAriaLabel}
-            className="hidden items-center gap-1 lg:flex"
+            className={cn("hidden items-center gap-1", isOwner ? "min-[1100px]:flex" : "lg:flex")}
           >
             {primaryItems.map((item) => {
               const Icon = ICON_MAP[item.icon];
@@ -202,7 +204,8 @@ export function PortalNavShell({
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isOwner ? "px-2 xl:px-3" : "px-3",
                     isCtaItem
                       ? isActive
                         ? "bg-primary-pressed text-primary-foreground shadow-2xs"
@@ -234,14 +237,15 @@ export function PortalNavShell({
             aria-label="Notifications"
             aria-current={isNotificationsActive ? "page" : undefined}
             className={cn(
-              "relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-10 lg:px-3",
+              "relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-3",
+              isOwner ? "min-[1100px]:h-10" : "lg:h-10",
               isNotificationsActive
                 ? "border-primary/40 bg-secondary text-secondary-foreground"
                 : "border-border bg-card text-foreground hover:bg-muted"
             )}
           >
             <Bell className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="sr-only lg:not-sr-only lg:text-xs lg:font-semibold">
+            <span className={cn("sr-only text-xs font-semibold", isOwner ? "xl:not-sr-only" : "lg:not-sr-only")}>
               Notifications
             </span>
             {notificationBadgeSlot}
@@ -250,7 +254,7 @@ export function PortalNavShell({
           {/* Desktop Grouped Account & Support Disclosure */}
           <div
             ref={accountContainerRef}
-            className="relative hidden lg:block"
+            className={cn("relative hidden", isOwner ? "min-[1100px]:block" : "lg:block")}
             onBlur={(event) => {
               if (
                 !event.currentTarget.contains(event.relatedTarget as Node | null)
@@ -264,6 +268,7 @@ export function PortalNavShell({
             <button
               ref={accountTriggerRef}
               type="button"
+              aria-label={isOwner ? displayName + " account and support" : undefined}
               aria-expanded={accountMenuOpen}
               aria-controls={accountMenuId}
               onClick={() =>
@@ -283,7 +288,7 @@ export function PortalNavShell({
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                 {initialLetter}
               </span>
-              <span className="max-w-[130px] truncate text-xs font-semibold">
+              <span className={cn("max-w-[130px] truncate text-xs font-semibold", isOwner && "hidden xl:block")}>
                 {displayName}
               </span>
               <ChevronDown
@@ -398,7 +403,10 @@ export function PortalNavShell({
                   : { kind: "mobile", path: pathname }
               )
             }
-            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            className={cn(
+              "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isOwner ? "min-[1100px]:hidden" : "lg:hidden"
+            )}
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -413,7 +421,10 @@ export function PortalNavShell({
       {mobileMenuOpen ? (
         <div
           id={mobileDrawerId}
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card px-4 py-4 shadow-md lg:hidden"
+          className={cn(
+            "max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card px-4 py-4 shadow-md",
+            isOwner ? "min-[1100px]:hidden" : "lg:hidden"
+          )}
         >
           <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/40 px-3 py-2.5">
             <div className="min-w-0">
