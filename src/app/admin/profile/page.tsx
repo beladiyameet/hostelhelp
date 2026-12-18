@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth/session";
 
 async function AdminProfileContent() {
   const user = await requireRole(["admin"], "/admin/profile");
-  const stats = await getAdminOverviewStats();
+  const stats = await getAdminOverviewStats({ lite: true });
 
   return (
     <AdminShell

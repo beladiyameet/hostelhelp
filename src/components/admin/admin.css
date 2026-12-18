@@ -1,0 +1,107 @@
+.admin-workspace {
+  --background: #f7f8fa;
+  --foreground: #20364b;
+  --card: #fff;
+  --card-foreground: #20364b;
+  --primary: #315675;
+  --primary-foreground: #fff;
+  --secondary: #eaf1f8;
+  --secondary-foreground: #20364b;
+  --muted: #f1f5f9;
+  --muted-foreground: #556980;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #315675;
+  color: var(--foreground);
+  background: var(--background);
+}
+.admin-workspace :where(.admin-panel, [data-slot="card"]) {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 2px 4px #20364b06;
+}
+.admin-workspace .admin-panel { padding: 1rem; }
+.admin-workspace .admin-welcome {
+  background: linear-gradient(112deg, #ebf2f9, #f6f8fc 76%, #eff1fb);
+  border-color: #dbe6f1;
+}
+@media (min-width: 40rem) {
+  .admin-workspace .admin-panel { padding: 1.25rem; }
+}
+.admin-workspace :where(input:not([type=checkbox],[type=radio],[type=file]), select, textarea) {
+  max-width: 100%;
+  border-radius: 10px;
+}
+.admin-workspace :where(form[method="get" i], form[method="get" i] > div) { min-width: 0; }
+.admin-workspace :where(th) { background: var(--muted); color: var(--muted-foreground); }
+.admin-workspace :where(tbody tr:hover) { background: #f8fafc; }
+.admin-workspace :where(a,button,summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.admin-workspace main :where([role="dialog"] > div:not([aria-hidden])) {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-workspace :where(a,button,summary,tbody tr) {
+    transition: background-color 160ms, border-color 160ms, box-shadow 160ms, color 160ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace :where(a,button,summary,svg) { transition: none; animation: none; }
+}
+
+.admin-workspace aside { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.admin-workspace .admin-account[open] summary {
+  background: #dce7f1;
+  border-color: #9cb3ca;
+}
+.admin-workspace .admin-account[open] summary svg { transform: rotate(180deg); }
+.admin-workspace .admin-account :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  padding: .625rem .75rem;
+  border-radius: .625rem;
+  font-weight: 500;
+}
+.admin-workspace .admin-account :is(a, button) svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--primary);
+}
+.admin-workspace .admin-account :is(a, button):is(:hover, :focus-visible) { background: var(--muted); }
+.admin-workspace main thead th {
+  background: #f1f5fa;
+  color: #465e76;
+  letter-spacing: .045em;
+  padding-block: .875rem;
+}
+.admin-workspace main tbody tr + tr { border-top: 1px solid var(--border); }
+.admin-workspace main tbody tr:is(:hover, :focus-within) { background-color: #f0f6fc; }
+.admin-workspace main tbody tr:is(:hover, :focus-within) > td:first-child {
+  box-shadow: inset 3px 0 var(--primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-workspace .admin-account summary svg { transition: transform 180ms ease; }
+  .admin-workspace .admin-account[open] > div {
+    transform-origin: top right;
+    animation: admin-menu-in 170ms ease-out;
+  }
+  .admin-workspace main section[aria-label="Overview"] > a {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .admin-workspace main section[aria-label="Overview"] > a:is(:hover, :focus-visible) {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgb(33 59 85 / 9%);
+  }
+  .admin-workspace main tbody td:first-child { transition: box-shadow 160ms ease; }
+}
+@keyframes admin-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}

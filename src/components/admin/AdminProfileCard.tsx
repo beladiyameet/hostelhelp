@@ -13,11 +13,11 @@ interface AdminProfileCardProps {
  */
 export function AdminProfileCard({ user }: AdminProfileCardProps) {
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-3">
+      <Card className="min-w-0 xl:col-span-2">
         <CardHeader className="pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -61,7 +61,7 @@ export function AdminProfileCard({ user }: AdminProfileCardProps) {
               </dt>
               <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-foreground">
                 <Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                <span>{user.email}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{user.email}</span>
               </dd>
             </div>
             <div>
