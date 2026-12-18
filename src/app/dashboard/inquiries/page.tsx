@@ -5,7 +5,7 @@ import { InquiryListView } from "@/components/inquiries/InquiryListView";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { requireRole } from "@/lib/auth/session";
 import {
-  getSeekerInquiries,
+  getSeekerInquiryListResult,
   getUnreadInboxCounts,
 } from "@/lib/inquiries/data";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 async function SeekerInquiriesContent() {
   const user = await requireRole(["seeker"], "/dashboard/inquiries");
   const [inquiries, unreadCounts] = await Promise.all([
-    getSeekerInquiries(),
+    getSeekerInquiryListResult(),
     getUnreadInboxCounts(),
   ]);
 
@@ -28,7 +28,8 @@ async function SeekerInquiriesContent() {
       <main className="hh-portal-main">
         <InquiryListView
           viewerRole="seeker"
-          items={inquiries}
+          items={inquiries.items}
+          hasError={inquiries.hasError}
           totalUnread={unreadCounts.totalUnread}
         />
       </main>

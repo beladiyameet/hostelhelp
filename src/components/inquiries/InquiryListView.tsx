@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -24,6 +25,13 @@ import {
   type InquiryStatus,
 } from "@/lib/inquiries/constants";
 import type { InquiryListItem } from "@/lib/inquiries/data";
+import {
+  buildInquiryInboxHref,
+  filterInquiryInbox,
+  getInquiryInboxEmptyState,
+  readInquiryInboxFilters,
+  type InquiryInboxFilters,
+} from "@/lib/inquiries/inbox-filters";
 import { cn } from "@/lib/utils";
 
 interface InquiryListViewProps {
@@ -31,6 +39,7 @@ interface InquiryListViewProps {
   items: InquiryListItem[];
   totalUnread: number;
   pendingResponseCount?: number;
+  hasError?: boolean;
 }
 
 function formatUserTypeLabel(userType: string | null): string | null {
@@ -44,8 +53,32 @@ export function InquiryListView({
   items,
   totalUnread,
   pendingResponseCount = 0,
+  hasError = false,
 }: InquiryListViewProps) {
-  const [statusFilter, setStatusFilter] = useState<"all" | InquiryStatus>("all");
+  const searchParams = useSearchParams();
+  const [filters, setFilters] = useState(() => readInquiryInboxFilters(searchParams));
+  const { status: statusFilter, search: searchText, unreadOnly } = filters;
+  const basePath = viewerRole === "seeker" ? "/dashboard/inquiries" : "/owner/inquiries";
+
+  useEffect(() => {
+    if (viewerRole !== "seeker") return;
+    const restoreFilters = () => {
+      setFilters(readInquiryInboxFilters(new URLSearchParams(window.location.search)));
+    };
+    window.addEventListener("popstate", restoreFilters);
+    return () => window.removeEventListener("popstate", restoreFilters);
+  }, [viewerRole]);
+
+  const updateFilters = (next: InquiryInboxFilters, replace = false) => {
+    setFilters(next);
+    if (viewerRole !== "seeker") return;
+    const href = buildInquiryInboxHref(next);
+    if (href === window.location.pathname + window.location.search) return;
+    if (replace) window.history.replaceState(null, "", href);
+    else window.history.pushState(null, "", href);
+  };
+
+  const clearFilters = () => updateFilters({ status: "all", search: "", unreadOnly: false });
 
   const statusCounts = useMemo(() => {
     const map = new Map<InquiryStatus, number>();
@@ -58,13 +91,10 @@ export function InquiryListView({
     return map;
   }, [items]);
 
-  const filteredItems = useMemo(() => {
-    if (statusFilter === "all") return items;
-    return items.filter((item) => item.status === statusFilter);
-  }, [items, statusFilter]);
-
-  const basePath =
-    viewerRole === "seeker" ? "/dashboard/inquiries" : "/owner/inquiries";
+  const filteredItems = useMemo(() => filterInquiryInbox(items, filters), [items, filters]);
+  const filterActive = statusFilter !== "all" || unreadOnly || Boolean(searchText.trim());
+  const filteredEmptyState = filterActive ? getInquiryInboxEmptyState(filters) : null;
+  const currentReturn = viewerRole === "seeker" ? buildInquiryInboxHref(filters) : basePath;
 
   return (
     <div className="space-y-6">
@@ -115,6 +145,38 @@ export function InquiryListView({
         </div>
       </div>
 
+      {viewerRole === "seeker" ? (
+        <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <label>
+            <span className="sr-only">Search inquiries</span>
+            <input
+              value={searchText}
+              onChange={(event) => {
+                updateFilters({ ...filters, search: event.target.value }, true);
+              }}
+              placeholder="Search property or message"
+              className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </label>
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={unreadOnly}
+              onChange={(event) => {
+                updateFilters({ ...filters, unreadOnly: event.target.checked });
+              }}
+              className="h-4 w-4 accent-primary"
+            />
+            Unread only
+          </label>
+          {filterActive && filteredItems.length > 0 && (
+            <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      ) : null}
+
       {/* Status Filter Pills */}
       {items.length > 0 && (
         <div
@@ -126,7 +188,9 @@ export function InquiryListView({
             type="button"
             role="tab"
             aria-selected={statusFilter === "all"}
-            onClick={() => setStatusFilter("all")}
+            onClick={() => {
+              updateFilters({ ...filters, status: "all" });
+            }}
             className={cn(
               "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
               statusFilter === "all"
@@ -146,7 +210,9 @@ export function InquiryListView({
                 type="button"
                 role="tab"
                 aria-selected={statusFilter === status}
-                onClick={() => setStatusFilter(status)}
+                onClick={() => {
+                  updateFilters({ ...filters, status });
+                }}
                 className={cn(
                   "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                   statusFilter === status
@@ -163,7 +229,23 @@ export function InquiryListView({
       )}
 
       {/* Empty States */}
-      {items.length === 0 ? (
+      {hasError ? (
+        <Card>
+          <CardContent className="p-6 text-sm text-muted-foreground" role="alert">
+            We couldn’t load your inquiries. Refresh this page to try again.
+          </CardContent>
+        </Card>
+      ) : filteredItems.length === 0 && filteredEmptyState ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center" role="status">
+            <h2 className="font-semibold">{filteredEmptyState.title}</h2>
+            <p className="text-sm text-muted-foreground">{filteredEmptyState.description}</p>
+            <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+              {filteredEmptyState.action}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : items.length === 0 ? (
         <EmptyStateCard
           data-testid="inquiries-empty-state"
           icon={<Inbox className="h-6 w-6" aria-hidden="true" />}
@@ -187,28 +269,11 @@ export function InquiryListView({
                 }
           }
         />
-      ) : filteredItems.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-            <p className="text-sm font-medium text-muted-foreground">
-              No inquiries found with status &ldquo;
-              {INQUIRY_STATUS_META[statusFilter as InquiryStatus].label}&rdquo;.
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setStatusFilter("all")}
-            >
-              Show All Inquiries
-            </Button>
-          </CardContent>
-        </Card>
       ) : (
         <div className="space-y-3" data-testid="inquiries-list">
           {filteredItems.map((item) => {
             const href = item.conversationId
-              ? `${basePath}/${item.conversationId}`
+              ? `${basePath}/${item.conversationId}?returnTo=${encodeURIComponent(currentReturn)}`
               : basePath;
             const counterpartyName =
               viewerRole === "seeker"

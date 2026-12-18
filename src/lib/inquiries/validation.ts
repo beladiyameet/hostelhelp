@@ -373,6 +373,32 @@ export function canRoleTransitionInquiryStatus(
   );
 }
 
+export function getSafeInquiryInboxReturn(
+  raw: string | string[] | undefined
+): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (
+    !value ||
+    !value.startsWith("/dashboard/inquiries") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/dashboard/inquiries";
+  }
+  try {
+    const url = new URL(value, "https://hostelhelp.local");
+    if (
+      url.origin !== "https://hostelhelp.local" ||
+      url.pathname !== "/dashboard/inquiries"
+    ) {
+      return "/dashboard/inquiries";
+    }
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return "/dashboard/inquiries";
+  }
+}
+
 export function resolveEffectiveRoomOptionId(
   contextRoomOptionId: string | null | undefined,
   localRoomOptionId: string

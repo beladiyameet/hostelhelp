@@ -10,6 +10,7 @@ import {
   getConversationMessages,
 } from "@/lib/inquiries/data";
 import { isValidUuid } from "@/lib/inquiries/validation";
+import { getSafeInquiryInboxReturn } from "@/lib/inquiries/validation";
 
 export const metadata: Metadata = {
   title: "Conversation | HostelHelp",
@@ -19,10 +20,14 @@ export const metadata: Metadata = {
 
 async function SeekerConversationContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
+  const rawSearchParams = await searchParams;
+  const backHref = getSafeInquiryInboxReturn(rawSearchParams.returnTo);
   const user = await requireRole(["seeker"], `/dashboard/inquiries/${id}`);
 
   if (!isValidUuid(id)) {
@@ -47,7 +52,7 @@ async function SeekerConversationContent({
           initialDetail={detail}
           initialMessagesPage={messagesPage}
           currentUserId={user.id}
-          backHref="/dashboard/inquiries"
+          backHref={backHref}
         />
       </main>
     </div>
@@ -56,12 +61,14 @@ async function SeekerConversationContent({
 
 export default function SeekerConversationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
     <Suspense fallback={<PortalLoadingShell variant="detail" />}>
-      <SeekerConversationContent params={params} />
+      <SeekerConversationContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

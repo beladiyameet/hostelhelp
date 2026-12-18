@@ -1,3 +1,4 @@
+import { buildInquiryInboxHref, filterInquiryInbox, getInquiryInboxEmptyState, readInquiryInboxFilters } from "@/lib/inquiries/inbox-filters";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/lib/inquiries/constants";
 import {
   mapInquiryDbError,
+  getSafeInquiryInboxReturn,
   resolveEffectiveRoomOptionId,
   validateCreateInquiryInput,
 } from "@/lib/inquiries/validation";
@@ -152,5 +154,42 @@ describe("Property Inquiry Room Selection Resolution", () => {
       resolveEffectiveRoomOptionId(undefined, "room-b"),
       "room-b"
     );
+  });
+
+  describe("Seeker inquiry inbox return safety", () => {
+    it("accepts only internal inbox destinations", () => {
+      assert.equal(
+        getSafeInquiryInboxReturn("/dashboard/inquiries?status=open&q=svnit"),
+        "/dashboard/inquiries?status=open&q=svnit"
+      );
+      assert.equal(getSafeInquiryInboxReturn("https://example.com/dashboard/inquiries"), "/dashboard/inquiries");
+    assert.equal(getSafeInquiryInboxReturn("/dashboard/inquiries/another-thread"), "/dashboard/inquiries");
+      assert.equal(getSafeInquiryInboxReturn("//example.com/dashboard/inquiries"), "/dashboard/inquiries");
+    });
+  });
+});
+
+describe("Seeker unread inquiry filters", () => {
+  const read = { status: "open", unreadCount: 0, initialMessage: "Twin room", property: null, roomOption: null } as const;
+  const unread = { ...read, status: "responded", unreadCount: 2 } as const;
+
+  it("handles zero unread results with the all-status filter without a status-label lookup", () => {
+    const filters = readInquiryInboxFilters(new URLSearchParams("unread=1"));
+    assert.deepEqual(filterInquiryInbox([read], filters), []);
+    assert.equal(getInquiryInboxEmptyState(filters).action, "View all inquiries");
+  });
+
+  it("keeps only unread matches and combines status and search", () => {
+    const filters = readInquiryInboxFilters(new URLSearchParams("unread=1&q=twin&status=responded"));
+    assert.deepEqual(filterInquiryInbox([read, unread], filters), [unread]);
+    assert.deepEqual(filterInquiryInbox([read, unread], { ...filters, search: "single" }), []);
+    assert.equal(getInquiryInboxEmptyState(filters).action, "Clear filters");
+    assert.equal(buildInquiryInboxHref(filters), "/dashboard/inquiries?status=responded&q=twin&unread=1");
+  });
+
+  it("falls back for invalid and duplicate filter values", () => {
+    const filters = readInquiryInboxFilters(new URLSearchParams("status=bogus&unread=2&unread=1"));
+    assert.deepEqual(filters, { status: "all", search: "", unreadOnly: false });
+    assert.equal(buildInquiryInboxHref(filters), "/dashboard/inquiries");
   });
 });

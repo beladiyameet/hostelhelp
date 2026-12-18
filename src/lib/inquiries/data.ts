@@ -142,6 +142,7 @@ export interface UnreadInboxCounts {
   totalUnread: number;
   conversationsWithUnread: number;
   pendingResponseCount: number;
+  hasError?: boolean;
 }
 
 interface RawInquiryRow {
@@ -415,10 +416,17 @@ export async function getSeekerInquiries(options?: {
   status?: InquiryStatus;
   limit?: number;
 }): Promise<InquiryListItem[]> {
+  return (await getSeekerInquiryListResult(options)).items;
+}
+
+export async function getSeekerInquiryListResult(options?: {
+  status?: InquiryStatus;
+  limit?: number;
+}): Promise<{ items: InquiryListItem[]; hasError: boolean }> {
   await connection();
   const user = await getCurrentUser();
   if (!user || user.role !== "seeker") {
-    return [];
+    return { items: [], hasError: false };
   }
 
   const supabase = await createClient();
@@ -437,10 +445,10 @@ export async function getSeekerInquiries(options?: {
 
   const { data, error } = await query;
   if (error || !data) {
-    return [];
+    return { items: [], hasError: true };
   }
 
-  return hydrateInquiryList(data as RawInquiryRow[], "seeker");
+  return { items: await hydrateInquiryList(data as RawInquiryRow[], "seeker"), hasError: false };
 }
 
 /**
@@ -842,6 +850,7 @@ export async function getUnreadInboxCounts(): Promise<UnreadInboxCounts> {
       totalUnread: 0,
       conversationsWithUnread: 0,
       pendingResponseCount: 0,
+      hasError: false,
     };
   }
 
@@ -878,5 +887,6 @@ export async function getUnreadInboxCounts(): Promise<UnreadInboxCounts> {
     totalUnread,
     conversationsWithUnread: rows.length,
     pendingResponseCount,
+    hasError: Boolean(convRes.error || openInquiriesRes.error),
   };
 }
