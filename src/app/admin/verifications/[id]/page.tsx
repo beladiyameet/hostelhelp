@@ -39,7 +39,7 @@ import { requireRole } from "@/lib/auth/session";
 
 interface VerificationDetailPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ returnTo?: string }>;
+  searchParams: Promise<{ returnTo?: string; verificationId?: string }>;
 }
 
 function formatDateTime(iso: string | null): string {
@@ -67,10 +67,11 @@ async function AdminVerificationDetailContent({
 }: VerificationDetailPageProps) {
   const { id } = await params;
   const user = await requireRole(["admin"], `/admin/verifications/${id}`);
-  const [{ returnTo }, detail, stats] = await Promise.all([
-    searchParams,
-    getAdminVerificationDetail(id),
-    getAdminOverviewStats(),
+  const rawSearchParams = await searchParams;
+  const verificationId = rawSearchParams.verificationId;
+  const [detail, stats] = await Promise.all([
+    getAdminVerificationDetail(id, verificationId),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   if (!detail) {
@@ -78,17 +79,25 @@ async function AdminVerificationDetailContent({
   }
 
   const backHref = sanitizeAdminReturnPath(
-    returnTo,
+    rawSearchParams.returnTo,
     "/admin/properties?tab=queue"
   );
   const { property, owner, rooms, images, amenities, verificationRecords } =
     detail;
-  const latestRecord = verificationRecords[0] ?? null;
+  const selectedRecord =
+    verificationRecords.find(
+      (record) => record.id === detail.selectedVerificationId
+    ) ??
+    verificationRecords[0] ??
+    null;
+  const isHistoricalRecord =
+    Boolean(selectedRecord) &&
+    selectedRecord?.id !== verificationRecords[0]?.id;
 
   return (
     <AdminShell
       user={user}
-      activeNav="properties"
+      activeNav="queue"
       title={property.title}
       description={`${property.locality}, ${property.cityName}, ${property.cityState}`}
       badges={getAdminSidebarBadges(stats)}
@@ -124,8 +133,8 @@ async function AdminVerificationDetailContent({
               isVerified={property.isVerified}
               archivedAt={property.archivedAt}
             />
-            {latestRecord ? (
-              <AdminVerificationDecisionBadge decision={latestRecord.decision} />
+            {selectedRecord ? (
+              <AdminVerificationDecisionBadge decision={selectedRecord.decision} />
             ) : null}
             <span className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground">
               {property.isAvailable ? "Accepting Inquiries" : "Paused / Unavailable"}
@@ -245,6 +254,7 @@ async function AdminVerificationDetailContent({
             propertyTitle={property.title}
             images={images}
             verificationRecords={verificationRecords}
+            selectedVerificationId={detail.selectedVerificationId}
           />
 
           {/* Rooms & Availability Card */}
@@ -332,7 +342,7 @@ async function AdminVerificationDetailContent({
                   No verification history yet.
                 </p>
               ) : (
-                verificationRecords.map((record, index) => (
+                verificationRecords.map((record) => (
                   <div
                     key={record.id}
                     className="space-y-2.5 rounded-xl border border-border/80 bg-background/60 p-4"
@@ -340,9 +350,9 @@ async function AdminVerificationDetailContent({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <AdminVerificationDecisionBadge decision={record.decision} />
-                        {index === 0 ? (
+                        {record.id === detail.selectedVerificationId ? (
                           <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                            Latest Submission
+                            {isHistoricalRecord ? "Selected submission · read only" : "Latest submission"}
                           </span>
                         ) : null}
                       </div>
@@ -447,7 +457,8 @@ async function AdminVerificationDetailContent({
             propertyId={property.id}
             propertyTitle={property.title}
             propertyUpdatedAt={property.updatedAt}
-            latestRecord={latestRecord}
+            latestRecord={selectedRecord}
+            readOnly={isHistoricalRecord}
           />
         </div>
       </div>

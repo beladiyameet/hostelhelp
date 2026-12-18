@@ -9,7 +9,7 @@ import {
   type VerificationDecision,
 } from "@/lib/admin/constants";
 import {
-  getAdminCatalogs,
+  getAdminCityOptions,
   getAdminOverviewStats,
   getAdminVerificationQueue,
 } from "@/lib/admin/data";
@@ -58,14 +58,14 @@ async function AdminVerificationsContent({
       search,
       cityId: cityId || null,
     }),
-    getAdminCatalogs(),
-    getAdminOverviewStats(),
+    getAdminCityOptions(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   return (
     <AdminShell
       user={user}
-      activeNav="properties"
+      activeNav="queue"
       title="Verification Queue"
       description="Inspect submitted listings, filter by city or property, and open submissions for checklist review."
       badges={getAdminSidebarBadges(stats)}

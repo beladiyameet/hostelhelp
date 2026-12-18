@@ -38,6 +38,7 @@ interface VerificationReviewWorkspaceProps {
   propertyTitle: string;
   propertyUpdatedAt: string;
   latestRecord: AdminVerificationRecordDetail | null;
+  readOnly?: boolean;
 }
 
 function buildInitialChecklist(
@@ -105,6 +106,12 @@ const DECISION_UI_META: Record<
   },
 };
 
+const REVIEW_NOTE_TEMPLATES = [
+  "Evidence does not match the submitted property details.",
+  "Please upload clearer ownership or registration evidence.",
+  "Room inventory or availability details need correction.",
+];
+
 /**
  * Interactive five-key checklist editor and verification decision submission panel.
  */
@@ -113,6 +120,7 @@ export function VerificationReviewWorkspace({
   propertyTitle,
   propertyUpdatedAt,
   latestRecord,
+  readOnly = false,
 }: VerificationReviewWorkspaceProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -166,7 +174,7 @@ export function VerificationReviewWorkspace({
   }
 
   const permittedDecisions = getPermittedDecisions(latestRecord.decision);
-  const isLocked = permittedDecisions.length === 0;
+  const isLocked = readOnly || permittedDecisions.length === 0;
   const isStaleForApproval =
     new Date(latestRecord.createdAt).getTime() <
     new Date(propertyUpdatedAt).getTime();
@@ -310,10 +318,9 @@ export function VerificationReviewWorkspace({
 
           {isLocked ? (
             <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-              This verification submission is marked{" "}
-              <strong className="text-foreground">Rejected</strong> and cannot
-              transition further. The property owner must update the listing and
-              submit a new verification record.
+              {readOnly
+                ? "This is a historical verification submission. It is read-only and cannot authorize a current moderation decision."
+                : "This verification submission is marked Rejected and cannot transition further. The property owner must update the listing and submit a new verification record."}
             </div>
           ) : null}
 
@@ -502,6 +509,27 @@ export function VerificationReviewWorkspace({
                     }
                     className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   />
+                  <div className="flex flex-wrap gap-1.5">
+                    {REVIEW_NOTE_TEMPLATES.map((template) => (
+                      <button
+                        key={template}
+                        type="button"
+                        onClick={() => {
+                          setReviewNotes(previous => previous.trim() ? previous + "\n" + template : template);
+                          setErrorBanner(null);
+                          setFieldErrors((prev) => {
+                            if (!prev.reviewNotes) return prev;
+                            const next = { ...prev };
+                            delete next.reviewNotes;
+                            return next;
+                          });
+                        }}
+                        className="rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        {template}
+                      </button>
+                    ))}
+                  </div>
 
                   {fieldErrors.reviewNotes ? (
                     <p role="alert" className="text-xs font-semibold text-red-700">

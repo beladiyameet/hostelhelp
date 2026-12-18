@@ -1,3 +1,4 @@
+import { formatAdminWaitingTime } from "@/lib/admin/format";
 import Link from "next/link";
 import {
   Building2,
@@ -263,7 +264,17 @@ export function VerificationQueueView({
       </div>
 
       {/* Submission Cards */}
-      {result.items.length === 0 ? (
+      {result.hasError ? (
+        <Card>
+          <CardContent
+            role="alert"
+            className="p-6 text-sm text-red-800"
+          >
+            Verification submissions could not be loaded. Refresh or retry the
+            queue; no successful zero count was inferred.
+          </CardContent>
+        </Card>
+      ) : result.items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 p-10 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
@@ -290,7 +301,7 @@ export function VerificationQueueView({
         <div className="space-y-3">
           {result.items.map((item) => {
             const checklistSummary = summarizeChecklist(item.checklist);
-            const detailUrl = `/admin/verifications/${item.propertyId}?returnTo=${encodeURIComponent(returnHref)}`;
+            const detailUrl = `/admin/verifications/${item.propertyId}?verificationId=${item.verificationId}&returnTo=${encodeURIComponent(returnHref)}`;
 
             return (
               <Card key={item.verificationId} className="transition-colors hover:border-primary/40">
@@ -333,6 +344,9 @@ export function VerificationQueueView({
                       ) : null}
                       <span>
                         Submitted {formatSubmissionDate(item.createdAt)}
+                        {item.decision === "pending" && Number.isFinite(Date.parse(item.createdAt)) && (
+                          <span className="font-medium text-amber-900"> · {formatAdminWaitingTime(item.createdAt)}</span>
+                        )}
                       </span>
                     </div>
 

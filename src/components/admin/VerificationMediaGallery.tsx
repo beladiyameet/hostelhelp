@@ -20,6 +20,7 @@ interface VerificationMediaGalleryProps {
   propertyTitle: string;
   images: AdminVerificationDetail["images"];
   verificationRecords: AdminVerificationDetail["verificationRecords"];
+  selectedVerificationId: string | null;
 }
 
 function getFileNameFromPath(storagePath: string): string {
@@ -45,6 +46,7 @@ export function VerificationMediaGallery({
   propertyTitle,
   images,
   verificationRecords,
+  selectedVerificationId,
 }: VerificationMediaGalleryProps) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
@@ -61,7 +63,12 @@ export function VerificationMediaGallery({
     setFailedKeys((prev) => ({ ...prev, [key]: true }));
   };
 
-  const latestRecord = verificationRecords[0] ?? null;
+  const latestRecord =
+    verificationRecords.find(
+      (record) => record.id === selectedVerificationId
+    ) ??
+    verificationRecords[0] ??
+    null;
 
   return (
     <div className="space-y-6">
