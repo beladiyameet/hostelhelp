@@ -8,7 +8,9 @@ import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySe
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
-import { getPublicPropertyDetail } from "@/lib/discovery/data";
+import { CompareButton, DeviceTools } from "@/components/discovery/DiscoveryTools";
+import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
+import { recommendations, type PublicListingDetail, getPublicPropertyDetail } from "@/lib/discovery/data";
 import { getSafePropertySearchReturn } from "@/lib/discovery/property-detail-helpers";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getActiveInquiryForPropertyAndSeeker } from "@/lib/inquiries/data";
@@ -77,10 +79,12 @@ async function PropertyDetailContent({
     (property.citySlug ? `/search?city=${encodeURIComponent(property.citySlug)}` : "/search");
 
   return (
+    <>
     <PropertyDetailExperience
       property={property}
       searchReturnPath={safeSearchReturn}
       inquiryAction={inquiryAction}
+      tools={<><CompareButton id={property.id} title={property.title} /><DeviceTools propertyId={property.id} /></>}
       favouriteSlot={
         <Suspense fallback={null}>
           <FavouriteButtonSlot
@@ -110,7 +114,20 @@ async function PropertyDetailContent({
         </Suspense>
       }
     />
+    <Suspense fallback={null}><Similar property={property} /></Suspense>
+    </>
   );
+}
+
+async function Similar({property}:{property:PublicListingDetail}) {
+  const stays = await recommendations(property).catch(()=>[]);
+  if (!stays.length) return null;
+  return <section aria-label="Similar stays" className="mx-auto max-w-7xl px-4 pb-28 sm:px-6 lg:px-8 lg:pb-8">
+    <h2 className="mb-4 text-xl font-bold">Similar stays in {property.cityName}</h2>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {stays.map(listing=><PropertyListingCard key={listing.id} listing={listing} variant="search" />)}
+    </div>
+  </section>;
 }
 
 export default function PropertyDetailPage(props: PropertyDetailPageProps) {

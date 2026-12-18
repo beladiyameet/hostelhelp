@@ -228,6 +228,7 @@ function SearchPropertyCard({
           </Link>
         </div>
       </div>
+      <div className="px-4 pb-3"><CompareButton id={listing.id} title={listing.title} /></div>
     </article>
   );
 }
@@ -585,6 +586,9 @@ export function PropertyListingCard({
           {favouriteSlot}
         </div>
       </CardFooter>
+      {variant !== "home" && <div className="px-4 pb-3"><CompareButton id={listing.id} title={listing.title} /></div>}
     </Card>
   );
 }
+
+import { CompareButton } from "./DiscoveryTools";
