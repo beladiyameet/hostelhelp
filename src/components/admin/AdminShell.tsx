@@ -173,7 +173,7 @@ export function AdminShell({
                 <Link href="/admin/profile"><UserRound aria-hidden />Admin profile</Link>
                 <Link href="/admin/support"><LifeBuoy aria-hidden />Support tickets</Link>
                 <Link href="/"><Compass aria-hidden />Public site<ArrowUpRight className="ml-auto" aria-hidden /></Link>
-                <form action={logoutAction} className="mt-1 border-t border-border pt-1">
+                <form data-signout="" action={logoutAction} className="mt-1 border-t border-border pt-1">
                   <button type="submit"><LogOut aria-hidden />Sign out</button>
                 </form>
               </div>

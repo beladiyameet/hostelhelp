@@ -129,6 +129,8 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
   );
 
   return (
+    <>
+    <DeviceTools search={results.hasError ? undefined : searchReturnPath} />
     <SearchFiltersPanel
       key={filterSyncKey}
       filters={filters}
@@ -138,6 +140,7 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
     >
       {resultContent}
     </SearchFiltersPanel>
+    </>
   );
 }
 
@@ -193,3 +196,5 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
     </div>
   );
 }
+
+import { DeviceTools } from "@/components/discovery/DiscoveryTools";

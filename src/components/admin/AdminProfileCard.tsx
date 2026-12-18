@@ -107,7 +107,7 @@ export function AdminProfileCard({ user }: AdminProfileCardProps) {
             Private property verification evidence URLs expire automatically
             after 5 minutes and are never stored in browser persistence.
           </p>
-          <form action={logoutAction}>
+          <form data-signout="" action={logoutAction}>
             <Button type="submit" variant="outline" className="w-full">
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Logout from Admin Console</span>

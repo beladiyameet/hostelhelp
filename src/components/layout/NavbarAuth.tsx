@@ -44,7 +44,7 @@ export async function NavbarAuth({ layout }: NavbarAuthProps) {
               <span>{portalLabel}</span>
             </Link>
           </Button>
-          <form action={logoutAction} className="w-full">
+          <form data-signout="" action={logoutAction} className="w-full">
             <Button type="submit" variant="secondary" className="w-full">
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Sign Out</span>
@@ -99,7 +99,7 @@ export async function NavbarAuth({ layout }: NavbarAuthProps) {
           List Your Property
         </Link>
       ) : null}
-      <form action={logoutAction} className="mt-1 border-t border-border pt-1">
+      <form data-signout="" action={logoutAction} className="mt-1 border-t border-border pt-1">
         <button type="submit" className={accountAction + " cursor-pointer"}>
           <LogOut className="size-4 shrink-0 text-primary" aria-hidden="true" />
           Sign Out

@@ -240,7 +240,7 @@ function NavListContent({
             <ExternalLink size={16} aria-hidden />
             <span className={collapsed ? "sr-only" : ""}>View public website</span>
           </Link>
-          <form action={logoutAction} className="border-t border-border/80 pt-3">
+          <form data-signout="" action={logoutAction} className="border-t border-border/80 pt-3">
             <button
               type="submit" title="Sign out"
               className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0 lg:py-2.5"

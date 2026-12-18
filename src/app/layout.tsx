@@ -28,7 +28,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
+        <DeviceCleanup />
+        <Suspense fallback={null}><Feedback /></Suspense>
       </body>
     </html>
   );
 }
+
+import { Suspense } from "react";
+import { DeviceCleanup } from "@/components/discovery/DiscoveryTools";
+import { Feedback } from "@/components/ui/Feedback";

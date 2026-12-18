@@ -39,7 +39,7 @@ export function RolePortalShell({
                 <span>Homepage</span>
               </Link>
             </Button>
-            <form action={logoutAction}>
+            <form data-signout="" action={logoutAction}>
               <Button type="submit" variant="ghost" size="sm">
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>Sign Out</span>
