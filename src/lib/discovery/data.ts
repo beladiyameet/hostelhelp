@@ -808,11 +808,11 @@ export async function comparison(values: string[]) {
   if (!rows.length) return [];
   const [listings, rooms] = await Promise.all([
     hydratePublicListingRows(client, rows, false, true),
-    client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath")
+    client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath", { count: "exact" })
       .in("property_id",rows.map(v => v.id)).eq("is_available",true).gt("available_beds",0)
       .is("archived_at",null).order("monthly_rent_inr").order("id")
   ]);
-  if (rooms.error) throw Error("Room data unavailable");
+  if (rooms.error || rooms.count !== rooms.data?.length) throw Error("Room data unavailable");
   return selected.flatMap(id => {
     const listing = listings.find(v => v.id === id);
     const room = pairRoom(rooms.data ?? [],id);
