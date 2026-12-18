@@ -35,6 +35,7 @@ export interface AdminReportsDbClientLike {
       resolution_notes: string | null;
     }) => {
       eq: (column: string, value: string) => {
+        eq: (column: string, value: string) => {
         select: (columns: string) => {
           single: () => PromiseLike<{
             data: {
@@ -46,6 +47,7 @@ export interface AdminReportsDbClientLike {
             } | null;
             error: DbErrorShape | null;
           }>;
+        };
         };
       };
     };
@@ -67,6 +69,7 @@ export interface ModeratedReportOutcome {
 export async function executeAdminReportModeration(params: {
   input: {
     reportId: string;
+    expectedStatus?: string;
     status: string;
     resolutionNotes?: string | null;
   };
@@ -132,6 +135,10 @@ export async function executeAdminReportModeration(params: {
     };
   }
 
+  if (input.expectedStatus !== undefined && existing.status !== input.expectedStatus) {
+    return { ok: false, error: { code: "INVALID_TRANSITION", message: "This report changed. Refresh before deciding." } };
+  }
+
   if (existing.status === "resolved" || existing.status === "dismissed") {
     return {
       ok: false,
@@ -159,6 +166,7 @@ export async function executeAdminReportModeration(params: {
       resolution_notes: resolutionNotes,
     })
     .eq("id", reportId)
+    .eq("status", existing.status)
     .select("id, property_id, status, reviewed_by, updated_at")
     .single();
 

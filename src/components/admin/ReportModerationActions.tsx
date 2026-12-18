@@ -36,6 +36,12 @@ function isNotesRequiredForTarget(target: ReportModerationTargetStatus): boolean
   return target === "resolved" || target === "dismissed";
 }
 
+const REPORT_REASON_TEMPLATES = [
+  "Evidence reviewed; the reported concern was not substantiated.",
+  "The listing details were corrected after review.",
+  "The report requires further owner or property evidence before closure.",
+];
+
 export function ReportModerationActions({
   reportId,
   currentStatus,
@@ -98,6 +104,7 @@ export function ReportModerationActions({
     startTransition(async () => {
       const result = await updateReportStatusAction({
         reportId,
+        expectedStatus: currentStatus,
         status: activeTarget,
         resolutionNotes: trimmedNotes.length > 0 ? trimmedNotes : null,
       });
@@ -307,6 +314,21 @@ export function ReportModerationActions({
                 }
                 className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
+              <div className="flex flex-wrap gap-1.5">
+                {REPORT_REASON_TEMPLATES.map((template) => (
+                  <button
+                    key={template}
+                    type="button"
+                    onClick={() => {
+                      setNotes(template);
+                      setDialogError(null);
+                    }}
+                    className="rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    Use template
+                  </button>
+                ))}
+              </div>
               <div className="flex justify-between text-[11px] text-muted-foreground">
                 <span>
                   {isNotesRequiredForTarget(pendingTarget)

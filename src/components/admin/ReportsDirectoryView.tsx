@@ -1,3 +1,4 @@
+import { formatAdminWaitingTime } from "@/lib/admin/format";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -27,6 +28,9 @@ interface ReportsDirectoryViewProps {
   filters: {
     search: string;
     status: ReportStatus | "all";
+    fromDate: string;
+    toDate: string;
+    sort: "oldest" | "updated";
   };
   basePath?: string;
 }
@@ -40,9 +44,14 @@ function buildReportsQueryString(
   if (filters.status && filters.status !== "all") {
     qs.set("status", filters.status);
   }
+
+  if (filters.fromDate) qs.set("fromDate", filters.fromDate);
+  if (filters.toDate) qs.set("toDate", filters.toDate);
+  if (filters.sort !== "oldest") qs.set("sort", filters.sort);
   if (page > 1) qs.set("page", String(page));
   return qs.toString();
 }
+
 
 export function ReportsDirectoryView({
   result,
@@ -56,7 +65,13 @@ export function ReportsDirectoryView({
 
   const buildStatusHref = (statusValue: ReportStatus | "all") => {
     const query = buildReportsQueryString(
-      { search: filters.search, status: statusValue },
+      {
+        search: filters.search,
+        status: statusValue,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+        sort: filters.sort,
+      },
       1
     );
     return query ? `${basePath}?${query}` : basePath;
@@ -66,7 +81,13 @@ export function ReportsDirectoryView({
   const startIdx =
     result.totalCount === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
   const endIdx = Math.min(result.totalCount, result.page * result.pageSize);
-  const hasActiveFilters = Boolean(filters.search || filters.status !== "all");
+  const hasActiveFilters = Boolean(
+    filters.search ||
+      filters.status !== "all" ||
+      filters.fromDate ||
+      filters.toDate ||
+      filters.sort !== "oldest"
+  );
 
   const statusTabs: { value: ReportStatus | "all"; label: string }[] = [
     { value: "all", label: "All" },
@@ -153,6 +174,56 @@ export function ReportsDirectoryView({
                     {humanizeEnumLabel(status)}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="reports-dir-from"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Submitted From
+              </label>
+              <input
+                id="reports-dir-from"
+                name="fromDate"
+                type="date"
+                defaultValue={filters.fromDate}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="reports-dir-to"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Submitted To
+              </label>
+              <input
+                id="reports-dir-to"
+                name="toDate"
+                type="date"
+                defaultValue={filters.toDate}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="reports-dir-sort"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Sort
+              </label>
+              <select
+                id="reports-dir-sort"
+                name="sort"
+                defaultValue={filters.sort}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              >
+                <option value="oldest">Oldest pending first</option>
+                <option value="updated">Recently updated</option>
               </select>
             </div>
 
@@ -297,6 +368,7 @@ export function ReportsDirectoryView({
 
                       <td className="px-4 py-3.5 align-top text-xs text-muted-foreground">
                         {formatAdminDate(item.createdAt)}
+                        <span className="block">{item.status !== "resolved" && item.status !== "dismissed" && formatAdminWaitingTime(item.createdAt)}</span>
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
@@ -342,6 +414,7 @@ export function ReportsDirectoryView({
                       <AdminReportStatusBadge status={item.status} />
                       <span className="text-xs text-muted-foreground">
                         {formatAdminDate(item.createdAt)}
+                        <span className="block">{item.status !== "resolved" && item.status !== "dismissed" && formatAdminWaitingTime(item.createdAt)}</span>
                       </span>
                     </div>
 

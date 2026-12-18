@@ -558,6 +558,7 @@ export async function moderatePropertyLifecycleAction(input: {
  * Moderates an existing property report under reports_auth_update RLS and guard_reports_before_write().
  */
 export async function updateReportStatusAction(input: {
+  expectedStatus: string;
   reportId: string;
   status: string;
   resolutionNotes?: string | null;

@@ -12,6 +12,9 @@ interface AdminReportsPageProps {
     page?: string;
     search?: string;
     status?: string;
+    fromDate?: string;
+    toDate?: string;
+    sort?: string;
   }>;
 }
 
@@ -29,14 +32,19 @@ async function AdminReportsContent({ searchParams }: AdminReportsPageProps) {
   const page = Number.parseInt(params.page ?? "1", 10);
   const search = sanitizeAdminSearchTerm(params.search);
   const status = parseReportStatusParam(params.status);
+  const sort =
+    params.sort === "updated" ? "updated" : "oldest";
 
   const [reportsResult, stats] = await Promise.all([
     getAdminReports({
       page: Number.isFinite(page) && page >= 1 ? page : 1,
       status,
       search,
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+      sort,
     }),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   return (
@@ -49,7 +57,13 @@ async function AdminReportsContent({ searchParams }: AdminReportsPageProps) {
     >
       <ReportsDirectoryView
         result={reportsResult}
-        filters={{ search, status }}
+        filters={{
+          search,
+          status,
+          fromDate: params.fromDate ?? "",
+          toDate: params.toDate ?? "",
+          sort,
+        }}
       />
     </AdminShell>
   );

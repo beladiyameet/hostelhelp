@@ -46,7 +46,7 @@ async function AdminReportDetailContent({
 
   const [detail, stats] = await Promise.all([
     getAdminReportDetail(id),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   if (!detail) {
