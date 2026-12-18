@@ -222,7 +222,60 @@ describe("Seeker unread inquiry filters", () => {
 
   it("falls back for invalid and duplicate filter values", () => {
     const filters = readInquiryInboxFilters(new URLSearchParams("status=bogus&unread=2&unread=1"));
-    assert.deepEqual(filters, { status: "all", search: "", unreadOnly: false });
+    assert.deepEqual(filters, {
+      status: "all",
+      search: "",
+      unreadOnly: false,
+      propertyId: "all",
+    });
     assert.equal(buildInquiryInboxHref(filters), "/dashboard/inquiries");
+  });
+
+  it("supports owner property filtering and owner-safe return URLs", () => {
+    const propertyA = {
+      ...read,
+      property: {
+        id: "property-a",
+        title: "A",
+        slug: "a",
+        locality: "Area",
+        propertyType: "hostel",
+        isPubliclyVisible: true,
+        coverImageId: null,
+        coverImageUrl: null,
+        coverImageAlt: null,
+      },
+    };
+    const propertyB = {
+      ...read,
+      property: {
+        id: "property-b",
+        title: "B",
+        slug: "b",
+        locality: "Area",
+        propertyType: "hostel",
+        isPubliclyVisible: true,
+        coverImageId: null,
+        coverImageUrl: null,
+        coverImageAlt: null,
+      },
+    };
+    const filters = readInquiryInboxFilters(
+      new URLSearchParams("property=property-a")
+    );
+    assert.deepEqual(filterInquiryInbox([propertyA, propertyB], filters), [
+      propertyA,
+    ]);
+    assert.equal(
+      buildInquiryInboxHref(filters, "/owner/inquiries"),
+      "/owner/inquiries?property=property-a"
+    );
+    assert.equal(
+      getSafeInquiryInboxReturn(
+        "/owner/inquiries?property=property-a",
+        "/owner/inquiries"
+      ),
+      "/owner/inquiries?property=property-a"
+    );
   });
 });

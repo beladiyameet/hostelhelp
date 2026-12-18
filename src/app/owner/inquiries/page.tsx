@@ -5,7 +5,7 @@ import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { requireRole } from "@/lib/auth/session";
 import {
-  getOwnerInquiries,
+  getOwnerInquiryListResult,
   getUnreadInboxCounts,
 } from "@/lib/inquiries/data";
 
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 async function OwnerInquiriesContent() {
   const user = await requireRole(["owner"], "/owner/inquiries");
-  const [inquiries, unreadCounts] = await Promise.all([
-    getOwnerInquiries(),
+  const [inquiryResult, unreadCounts] = await Promise.all([
+    getOwnerInquiryListResult(),
     getUnreadInboxCounts(),
   ]);
 
@@ -28,9 +28,11 @@ async function OwnerInquiriesContent() {
       <main className="hh-portal-main">
         <InquiryListView
           viewerRole="owner"
-          items={inquiries}
+          items={inquiryResult.items}
           totalUnread={unreadCounts.totalUnread}
           pendingResponseCount={unreadCounts.pendingResponseCount}
+          hasError={inquiryResult.hasError}
+          unreadCountUnavailable={unreadCounts.hasError}
         />
       </main>
     </div>

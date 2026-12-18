@@ -460,10 +460,18 @@ export async function getOwnerInquiries(options?: {
   propertyId?: string;
   limit?: number;
 }): Promise<InquiryListItem[]> {
+  return (await getOwnerInquiryListResult(options)).items;
+}
+
+export async function getOwnerInquiryListResult(options?: {
+  status?: InquiryStatus;
+  propertyId?: string;
+  limit?: number;
+}): Promise<{ items: InquiryListItem[]; hasError: boolean }> {
   await connection();
   const user = await getCurrentUser();
   if (!user || user.role !== "owner") {
-    return [];
+    return { items: [], hasError: false };
   }
 
   const supabase = await createClient();
@@ -485,10 +493,13 @@ export async function getOwnerInquiries(options?: {
 
   const { data, error } = await query;
   if (error || !data) {
-    return [];
+    return { items: [], hasError: true };
   }
 
-  return hydrateInquiryList(data as RawInquiryRow[], "owner");
+  return {
+    items: await hydrateInquiryList(data as RawInquiryRow[], "owner"),
+    hasError: false,
+  };
 }
 
 /**

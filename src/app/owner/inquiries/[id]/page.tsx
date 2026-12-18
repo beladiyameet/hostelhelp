@@ -9,7 +9,10 @@ import {
   getConversationDetailForParticipant,
   getConversationMessages,
 } from "@/lib/inquiries/data";
-import { isValidUuid } from "@/lib/inquiries/validation";
+import {
+  getSafeInquiryInboxReturn,
+  isValidUuid,
+} from "@/lib/inquiries/validation";
 
 export const metadata: Metadata = {
   title: "Owner Conversation | HostelHelp",
@@ -19,10 +22,17 @@ export const metadata: Metadata = {
 
 async function OwnerConversationContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
+  const rawSearchParams = await searchParams;
+  const backHref = getSafeInquiryInboxReturn(
+    rawSearchParams.returnTo,
+    "/owner/inquiries"
+  );
   const user = await requireRole(["owner"], `/owner/inquiries/${id}`);
 
   if (!isValidUuid(id)) {
@@ -47,7 +57,7 @@ async function OwnerConversationContent({
           initialDetail={detail}
           initialMessagesPage={messagesPage}
           currentUserId={user.id}
-          backHref="/owner/inquiries"
+          backHref={backHref}
         />
       </main>
     </div>
@@ -56,12 +66,14 @@ async function OwnerConversationContent({
 
 export default function OwnerConversationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
     <Suspense fallback={<PortalLoadingShell variant="detail" />}>
-      <OwnerConversationContent params={params} />
+      <OwnerConversationContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

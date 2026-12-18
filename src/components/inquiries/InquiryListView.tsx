@@ -40,6 +40,7 @@ interface InquiryListViewProps {
   totalUnread: number;
   pendingResponseCount?: number;
   hasError?: boolean;
+  unreadCountUnavailable?: boolean;
 }
 
 function formatUserTypeLabel(userType: string | null): string | null {
@@ -54,31 +55,56 @@ export function InquiryListView({
   totalUnread,
   pendingResponseCount = 0,
   hasError = false,
+  unreadCountUnavailable = false,
 }: InquiryListViewProps) {
   const searchParams = useSearchParams();
-  const [filters, setFilters] = useState(() => readInquiryInboxFilters(searchParams));
-  const { status: statusFilter, search: searchText, unreadOnly } = filters;
+  const isOwner = viewerRole === "owner";
+  const query = searchParams.toString();
+  const [observedQuery, setObservedQuery] = useState(query);
+  const [filters, setFilters] = useState(() => {
+    const initial = readInquiryInboxFilters(searchParams);
+    return viewerRole === "owner" ? initial : { ...initial, propertyId: "all" };
+  });
+  // Next.js can navigate between inbox queries without remounting this view.
+  if (isOwner && query !== observedQuery) {
+    setObservedQuery(query);
+    const next = readInquiryInboxFilters(searchParams);
+    setFilters((current) => buildInquiryInboxHref(current, "/owner/inquiries") ===
+      buildInquiryInboxHref(next, "/owner/inquiries") ? current : next);
+  }
+  const {
+    status: statusFilter,
+    search: searchText,
+    unreadOnly,
+    propertyId,
+  } = filters;
   const basePath = viewerRole === "seeker" ? "/dashboard/inquiries" : "/owner/inquiries";
 
   useEffect(() => {
-    if (viewerRole !== "seeker") return;
+    // Native history traversal may restore the URL without a fresh router snapshot.
     const restoreFilters = () => {
-      setFilters(readInquiryInboxFilters(new URLSearchParams(window.location.search)));
+      const next = readInquiryInboxFilters(new URLSearchParams(window.location.search));
+      setFilters(isOwner ? next : { ...next, propertyId: "all" });
     };
     window.addEventListener("popstate", restoreFilters);
     return () => window.removeEventListener("popstate", restoreFilters);
-  }, [viewerRole]);
+  }, [isOwner]);
 
   const updateFilters = (next: InquiryInboxFilters, replace = false) => {
     setFilters(next);
-    if (viewerRole !== "seeker") return;
-    const href = buildInquiryInboxHref(next);
+    const href = buildInquiryInboxHref(next, basePath);
     if (href === window.location.pathname + window.location.search) return;
     if (replace) window.history.replaceState(null, "", href);
     else window.history.pushState(null, "", href);
   };
 
-  const clearFilters = () => updateFilters({ status: "all", search: "", unreadOnly: false });
+  const clearFilters = () =>
+    updateFilters({
+      status: "all",
+      search: "",
+      unreadOnly: false,
+      propertyId: "all",
+    });
 
   const statusCounts = useMemo(() => {
     const map = new Map<InquiryStatus, number>();
@@ -92,9 +118,24 @@ export function InquiryListView({
   }, [items]);
 
   const filteredItems = useMemo(() => filterInquiryInbox(items, filters), [items, filters]);
-  const filterActive = statusFilter !== "all" || unreadOnly || Boolean(searchText.trim());
+  const filterActive =
+    statusFilter !== "all" ||
+    unreadOnly ||
+    Boolean(searchText.trim()) ||
+    propertyId !== "all";
   const filteredEmptyState = filterActive ? getInquiryInboxEmptyState(filters) : null;
-  const currentReturn = viewerRole === "seeker" ? buildInquiryInboxHref(filters) : basePath;
+  const currentReturn = buildInquiryInboxHref(filters, basePath);
+  const propertyOptions = useMemo(
+    () =>
+      Array.from(
+        new Map(
+          items
+            .filter((item) => item.property)
+            .map((item) => [item.property!.id, item.property!])
+        ).values()
+      ),
+    [items]
+  );
 
   return (
     <div className="space-y-6">
@@ -129,7 +170,8 @@ export function InquiryListView({
               {pendingResponseCount} awaiting your response
             </span>
           )}
-          {totalUnread > 0 && (
+          {unreadCountUnavailable && <span className="text-xs text-muted-foreground">Unread total unavailable</span>}
+          {!unreadCountUnavailable && totalUnread > 0 && (
             <span
               data-testid="inbox-total-unread"
               className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground tabular-nums"
@@ -145,9 +187,12 @@ export function InquiryListView({
         </div>
       </div>
 
-      {viewerRole === "seeker" ? (
-        <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <label>
+      {(
+        <div className={cn(
+          "grid gap-3 rounded-2xl border border-border bg-card p-4",
+          isOwner ? "md:grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto]"
+        )}>
+          <label className="min-w-0">
             <span className="sr-only">Search inquiries</span>
             <input
               value={searchText}
@@ -158,24 +203,52 @@ export function InquiryListView({
               className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold">
+          {isOwner ? (
+            <label className="min-w-0">
+              <span className="sr-only">Filter by property</span>
+              <select
+                value={propertyId}
+                onChange={(event) =>
+                  updateFilters({
+                    ...filters,
+                    propertyId: event.target.value,
+                  })
+                }
+                className="h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="all">All properties</option>
+                {propertyId !== "all" && !propertyOptions.some((property) => property.id === propertyId) && (
+                  <option value={propertyId}>Selected property</option>
+                )}
+                {propertyOptions.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label className={cn(
+            "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold",
+            isOwner && "whitespace-nowrap has-checked:border-primary has-checked:bg-secondary has-checked:text-secondary-foreground"
+          )}>
             <input
               type="checkbox"
               checked={unreadOnly}
               onChange={(event) => {
                 updateFilters({ ...filters, unreadOnly: event.target.checked });
               }}
-              className="h-4 w-4 accent-primary"
+              className={cn("h-4 w-4 accent-primary", isOwner && "shrink-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2")}
             />
             Unread only
           </label>
           {filterActive && filteredItems.length > 0 && (
-            <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={clearFilters}>
+            <Button type="button" variant="outline" size="sm" className={cn("justify-self-start", isOwner && "md:col-span-3")} onClick={clearFilters}>
               Clear filters
             </Button>
           )}
         </div>
-      ) : null}
+      )}
 
       {/* Status Filter Pills */}
       {items.length > 0 && (
@@ -233,6 +306,13 @@ export function InquiryListView({
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground" role="alert">
             We couldn’t load your inquiries. Refresh this page to try again.
+          </CardContent>
+        </Card>
+      ) : isOwner && unreadOnly && unreadCountUnavailable && filteredItems.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-6 text-sm text-muted-foreground">
+            <p role="status">Unread status is unavailable. Refresh this page or clear filters to view your inbox.</p>
+            <Button type="button" variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
           </CardContent>
         </Card>
       ) : filteredItems.length === 0 && filteredEmptyState ? (
