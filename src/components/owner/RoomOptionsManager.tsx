@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   AlertCircle,
   BedDouble,
@@ -71,6 +71,22 @@ export function RoomOptionsManager({
   const [availableBeds, setAvailableBeds] = useState("2");
   const [isAvailable, setIsAvailable] = useState(true);
   const [sortOrder, setSortOrder] = useState("0");
+  const hasUnsavedRoomInput =
+    showAddForm &&
+    (Boolean(label.trim()) ||
+      Boolean(monthlyRentInr) ||
+      Boolean(securityDepositInr && securityDepositInr !== "0") ||
+      Boolean(availableBeds));
+
+  useEffect(() => {
+    if (!hasUnsavedRoomInput) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedRoomInput]);
 
   const materialLocked =
     hasPendingVerification ||
@@ -513,14 +529,26 @@ export function RoomOptionsManager({
                     ) : null}
                     <span
                       className={
-                        room.is_available && room.available_beds > 0
-                          ? "rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
-                          : "rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                        room.archived_at !== null
+                          ? "rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                          : room.is_available && room.available_beds > 0
+                            ? room.available_beds <= 2
+                              ? "rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
+                              : "rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                            : room.is_available
+                              ? "rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-900"
+                              : "rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
                       }
                     >
-                      {room.is_available && room.available_beds > 0
-                        ? `${room.available_beds} / ${room.total_beds} beds available`
-                        : "Unavailable / Full"}
+                      {room.archived_at !== null
+                        ? "Archived inventory"
+                        : room.is_available && room.available_beds > 0
+                          ? room.available_beds <= 2
+                            ? `Low availability · ${room.available_beds}/${room.total_beds} beds`
+                            : `${room.available_beds}/${room.total_beds} beds available`
+                          : room.is_available
+                            ? "Full · 0 beds available"
+                            : "Paused · availability disabled"}
                     </span>
                   </div>
 
