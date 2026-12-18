@@ -11,7 +11,7 @@ import {
   type VerificationDecision,
 } from "@/lib/admin/constants";
 import {
-  getAdminCatalogs,
+  getAdminCityOptions,
   getAdminOverviewStats,
   getAdminPropertyDirectory,
   getAdminVerificationQueue,
@@ -29,6 +29,12 @@ interface AdminPropertiesPageProps {
     cityId?: string;
     decision?: string;
     status?: string;
+    owner?: string;
+    archived?: string;
+    visibility?: string;
+    fromDate?: string;
+    toDate?: string;
+    sort?: string;
   }>;
 }
 
@@ -74,14 +80,14 @@ async function AdminPropertiesContent({
         search,
         cityId: cityId || null,
       }),
-      getAdminCatalogs(),
-      getAdminOverviewStats(),
+      getAdminCityOptions(),
+      getAdminOverviewStats({ lite: true }),
     ]);
 
     return (
       <AdminShell
         user={user}
-        activeNav="properties"
+        activeNav="queue"
         title="Properties & Verification Queue"
         description="Review pending property verification submissions or manage platform listings."
         badges={getAdminSidebarBadges(stats)}
@@ -132,6 +138,19 @@ async function AdminPropertiesContent({
   const cityId =
     params.cityId && isValidUuid(params.cityId) ? params.cityId.trim() : "";
   const status = parseStatusParam(params.status);
+  const ownerSearch = sanitizeAdminSearchTerm(params.owner);
+  const archived =
+    params.archived === "active" || params.archived === "archived"
+      ? params.archived
+      : "all";
+  const visibility =
+    params.visibility === "public" || params.visibility === "private"
+      ? params.visibility
+      : "all";
+  const sort =
+    params.sort === "created" || params.sort === "title"
+      ? params.sort
+      : "updated";
 
   const [directoryResult, catalogs, stats] = await Promise.all([
     getAdminPropertyDirectory({
@@ -139,9 +158,20 @@ async function AdminPropertiesContent({
       status,
       cityId: cityId || null,
       search,
+      ownerSearch,
+      isArchived:
+        archived === "archived"
+          ? true
+          : archived === "active"
+            ? false
+            : null,
+      visibility,
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+      sort,
     }),
-    getAdminCatalogs(),
-    getAdminOverviewStats(),
+    getAdminCityOptions(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   return (
@@ -185,7 +215,17 @@ async function AdminPropertiesContent({
           name: c.name,
           isActive: c.isActive,
         }))}
-        filters={{ search, cityId, status }}
+        filters={{
+          search,
+          cityId,
+          status,
+          ownerSearch,
+          archived,
+          visibility,
+          fromDate: params.fromDate ?? "",
+          toDate: params.toDate ?? "",
+          sort,
+        }}
       />
     </AdminShell>
   );

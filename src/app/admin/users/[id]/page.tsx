@@ -15,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { CopyRecordIdButton } from "@/components/admin/CopyRecordIdButton";
 import {
   AdminAccountActiveBadge,
   AdminPropertyStatusBadge,
@@ -49,7 +50,7 @@ async function AdminUserDetailContent({
 
   const [detail, stats] = await Promise.all([
     getAdminUserDetail(id),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   if (!detail) {
@@ -68,12 +69,15 @@ async function AdminUserDetailContent({
       description={`${target.email} • Joined ${formatAdminDate(target.createdAt)}`}
       badges={getAdminSidebarBadges(stats)}
       actions={
-        <Button asChild variant="outline" size="sm">
-          <Link href={backHref}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Back to User Directory</span>
-          </Link>
-        </Button>
+        <>
+          <Button asChild variant="outline" size="sm">
+            <Link href={backHref}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back to User Directory</span>
+            </Link>
+          </Button>
+          <CopyRecordIdButton recordId={target.id} />
+        </>
       }
     >
       <div className="flex flex-wrap items-center gap-2">

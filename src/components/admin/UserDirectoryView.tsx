@@ -24,7 +24,11 @@ import {
 import type { AdminUserDirectoryItem, PaginatedAdminResult } from "@/lib/admin/data";
 import { formatAdminDate, humanizeEnumLabel } from "@/lib/admin/format";
 
-export type UserActiveFilter = "all" | "active" | "suspended";
+export type UserActiveFilter =
+  | "all"
+  | "active"
+  | "suspended"
+  | "deleted";
 
 interface UserDirectoryViewProps {
   result: PaginatedAdminResult<AdminUserDirectoryItem>;
@@ -32,6 +36,7 @@ interface UserDirectoryViewProps {
     search: string;
     role: UserAccountRole | "all";
     status: UserActiveFilter;
+    ownerVerified: "all" | "verified" | "standard";
   };
   currentAdminId: string;
   basePath?: string;
@@ -46,6 +51,9 @@ function buildUserQueryString(
   if (filters.role && filters.role !== "all") qs.set("role", filters.role);
   if (filters.status && filters.status !== "all") {
     qs.set("status", filters.status);
+  }
+  if (filters.ownerVerified !== "all") {
+    qs.set("ownerVerified", filters.ownerVerified);
   }
   if (page > 1) qs.set("page", String(page));
   return qs.toString();
@@ -67,7 +75,10 @@ export function UserDirectoryView({
     result.totalCount === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
   const endIdx = Math.min(result.totalCount, result.page * result.pageSize);
   const hasActiveFilters = Boolean(
-    filters.search || filters.role !== "all" || filters.status !== "all"
+    filters.search ||
+      filters.role !== "all" ||
+      filters.status !== "all" ||
+      filters.ownerVerified !== "all"
   );
 
   return (
@@ -143,6 +154,26 @@ export function UserDirectoryView({
                 <option value="all">All</option>
                 <option value="active">Active</option>
                 <option value="suspended">Suspended</option>
+                <option value="deleted">Deleted</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="user-dir-owner-verification"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Owner Verification
+              </label>
+              <select
+                id="user-dir-owner-verification"
+                name="ownerVerified"
+                defaultValue={filters.ownerVerified}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">All owners</option>
+                <option value="verified">Verified owners</option>
+                <option value="standard">Standard owners</option>
               </select>
             </div>
 
@@ -177,7 +208,14 @@ export function UserDirectoryView({
         </p>
       </div>
 
-      {result.items.length === 0 ? (
+      {result.hasError ? (
+        <Card>
+          <CardContent role="alert" className="p-6 text-sm text-red-800">
+            User accounts could not be loaded. Refresh to retry; no zero result
+            was inferred.
+          </CardContent>
+        </Card>
+      ) : result.items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 p-10 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">

@@ -32,6 +32,12 @@ interface PropertyDirectoryViewProps {
     search: string;
     cityId: string;
     status: PropertyLifecycleStatus | "all";
+    ownerSearch: string;
+    archived: "all" | "active" | "archived";
+    visibility: "all" | "public" | "private";
+    fromDate: string;
+    toDate: string;
+    sort: "updated" | "created" | "title";
   };
   basePath?: string;
 }
@@ -46,6 +52,13 @@ function buildDirectoryQueryString(
   if (filters.status && filters.status !== "all") {
     qs.set("status", filters.status);
   }
+  if (filters.ownerSearch) qs.set("owner", filters.ownerSearch);
+  if (filters.archived !== "all") qs.set("archived", filters.archived);
+  if (filters.visibility !== "all")
+    qs.set("visibility", filters.visibility);
+  if (filters.fromDate) qs.set("fromDate", filters.fromDate);
+  if (filters.toDate) qs.set("toDate", filters.toDate);
+  if (filters.sort !== "updated") qs.set("sort", filters.sort);
   if (page > 1) qs.set("page", String(page));
   return qs.toString();
 }
@@ -66,7 +79,15 @@ export function PropertyDirectoryView({
     result.totalCount === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
   const endIdx = Math.min(result.totalCount, result.page * result.pageSize);
   const hasActiveFilters = Boolean(
-    filters.search || filters.cityId || filters.status !== "all"
+    filters.search ||
+      filters.cityId ||
+      filters.status !== "all" ||
+      filters.ownerSearch ||
+      filters.archived !== "all" ||
+      filters.visibility !== "all" ||
+      filters.fromDate ||
+      filters.toDate ||
+      filters.sort !== "updated"
   );
 
   return (
@@ -122,6 +143,112 @@ export function PropertyDirectoryView({
                     {humanizeEnumLabel(status)}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-3">
+              <label
+                htmlFor="property-dir-owner"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Owner Name / Email
+              </label>
+              <input
+                id="property-dir-owner"
+                name="owner"
+                type="search"
+                defaultValue={filters.ownerSearch}
+                placeholder="Host brand, name or email"
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="property-dir-archived"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Archive
+              </label>
+              <select
+                id="property-dir-archived"
+                name="archived"
+                defaultValue={filters.archived}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">All</option>
+                <option value="active">Not archived</option>
+                <option value="archived">Archived</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="property-dir-visibility"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Visibility
+              </label>
+              <select
+                id="property-dir-visibility"
+                name="visibility"
+                defaultValue={filters.visibility}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              >
+                <option value="all">All visibility</option>
+                <option value="public">Approved and enabled</option>
+                <option value="private">Offline or unapproved</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="property-dir-from"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Updated From
+              </label>
+              <input
+                id="property-dir-from"
+                name="fromDate"
+                type="date"
+                defaultValue={filters.fromDate}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="property-dir-to"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Updated To
+              </label>
+              <input
+                id="property-dir-to"
+                name="toDate"
+                type="date"
+                defaultValue={filters.toDate}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label
+                htmlFor="property-dir-sort"
+                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                Sort
+              </label>
+              <select
+                id="property-dir-sort"
+                name="sort"
+                defaultValue={filters.sort}
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+              >
+                <option value="updated">Recently updated</option>
+                <option value="created">Newest created</option>
+                <option value="title">Title A–Z</option>
               </select>
             </div>
 
@@ -187,7 +314,14 @@ export function PropertyDirectoryView({
         </p>
       </div>
 
-      {result.items.length === 0 ? (
+      {result.hasError ? (
+        <Card>
+          <CardContent role="alert" className="p-6 text-sm text-red-800">
+            Property records could not be loaded. Refresh to retry; no zero
+            result was inferred.
+          </CardContent>
+        </Card>
+      ) : result.items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 p-10 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
@@ -228,7 +362,7 @@ export function PropertyDirectoryView({
                   const detailHref = `/admin/properties/${item.id}?returnTo=${encodeURIComponent(
                     currentReturnTo
                   )}`;
-                  const verificationHref = `/admin/verifications/${item.id}?returnTo=${encodeURIComponent(
+                  const verificationHref = `/admin/verifications/${item.id}?verificationId=${item.latestVerificationId ?? ""}&returnTo=${encodeURIComponent(
                     currentReturnTo
                   )}`;
 
@@ -358,7 +492,7 @@ export function PropertyDirectoryView({
               const detailHref = `/admin/properties/${item.id}?returnTo=${encodeURIComponent(
                 currentReturnTo
               )}`;
-              const verificationHref = `/admin/verifications/${item.id}?returnTo=${encodeURIComponent(
+              const verificationHref = `/admin/verifications/${item.id}?verificationId=${item.latestVerificationId ?? ""}&returnTo=${encodeURIComponent(
                 currentReturnTo
               )}`;
 

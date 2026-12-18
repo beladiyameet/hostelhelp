@@ -16,6 +16,7 @@ import {
   Star,
 } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { CopyRecordIdButton } from "@/components/admin/CopyRecordIdButton";
 import {
   AdminAccountActiveBadge,
   AdminPropertyStatusBadge,
@@ -50,7 +51,7 @@ async function AdminPropertyDetailContent({
 
   const [detail, stats] = await Promise.all([
     getAdminPropertyDetail(id),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   if (!detail) {
@@ -68,6 +69,14 @@ async function AdminPropertyDetailContent({
   const availableBeds = detail.rooms
     .filter((r) => !r.archivedAt && r.isAvailable)
     .reduce((acc, r) => acc + r.availableBeds, 0);
+  const publicEligible =
+    detail.property.status === "approved" &&
+    detail.property.isAvailable &&
+    !detail.property.archivedAt &&
+    detail.rooms.some(
+      (room) =>
+        !room.archivedAt && room.isAvailable && room.availableBeds > 0
+    );
 
   return (
     <AdminShell
@@ -90,8 +99,7 @@ async function AdminPropertyDetailContent({
               <span>Verification Workspace</span>
             </Link>
           </Button>
-          {detail.property.status === "approved" &&
-          !detail.property.archivedAt ? (
+          {publicEligible ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/properties/${detail.property.id}`} target="_blank">
                 <span>Public Listing</span>
@@ -99,6 +107,8 @@ async function AdminPropertyDetailContent({
               </Link>
             </Button>
           ) : null}
+          <CopyRecordIdButton recordId={detail.property.id} />
+          {!publicEligible && <span className="max-w-60 text-xs text-muted-foreground">{detail.property.archivedAt ? "Archived listing" : detail.property.status !== "approved" ? "Approval required for public display" : !detail.property.isAvailable ? "Listing availability paused" : "No active room with available beds"}</span>}
         </div>
       }
     >

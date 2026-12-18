@@ -19,6 +19,7 @@ interface AdminUsersPageProps {
     search?: string;
     role?: string;
     status?: string;
+    ownerVerified?: string;
   }>;
 }
 
@@ -32,6 +33,7 @@ function parseRoleParam(raw?: string): UserAccountRole | "all" {
 function parseActiveStatusParam(raw?: string): UserActiveFilter {
   if (raw === "active") return "active";
   if (raw === "suspended") return "suspended";
+  if (raw === "deleted") return "deleted";
   return "all";
 }
 
@@ -43,17 +45,34 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
   const search = sanitizeAdminSearchTerm(params.search);
   const role = parseRoleParam(params.role);
   const status = parseActiveStatusParam(params.status);
+  const ownerVerified =
+    params.ownerVerified === "verified" ||
+    params.ownerVerified === "standard"
+      ? params.ownerVerified
+      : "all";
   const isActive =
-    status === "active" ? true : status === "suspended" ? false : null;
+    status === "active"
+      ? true
+      : status === "suspended"
+        ? false
+        : null;
 
   const [directoryResult, stats] = await Promise.all([
     getAdminUserDirectory({
       page: Number.isFinite(page) && page >= 1 ? page : 1,
       role,
       isActive,
+      deleted:
+        status === "deleted" ? true : status === "all" ? null : false,
+      isVerifiedOwner:
+        ownerVerified === "verified"
+          ? true
+          : ownerVerified === "standard"
+            ? false
+            : null,
       search,
     }),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   return (
@@ -66,7 +85,7 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
     >
       <UserDirectoryView
         result={directoryResult}
-        filters={{ search, role, status }}
+        filters={{ search, role, status, ownerVerified }}
         currentAdminId={user.id}
       />
     </AdminShell>
