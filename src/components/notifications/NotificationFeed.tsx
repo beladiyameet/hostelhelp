@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -60,6 +60,12 @@ export function NotificationFeed({
     message: string;
   } | null>(null);
   const [isPendingAll, startAllTransition] = useTransition();
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const visibleItems = useMemo(
+    () =>
+      filter === "unread" ? items.filter((item) => !item.isRead) : items,
+    [filter, items]
+  );
 
   const handleMarkOneRead = (notificationId: string) => {
     if (pendingId || isPendingAll) return;
@@ -179,6 +185,25 @@ export function NotificationFeed({
           )}
         </div>
 
+        <div className="flex items-center gap-1 rounded-lg border border-border p-1">
+          {(["all", "unread"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              className={cn(
+                "min-h-9 rounded-md px-3 text-xs font-semibold",
+                filter === value
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted"
+              )}
+            >
+              {value === "all" ? "All" : "Unread"}
+            </button>
+          ))}
+        </div>
+
         <Button
           type="button"
           variant="outline"
@@ -220,7 +245,7 @@ export function NotificationFeed({
         </div>
       ) : null}
 
-      {items.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
@@ -240,7 +265,7 @@ export function NotificationFeed({
         </Card>
       ) : (
         <ul className="space-y-3" aria-label="Notifications feed">
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const isItemPending = pendingId === item.id;
             const typeLabel = NOTIFICATION_TYPE_LABELS[item.type] ?? "Update";
 

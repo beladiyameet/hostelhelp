@@ -42,10 +42,10 @@ export interface UserNotificationsPageResult {
  * Per-request cached unread notification count for the authenticated Seeker or Owner.
  * Returns 0 cleanly for guests and Admin users without hitting the table unnecessarily.
  */
-export const getUnreadNotificationCount = cache(async (): Promise<number> => {
+export const getUnreadNotificationCountResult = cache(async (): Promise<{ count: number; hasError: boolean }> => {
   const user = await getCurrentUser();
   if (!user || (user.role !== "seeker" && user.role !== "owner")) {
-    return 0;
+    return { count: 0, hasError: false };
   }
 
   const supabase = await createClient();
@@ -57,11 +57,15 @@ export const getUnreadNotificationCount = cache(async (): Promise<number> => {
 
   if (error) {
     console.error("Error loading unread notification count:", error.message);
-    return 0;
+    return { count: 0, hasError: true };
   }
 
-  return count ?? 0;
+  return { count: count ?? 0, hasError: false };
 });
+
+export async function getUnreadNotificationCount(): Promise<number> {
+  return (await getUnreadNotificationCountResult()).count;
+}
 
 /**
  * Loads bounded, newest-first notifications for the authenticated Seeker or Owner,
