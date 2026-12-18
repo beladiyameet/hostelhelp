@@ -1,493 +1,126 @@
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Clock,
-  Flag,
-  LifeBuoy,
-  ShieldAlert,
-  UserCheck,
-  Users,
-} from "lucide-react";
-import {
-  AdminPropertyStatusBadge,
-  AdminReportStatusBadge,
-  getReportReasonLabel,
-} from "@/components/admin/AdminStatusBadge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import type {
-  AdminOverviewStats,
-  AdminReportItem,
-  AdminVerificationQueueItem,
-} from "@/lib/admin/data";
-import type { PropertyLifecycleStatus } from "@/lib/admin/constants";
+import { ArrowUpRight, Building2, ClipboardCheck, Flag, Headphones, Users } from "lucide-react";
+import type { AdminOverviewStats } from "@/lib/admin/data";
 
-interface AdminOverviewViewProps {
-  stats: AdminOverviewStats;
-  pendingVerifications: AdminVerificationQueueItem[];
-  openReports: AdminReportItem[];
-}
+const number = new Intl.NumberFormat("en-IN");
+type Props = { stats: AdminOverviewStats };
 
-function formatAdminDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Kolkata",
-  }).format(date);
-}
-
-/**
- * Primary Admin Overview view displaying live platform KPIs and Needs Attention queues.
- */
-export function AdminOverviewView({
-  stats,
-  pendingVerifications,
-  openReports,
-}: AdminOverviewViewProps) {
-  const totalUsers =
-    stats.users.ownersTotal +
-    stats.users.seekersTotal +
-    stats.users.adminsTotal;
-
-  const propertyBreakdown: {
-    status: PropertyLifecycleStatus;
-    label: string;
-    count: number;
-  }[] = [
-    { status: "pending", label: "Pending Review", count: stats.properties.pending },
-    { status: "approved", label: "Approved", count: stats.properties.approved },
-    { status: "draft", label: "Drafts", count: stats.properties.draft },
-    { status: "rejected", label: "Rejected", count: stats.properties.rejected },
-    { status: "suspended", label: "Suspended", count: stats.properties.suspended },
+export function AdminOverviewView({ stats }: Props) {
+  const { properties, users, reports, failedSections } = stats;
+  const metrics = [
+    { label: "Properties", value: properties.total, detail: number.format(properties.approved) + " approved", href: "/admin/properties", icon: Building2, tint: "bg-[#e8f0f8] text-primary", failed: failedSections.includes("properties") },
+    { label: "Pending reviews", value: stats.pendingVerificationCount, detail: "Verification queue", href: "/admin/verifications", icon: ClipboardCheck, tint: "bg-amber-50 text-amber-700", failed: failedSections.includes("pendingVerification") },
+    { label: "Users", value: users.seekersTotal + users.ownersTotal + users.adminsTotal, detail: number.format(users.activeAccounts) + " active accounts", href: "/admin/users", icon: Users, tint: "bg-indigo-50 text-indigo-700", failed: failedSections.includes("users") },
+    { label: "Active reports", value: reports.openCount + reports.underReviewCount, detail: number.format(reports.openCount) + " open · " + number.format(reports.underReviewCount) + " under review", href: "/admin/reports", icon: Flag, tint: "bg-rose-50 text-rose-700", failed: failedSections.includes("reports") },
   ];
-
   return (
-    <div className="space-y-6">
-      {/* Top-Level Platform KPI Cards */}
-      <section aria-label="Platform summary metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Total Properties
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {stats.properties.total}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {stats.properties.approved} approved &middot;{" "}
-                  {stats.properties.draft} drafts
-                </p>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                <Building2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-            </div>
-            <Link
-              href="/admin/properties"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <span>Manage properties</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
+    <section aria-label="Overview" className="grid grid-cols-1 gap-3 @[24rem]:grid-cols-2 @[56rem]:grid-cols-4 @[40rem]:gap-4">
+      {metrics.map(({ label, value, detail, href, icon: Icon, tint, failed }) => (
+        <Link
+          key={href}
+          href={href}
+          className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs transition-shadow hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary sm:px-5 sm:py-4"
+        >
+          <span className="text-sm font-semibold text-foreground">{label}</span>
+          <span className={"row-span-2 grid size-10 place-items-center self-start rounded-xl " + tint}>
+            <Icon size={20} aria-hidden />
+          </span>
+          <strong className="text-[30px] leading-tight tracking-tight tabular-nums">
+            {failed ? "—" : number.format(value)}
+          </strong>
+          <span className="col-span-2 flex items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
+            {failed ? "Count unavailable" : detail}
+            <ArrowUpRight size={16} aria-hidden className="shrink-0 text-primary" />
+          </span>
+        </Link>
+      ))}
+    </section>
+  );
+}
 
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Pending Verifications
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {stats.pendingVerificationCount}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Awaiting admin document review
-                </p>
-              </div>
-              <span
-                className={
-                  stats.pendingVerificationCount > 0
-                    ? "flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700"
-                    : "flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary"
-                }
-              >
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              </span>
-            </div>
-            <Link
-              href="/admin/properties?tab=queue"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <span>Open verification queue</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
+export function CountTrack({ count, total, color }: { count: number; total: number; color: string }) {
+  return (
+    <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+      <div className={"h-full rounded-full " + color} style={{ width: total > 0 ? Math.min(100, count / total * 100) + "%" : "0%" }} />
+    </div>
+  );
+}
 
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Total Users
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {totalUsers}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {stats.users.activeAccounts} active &middot;{" "}
-                  {stats.users.suspendedAccounts} suspended
-                </p>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                <Users className="h-5 w-5" aria-hidden="true" />
-              </span>
-            </div>
-            <Link
-              href="/admin/users"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <span>View user directory</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
+const percent = new Intl.NumberFormat("en-IN", { style: "percent", maximumFractionDigits: 1 });
 
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Open &amp; Active Reports
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                  {stats.reports.openCount + stats.reports.underReviewCount}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {stats.reports.openCount} open &middot;{" "}
-                  {stats.reports.underReviewCount} under review
-                </p>
-              </div>
-              <span
-                className={
-                  stats.reports.openCount > 0
-                    ? "flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700"
-                    : "flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary"
-                }
-              >
-                <Flag className="h-5 w-5" aria-hidden="true" />
-              </span>
-            </div>
-            <Link
-              href="/admin/reports"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            >
-              <span>Review listing reports</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
-      </section>
+function Share({ count, total }: { count: number; total: number }) {
+  if (total <= 0 || count > total) return null;
+  return <span className="text-right text-xs tabular-nums text-muted-foreground">{percent.format(count / total)}</span>;
+}
 
-      {/* Detailed Property & User Breakdown */}
-      <section aria-label="Status and account breakdowns" className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-foreground">
-                Property Status Breakdown
-              </h2>
-              <Link
-                href="/admin/properties"
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                All properties
-              </Link>
-            </div>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {propertyBreakdown.map((item) => (
-              <Link
-                key={item.status}
-                href={`/admin/properties?status=${item.status}`}
-                className="rounded-xl border border-border/80 bg-muted/35 p-3 transition-colors hover:border-primary/40 hover:bg-muted/60"
-              >
-                <AdminPropertyStatusBadge status={item.status} />
-                <p className="mt-2.5 text-2xl font-bold text-foreground">
-                  {item.count}
-                </p>
-                <p className="text-[11px] text-muted-foreground">{item.label}</p>
+export function PlatformInsights({ stats }: Props) {
+  const { properties, users, failedSections } = stats;
+  const statuses = [
+    ["Approved", properties.approved, "bg-emerald-600"],
+    ["Pending", properties.pending, "bg-amber-500"],
+    ["Draft", properties.draft, "bg-slate-400"],
+    ["Rejected", properties.rejected, "bg-rose-500"],
+    ["Suspended", properties.suspended, "bg-indigo-500"],
+  ] as const;
+  const roles = [
+    ["Seekers", users.seekersTotal, "bg-primary", "seeker"],
+    ["Owners", users.ownersTotal, "bg-teal-600", "owner"],
+    ["Administrators", users.adminsTotal, "bg-indigo-500", "admin"],
+  ] as const;
+  const total = roles.reduce((sum, role) => sum + role[1], 0);
+  return (
+    <section aria-labelledby="platform-title">
+      <h2 id="platform-title" className="mb-3 text-lg font-bold">Platform insights</h2>
+      <div className="grid grid-cols-1 gap-4 @[40rem]:grid-cols-2">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+          <h3 className="mb-3 font-semibold">Property status</h3>
+          {failedSections.includes("properties") ? <p role="status">Property counts unavailable.</p> :
+            statuses.map(([label, count, color]) => (
+              <Link key={label} href={"/admin/properties?status=" + label.toLowerCase()} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg py-1.5 text-sm hover:bg-muted">
+                <span className="flex items-center gap-2"><span className={"size-2 rounded-full " + color} />{label}</span>
+                <CountTrack count={count} total={properties.total} color={color} />
+                <Share count={count} total={properties.total} />
+                <strong className="min-w-6 text-right tabular-nums">{number.format(count)}</strong>
               </Link>
             ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-foreground">
-                Users &amp; Account Health
-              </h2>
-              <Link
-                href="/admin/users"
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                User directory
+        </div>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+          <h3 className="font-semibold">Users by role</h3>
+          {failedSections.includes("users") ? <p role="status">Account counts unavailable.</p> : <>
+            <div aria-hidden className="my-4 flex h-2 overflow-hidden rounded-full bg-slate-100">
+              {total > 0 && roles.map(([name, count, color]) => <span key={name} className={color} style={{ width: count / total * 100 + "%" }} />)}
+            </div>
+            {roles.map(([name, count, color, role]) => (
+              <Link key={role} href={"/admin/users?role=" + role} className="flex items-center gap-2 rounded-lg py-1 text-sm hover:bg-muted">
+                <span className={"size-2 rounded-full " + color} />{name}
+                <span className="ml-auto"><Share count={count} total={total} /></span>
+                <strong className="min-w-6 text-right tabular-nums">{number.format(count)}</strong>
               </Link>
+            ))}
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs font-semibold">
+              <Link className="text-emerald-800 hover:underline" href="/admin/users?status=active">{number.format(users.activeAccounts)} active</Link>
+              <Link className="text-rose-800 hover:underline" href="/admin/users?status=suspended">{number.format(users.suspendedAccounts)} suspended</Link>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Seekers
-                </p>
-                <p className="mt-1 text-2xl font-bold text-foreground">
-                  {stats.users.seekersTotal}
-                </p>
-              </div>
-              <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Owners
-                </p>
-                <p className="mt-1 text-2xl font-bold text-foreground">
-                  {stats.users.ownersTotal}
-                </p>
-              </div>
-              <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Admins
-                </p>
-                <p className="mt-1 text-2xl font-bold text-foreground">
-                  {stats.users.adminsTotal}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-3">
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-emerald-900">
-                  <UserCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                  Active Accounts
-                </span>
-                <span className="text-lg font-bold text-emerald-900">
-                  {stats.users.activeAccounts}
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl border border-red-200/80 bg-red-50/50 px-4 py-3">
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-red-900">
-                  <ShieldAlert className="h-4 w-4 text-red-700" aria-hidden="true" />
-                  Suspended Accounts
-                </span>
-                <span className="text-lg font-bold text-red-900">
-                  {stats.users.suspendedAccounts}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* Needs Attention Section (Latest 5 Pending Verifications & Latest 5 Open Reports) */}
-      <section aria-labelledby="needs-attention-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2
-              id="needs-attention-heading"
-              className="text-lg font-bold tracking-tight text-foreground"
-            >
-              Needs Attention
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Latest pending verification submissions and open property reports
-              awaiting admin review.
-            </p>
-          </div>
+          </>}
         </div>
+      </div>
+    </section>
+  );
+}
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Latest Pending Verifications */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-amber-700" aria-hidden="true" />
-                  <h3 className="text-base font-bold text-foreground">
-                    Pending Verifications
-                  </h3>
-                </div>
-                <Button asChild variant="ghost" size="sm">
-                  <Link href="/admin/properties?tab=queue">View queue</Link>
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {pendingVerifications.length === 0 ? (
-                <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-                  <CheckCircle2
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>No pending property verifications right now.</span>
-                </div>
-              ) : (
-                pendingVerifications.map((item) => (
-                  <div
-                    key={item.verificationId}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-background/60 p-3.5 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <p className="truncate text-sm font-semibold text-foreground">
-                        {item.property?.title ?? "Untitled Property"}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.property
-                          ? `${item.property.locality}, ${item.property.cityName}`
-                          : "Location unavailable"}{" "}
-                        &middot; Owner:{" "}
-                        {item.owner?.hostDisplayName ??
-                          item.owner?.fullName ??
-                          "Unknown"}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Submitted {formatAdminDate(item.createdAt)} &middot;{" "}
-                        {item.evidenceCount} evidence file
-                        {item.evidenceCount === 1 ? "" : "s"}
-                      </p>
-                    </div>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="sm"
-                      className="shrink-0"
-                    >
-                      <Link href={`/admin/verifications/${item.propertyId}`}>
-                        Review
-                      </Link>
-                    </Button>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Latest Open Reports */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <AlertCircle
-                    className="h-4 w-4 text-amber-700"
-                    aria-hidden="true"
-                  />
-                  <h3 className="text-base font-bold text-foreground">
-                    Open Reports
-                  </h3>
-                </div>
-                <Button asChild variant="ghost" size="sm">
-                  <Link href="/admin/reports">View all reports</Link>
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {openReports.length === 0 ? (
-                <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-                  <CheckCircle2
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>No open listing reports right now.</span>
-                </div>
-              ) : (
-                openReports.map((report) => (
-                  <div
-                    key={report.id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-background/60 p-3.5 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {report.propertyTitle ?? "Reported Property"}
-                        </p>
-                        <AdminReportStatusBadge status={report.status} />
-                      </div>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {getReportReasonLabel(report.reason)}
-                        {report.propertyLocality
-                          ? ` · ${report.propertyLocality}`
-                          : ""}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Reported {formatAdminDate(report.createdAt)}
-                        {report.reporterDisplayName
-                          ? ` by ${report.reporterDisplayName}`
-                          : ""}
-                      </p>
-                    </div>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="sm"
-                      className="shrink-0"
-                    >
-                      <Link
-                        href={`/admin/reports/${report.id}?returnTo=%2Fadmin`}
-                      >
-                        Inspect
-                      </Link>
-                    </Button>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Support Queries Summary */}
-        <Card>
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                <LifeBuoy className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-foreground">
-                  Contact Us &amp; Support Inbox
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {stats.support?.openCount ?? 0} open ·{" "}
-                  {stats.support?.inProgressCount ?? 0} in progress support{" "}
-                  {(stats.support?.openCount ?? 0) +
-                    (stats.support?.inProgressCount ?? 0) ===
-                  1
-                    ? "query"
-                    : "queries"}{" "}
-                  from Stay Seekers and Property Owners.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <Button asChild variant="outline" size="sm">
-                <Link href="/admin/support?status=open">Open Queries</Link>
-              </Button>
-              <Button asChild size="sm">
-                <Link href="/admin/support">
-                  <span>Manage Support</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-    </div>
+export function SupportSummary({ stats }: Props) {
+  return (
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+      <h2 className="flex items-center gap-2 font-semibold"><Headphones size={18} aria-hidden />Support tickets</h2>
+      {stats.failedSections.includes("support") || !stats.support ? <p role="status">Support counts unavailable.</p> :
+        <div className="my-4 grid grid-cols-2 divide-x divide-slate-200 rounded-xl bg-muted/60 py-3">
+          {[["Open", "open", stats.support.openCount], ["In progress", "in_progress", stats.support.inProgressCount]].map(([name, status, count]) => (
+            <Link key={status} href={"/admin/support?status=" + status} className="px-3 text-sm hover:underline">
+              <strong className="block text-2xl tabular-nums">{number.format(Number(count))}</strong>{name}
+            </Link>
+          ))}
+        </div>}
+      <Link href="/admin/support" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">View all tickets <ArrowUpRight size={15} aria-hidden /></Link>
+    </section>
   );
 }
