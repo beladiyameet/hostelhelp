@@ -1,3 +1,4 @@
+import { formatAdminWaitingTime } from "@/lib/admin/format";
 import Link from "next/link";
 import { ArrowRight, LifeBuoy, Mail, Search } from "lucide-react";
 import { AdminPagination } from "@/components/admin/AdminPagination";
@@ -24,6 +25,9 @@ interface AdminSupportDirectoryViewProps {
     search: string;
     status: SupportTicketStatus | "all";
     senderRole: SupportSenderRole | "all";
+    fromDate: string;
+    toDate: string;
+    sort: "recent" | "oldest";
   };
 }
 
@@ -36,12 +40,18 @@ function buildSupportQueryString(
   if (filters.status && filters.status !== "all") {
     qs.set("status", filters.status);
   }
+
   if (filters.senderRole && filters.senderRole !== "all") {
     qs.set("senderRole", filters.senderRole);
   }
+
+  if (filters.fromDate) qs.set("fromDate", filters.fromDate);
+  if (filters.toDate) qs.set("toDate", filters.toDate);
+  if (filters.sort !== "recent") qs.set("sort", filters.sort);
   if (page > 1) qs.set("page", String(page));
   return qs.toString();
 }
+
 
 export function AdminSupportDirectoryView({
   result,
@@ -60,6 +70,9 @@ export function AdminSupportDirectoryView({
         search: filters.search,
         status: statusValue,
         senderRole: filters.senderRole,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+        sort: filters.sort,
       },
       1
     );
@@ -72,6 +85,9 @@ export function AdminSupportDirectoryView({
         search: filters.search,
         status: filters.status,
         senderRole: roleValue,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+        sort: filters.sort,
       },
       1
     );
@@ -86,6 +102,9 @@ export function AdminSupportDirectoryView({
     filters.search ||
       filters.status !== "all" ||
       filters.senderRole !== "all"
+      || filters.fromDate
+      || filters.toDate
+      || filters.sort !== "recent"
   );
 
   const statusTabs: {
@@ -141,7 +160,7 @@ export function AdminSupportDirectoryView({
                 )}
               >
                 <span>{tab.label}</span>
-                {typeof tab.count === "number" ? (
+                {!result.hasError && typeof tab.count === "number" ? (
                   <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">
                     {tab.count}
                   </span>
@@ -216,6 +235,56 @@ export function AdminSupportDirectoryView({
                   className="h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <label
+                  htmlFor="support-dir-from"
+                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  Submitted From
+                </label>
+                <input
+                  id="support-dir-from"
+                  name="fromDate"
+                  type="date"
+                  defaultValue={filters.fromDate}
+                  className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <label
+                  htmlFor="support-dir-to"
+                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  Submitted To
+                </label>
+                <input
+                  id="support-dir-to"
+                  name="toDate"
+                  type="date"
+                  defaultValue={filters.toDate}
+                  className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <label
+                  htmlFor="support-dir-sort"
+                  className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  Sort
+                </label>
+                <select
+                  id="support-dir-sort"
+                  name="sort"
+                  defaultValue={filters.sort}
+                  className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                >
+                  <option value="recent">Recent activity</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2 md:col-span-4 md:justify-end">
@@ -234,13 +303,20 @@ export function AdminSupportDirectoryView({
 
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
-          {result.totalCount === 0
+          {result.hasError ? "Ticket counts unavailable" : result.totalCount === 0
             ? "0 matching support tickets"
             : `Showing ${startIdx}–${endIdx} of ${result.totalCount} support tickets`}
         </span>
       </div>
 
-      {result.items.length === 0 ? (
+      {result.hasError ? (
+        <Card>
+          <CardContent role="alert" className="p-6 text-sm text-red-800">
+            Support tickets could not be loaded. Refresh to retry; no successful
+            zero workload was inferred.
+          </CardContent>
+        </Card>
+      ) : result.items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
@@ -304,6 +380,7 @@ export function AdminSupportDirectoryView({
                     <span>
                       Submitted: <FormattedTimestamp value={ticket.createdAt} />
                     </span>
+                    <span>{ticket.status !== "resolved" && formatAdminWaitingTime(ticket.createdAt)}</span>
                   </div>
                 </div>
 

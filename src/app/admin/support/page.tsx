@@ -18,6 +18,9 @@ interface AdminSupportPageProps {
     search?: string;
     status?: string;
     senderRole?: string;
+    fromDate?: string;
+    toDate?: string;
+    sort?: string;
   }>;
 }
 
@@ -43,6 +46,7 @@ async function AdminSupportContent({ searchParams }: AdminSupportPageProps) {
   const search = sanitizeAdminSearchTerm(params.search);
   const status = parseSupportStatusParam(params.status);
   const senderRole = parseSenderRoleParam(params.senderRole);
+  const sort = params.sort === "oldest" ? "oldest" : "recent";
 
   const [supportResult, stats] = await Promise.all([
     getAdminSupportTickets({
@@ -50,8 +54,11 @@ async function AdminSupportContent({ searchParams }: AdminSupportPageProps) {
       status,
       senderRole,
       search,
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+      sort,
     }),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   return (
@@ -64,7 +71,14 @@ async function AdminSupportContent({ searchParams }: AdminSupportPageProps) {
     >
       <AdminSupportDirectoryView
         result={supportResult}
-        filters={{ search, status, senderRole }}
+        filters={{
+          search,
+          status,
+          senderRole,
+          fromDate: params.fromDate ?? "",
+          toDate: params.toDate ?? "",
+          sort,
+        }}
       />
     </AdminShell>
   );

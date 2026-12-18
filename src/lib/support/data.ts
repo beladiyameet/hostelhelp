@@ -1,3 +1,4 @@
+import { adminDateBoundary } from "@/lib/admin/date-range";
 import "server-only";
 
 import { connection } from "next/server";
@@ -78,6 +79,7 @@ export interface AdminSupportDirectoryResult {
     inProgressCount: number;
     resolvedCount: number;
   };
+  hasError: boolean;
 }
 
 export interface AdminSupportTicketDetail {
@@ -304,6 +306,9 @@ export async function getAdminSupportTickets(options?: {
   status?: SupportTicketStatus | "all";
   senderRole?: SupportSenderRole | "all";
   search?: string;
+  fromDate?: string;
+  toDate?: string;
+  sort?: "recent" | "oldest";
 }): Promise<AdminSupportDirectoryResult> {
   await connection();
   const user = await getCurrentUser();
@@ -332,17 +337,19 @@ export async function getAdminSupportTickets(options?: {
   const supabase = await createClient();
 
   let matchedSenderIds: string[] = [];
+  let profileSearchError: unknown = null;
   if (search) {
     const safeLike = search.replace(/[%_,()]/g, " ").trim();
     if (safeLike) {
-      const { data: profileMatches } = await supabase
+      const profileMatchesResult = await supabase
         .from("profiles")
         .select("id")
         .or(`full_name.ilike.%${safeLike}%,email.ilike.%${safeLike}%`)
-        .limit(50);
-      matchedSenderIds = ((profileMatches ?? []) as Array<{ id: string }>).map(
-        (p) => p.id
-      );
+        .limit(200);
+      profileSearchError = profileMatchesResult.error;
+      matchedSenderIds = (
+        (profileMatchesResult.data ?? []) as Array<{ id: string }>
+      ).map((p) => p.id);
     }
   }
 
@@ -352,7 +359,11 @@ export async function getAdminSupportTickets(options?: {
       "id, sender_id, sender_role, category, subject, status, last_message_at, created_at, resolved_at",
       { count: "exact" }
     )
-    .order("last_message_at", { ascending: false });
+    .order(
+      "last_message_at",
+      { ascending: options?.sort === "oldest" }
+    )
+    .order("id", { ascending: true });
 
   if (status !== "all") {
     listQuery = listQuery.eq("status", status);
@@ -360,6 +371,10 @@ export async function getAdminSupportTickets(options?: {
   if (senderRole !== "all") {
     listQuery = listQuery.eq("sender_role", senderRole);
   }
+  const startDate = adminDateBoundary(options?.fromDate);
+  const endDate = adminDateBoundary(options?.toDate, true);
+  if (startDate) listQuery = listQuery.gte("created_at", startDate);
+  if (endDate) listQuery = listQuery.lte("created_at", endDate);
   if (search) {
     const safeLike = search.replace(/[%_,()]/g, " ").trim();
     if (safeLike && matchedSenderIds.length > 0) {
@@ -390,6 +405,30 @@ export async function getAdminSupportTickets(options?: {
       .eq("status", "resolved"),
   ]);
 
+  const hasError = Boolean(
+    listRes.error ||
+      openRes.error ||
+      inProgressRes.error ||
+      resolvedRes.error ||
+      profileSearchError
+  );
+
+  if (listRes.error) {
+    return {
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+      totalPages: 0,
+      counts: {
+        openCount: 0,
+        inProgressCount: 0,
+        resolvedCount: 0,
+      },
+      hasError: true,
+    };
+  }
+
   const rawRows = (listRes.data ?? []) as Array<{
     id: string;
     sender_id: string;
@@ -407,14 +446,16 @@ export async function getAdminSupportTickets(options?: {
     string,
     { fullName: string; email: string | null }
   >();
+  let profileReadError: unknown = null;
 
   if (senderIds.length > 0) {
-    const { data: profiles } = await supabase
+    const profileResult = await supabase
       .from("profiles")
       .select("id, full_name, email")
       .in("id", senderIds);
+    profileReadError = profileResult.error;
 
-    for (const profile of (profiles ?? []) as Array<{
+    for (const profile of (profileResult.data ?? []) as Array<{
       id: string;
       full_name: string | null;
       email: string | null;
@@ -455,6 +496,7 @@ export async function getAdminSupportTickets(options?: {
       inProgressCount: inProgressRes.count ?? 0,
       resolvedCount: resolvedRes.count ?? 0,
     },
+    hasError: hasError || Boolean(profileReadError),
   };
 }
 
@@ -493,8 +535,14 @@ export async function getAdminSupportTicketDetail(
       .order("id", { ascending: true }),
   ]);
 
-  if (ticketRes.error || !ticketRes.data) {
+  if (ticketRes.error) {
+    throw new Error("Failed to load the admin support ticket.");
+  }
+  if (!ticketRes.data) {
     return null;
+  }
+  if (messagesRes.error) {
+    throw new Error("Failed to load the admin support conversation.");
   }
 
   const ticket = ticketRes.data as {

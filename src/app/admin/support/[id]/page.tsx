@@ -39,7 +39,7 @@ async function AdminSupportDetailContent({
 
   const [detail, stats] = await Promise.all([
     getAdminSupportTicketDetail(id),
-    getAdminOverviewStats(),
+    getAdminOverviewStats({ lite: true }),
   ]);
 
   if (!detail) {
