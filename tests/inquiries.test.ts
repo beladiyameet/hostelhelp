@@ -15,6 +15,7 @@ import {
   resolveEffectiveRoomOptionId,
   validateCreateInquiryInput,
 } from "@/lib/inquiries/validation";
+import { getContextualConversationAction } from "@/lib/seeker/dashboard";
 
 const VALID_PROPERTY_ID = "11111111-1111-4111-8111-111111111111";
 const VALID_MESSAGE =
@@ -165,6 +166,38 @@ describe("Property Inquiry Room Selection Resolution", () => {
       assert.equal(getSafeInquiryInboxReturn("https://example.com/dashboard/inquiries"), "/dashboard/inquiries");
     assert.equal(getSafeInquiryInboxReturn("/dashboard/inquiries/another-thread"), "/dashboard/inquiries");
       assert.equal(getSafeInquiryInboxReturn("//example.com/dashboard/inquiries"), "/dashboard/inquiries");
+    });
+
+    describe("Seeker dashboard conversation actions", () => {
+      it("uses status and unread state to select a contextual action", () => {
+        assert.deepEqual(
+          getContextualConversationAction({
+            conversationId: "conversation-a",
+            unreadCount: 2,
+            status: "responded",
+          }),
+          {
+            label: "Read message",
+            href: "/dashboard/inquiries/conversation-a",
+          }
+        );
+        assert.equal(
+          getContextualConversationAction({
+            conversationId: "conversation-a",
+            unreadCount: 0,
+            status: "open",
+          }).label,
+          "Reply"
+        );
+        assert.equal(
+          getContextualConversationAction({
+            conversationId: "conversation-a",
+            unreadCount: 0,
+            status: "closed",
+          }).label,
+          "View history"
+        );
+      });
     });
   });
 });

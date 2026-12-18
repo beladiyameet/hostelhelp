@@ -134,3 +134,24 @@ export async function getPublicCatalogsWithFallback(): Promise<CachedPublicCatal
     };
   }
 }
+
+export async function getPublicCatalogsWithFallbackResult(): Promise<{
+  catalogs: CachedPublicCatalogs;
+  hasError: boolean;
+}> {
+  try {
+    return {
+      catalogs: await getCachedPublicCatalogs(),
+      hasError: false,
+    };
+  } catch (error) {
+    console.error(
+      "Public catalog request unavailable:",
+      error instanceof Error ? error.message : "Unknown catalog error"
+    );
+    return {
+      catalogs: { cities: [], colleges: [], amenities: [] },
+      hasError: true,
+    };
+  }
+}

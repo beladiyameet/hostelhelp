@@ -65,6 +65,13 @@ export async function getSeekerEditableProfile(
  * Loads the count of saved favourite properties for the authenticated Seeker.
  */
 export async function getSeekerSavedCount(seekerId: string): Promise<number> {
+  const result = await getSeekerSavedCountResult(seekerId);
+  return result.hasError ? 0 : result.count;
+}
+
+export async function getSeekerSavedCountResult(
+  seekerId: string
+): Promise<{ count: number; hasError: boolean }> {
   const supabase = await createClient();
   const { count, error } = await supabase
     .from("favourites")
@@ -73,8 +80,8 @@ export async function getSeekerSavedCount(seekerId: string): Promise<number> {
 
   if (error) {
     console.error("Error counting seeker favourites:", error.message);
-    return 0;
+    return { count: 0, hasError: true };
   }
 
-  return count ?? 0;
+  return { count: count ?? 0, hasError: false };
 }

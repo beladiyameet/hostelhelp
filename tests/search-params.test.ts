@@ -9,6 +9,8 @@ import {
   parseDiscoverySearchParams,
   validateDiscoveryRentRange,
 } from "@/lib/discovery/search-params";
+import { buildDashboardQuickSearchUrl } from "@/lib/seeker/dashboard";
+import { buildPersonalizedSeekerSearchUrl } from "@/lib/seeker/dashboard";
 import {
   getRoomOccupantCompatibilityMessage,
   getSafePropertySearchReturn,
@@ -159,6 +161,45 @@ describe("Property detail safe return and room pricing presentation", () => {
     assert.equal(getSafePropertySearchReturn("https://example.com/search"), null);
     assert.equal(getSafePropertySearchReturn("//example.com/search"), null);
     assert.equal(getSafePropertySearchReturn("/properties/123"), null);
+  });
+
+  describe("Seeker dashboard quick search", () => {
+    it("trims and encodes supported locality search values", () => {
+      assert.equal(
+        buildDashboardQuickSearchUrl("  SVNIT Surat  "),
+        "/search?locality=SVNIT+Surat"
+      );
+      assert.equal(buildDashboardQuickSearchUrl("   "), "/search");
+    });
+  });
+
+  describe("Seeker personalized discovery destination", () => {
+    it("uses only a valid city-college relationship", () => {
+      const cities = [
+        { id: "city-a", name: "Surat", slug: "surat", state: "Gujarat", tagline: null, isLaunchCity: true },
+      ];
+      const colleges = [
+        { id: "college-a", cityId: "city-a", name: "SVNIT", shortName: "SVNIT", slug: "svnit", locality: "Ichchhanath" },
+      ];
+      assert.equal(
+        buildPersonalizedSeekerSearchUrl({
+          cityId: "city-a",
+          collegeId: "college-a",
+          cities,
+          colleges,
+        }),
+        "/search?city=surat&college=svnit"
+      );
+      assert.equal(
+        buildPersonalizedSeekerSearchUrl({
+          cityId: "city-a",
+          collegeId: "other",
+          cities,
+          colleges,
+        }),
+        "/search?city=surat"
+      );
+    });
   });
 
   it("matches occupant count against both bed and sharing capacity", () => {

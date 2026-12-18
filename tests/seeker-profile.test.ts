@@ -5,6 +5,12 @@ import {
   normalizeSeekerPhone,
   validateSeekerProfileInput,
 } from "@/lib/seeker/profile";
+import { calculateProfileCompletion } from "@/lib/seeker/profile-completion";
+import {
+  createSeekerProfileDraftSnapshot,
+  isSeekerProfileDraftDirty,
+  restoreSeekerProfileDraft,
+} from "@/lib/seeker/profile-state";
 
 const SEEKER_ID = "11111111-1111-4111-8111-111111111111";
 const OWNER_ID = "22222222-2222-4222-8222-222222222222";
@@ -51,6 +57,85 @@ describe("Module C: Seeker Profile Editing", () => {
         cityId: AHMEDABAD_ID,
         collegeId: NIRMA_ID,
         organizationName: "Nirma Institute of Technology",
+      });
+
+      describe("Seeker Profile Completion", () => {
+        it("normalizes complete and partially complete profiles", () => {
+          const complete = calculateProfileCompletion({
+            fullName: "Jatin Patel",
+            displayName: "Jatin",
+            email: "jatin@example.com",
+            phone: "+919876543210",
+            userType: "student",
+            cityId: SURAT_ID,
+            collegeId: SVNIT_ID,
+            organizationName: "SVNIT",
+          });
+
+          describe("Seeker Profile Draft Baseline", () => {
+            it("restores the latest saved snapshot and detects draft changes", () => {
+              const profile = {
+                fullName: "Jatin",
+                displayName: "Jatin",
+                email: "jatin@example.com",
+                phone: null,
+                userType: "student" as const,
+                cityId: SURAT_ID,
+                collegeId: SVNIT_ID,
+                organizationName: null,
+              };
+              const saved = createSeekerProfileDraftSnapshot(profile, SURAT_ID, SVNIT_ID);
+              const draft = { ...saved, displayName: "Jatin Patel" };
+              assert.equal(isSeekerProfileDraftDirty(draft, saved), true);
+              assert.deepEqual(restoreSeekerProfileDraft(saved), saved);
+
+              const latestSaved = {
+                ...saved,
+                displayName: "Jatin Patel",
+                phone: "+919876543210",
+              };
+              const nextDraft = { ...latestSaved, displayName: "Jatin Kumar" };
+              assert.equal(
+                isSeekerProfileDraftDirty(nextDraft, latestSaved),
+                true
+              );
+              assert.equal(
+                restoreSeekerProfileDraft(latestSaved).displayName,
+                "Jatin Patel"
+              );
+            });
+          });
+          assert.equal(complete.score, 100);
+          assert.equal(complete.missingField, null);
+
+          const partial = calculateProfileCompletion({
+            fullName: "Jatin Patel",
+            displayName: "Jatin",
+            email: "jatin@example.com",
+            phone: null,
+            userType: "student",
+            cityId: null,
+            collegeId: null,
+            organizationName: null,
+          });
+          assert.ok(partial.score > 0 && partial.score < 100);
+          assert.equal(partial.missingField, "phone");
+        });
+
+        it("excludes student-only college requirements for working professionals", () => {
+          const result = calculateProfileCompletion({
+            fullName: "Jatin Patel",
+            displayName: "Jatin",
+            email: "jatin@example.com",
+            phone: "+919876543210",
+            userType: "working_professional",
+            cityId: SURAT_ID,
+            collegeId: null,
+            organizationName: "Tech Park",
+          });
+          assert.equal(result.score, 100);
+          assert.equal(result.missingField, null);
+        });
       });
     }
 
