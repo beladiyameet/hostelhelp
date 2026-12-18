@@ -9,9 +9,9 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/webp",
 ]);
 
-function noStoreNotFound(): NextResponse {
+function imageFailure(status: 404 | 503 = 404): NextResponse {
   return new NextResponse(null, {
-    status: 404,
+    status,
     headers: {
       "Cache-Control": "no-store, no-cache, must-revalidate",
     },
@@ -41,7 +41,7 @@ export async function GET(
 
   const { id } = await context.params;
   if (!UUID_PATTERN.test(id)) {
-    return noStoreNotFound();
+    return imageFailure();
   }
 
   try {
@@ -49,14 +49,18 @@ export async function GET(
 
     // Step 1: Metadata check via anon RLS (property_images_anon_select enforces
     // approved + is_available + non-archived + property_has_available_room).
-    const { data: imageRow, error: dbError } = await supabase
+    const { data: imageRow, error: dbError, status } = await supabase
       .from("property_images")
       .select("id, property_id, storage_path")
       .eq("id", id)
       .maybeSingle();
 
+    if (dbError && (status === 0 || status === 408 || status === 429 || status >= 500 || dbError.code === "57014")) {
+      console.error("Property image metadata unavailable", status, dbError.code);
+      return imageFailure(503);
+    }
     if (dbError || !imageRow || !imageRow.storage_path) {
-      return noStoreNotFound();
+      return imageFailure();
     }
 
     // Step 2: Storage object download via anon Storage RLS
@@ -66,8 +70,17 @@ export async function GET(
       .from("property-images")
       .download(imageRow.storage_path);
 
+    if (storageError) {
+      // Keep missing and denied objects indistinguishable. Never log paths.
+      const failure = storageError as { status?: number; statusCode?: string | number };
+      const code = Number(failure.statusCode ?? failure.status);
+      if (code === 408 || code === 429 || code >= 500 || (!code && storageError.name === "StorageUnknownError")) {
+        console.error("Property image storage unavailable", code || "transport");
+        return imageFailure(503);
+      }
+    }
     if (storageError || !fileBlob) {
-      return noStoreNotFound();
+      return imageFailure();
     }
 
     const bytes = await fileBlob.arrayBuffer();
@@ -83,6 +96,7 @@ export async function GET(
       },
     });
   } catch {
-    return noStoreNotFound();
+    console.error("Property image delivery failed");
+    return imageFailure(503);
   }
 }

@@ -114,7 +114,7 @@ function PropertyImageAttempt({
 
   return (
     <div className="pointer-events-none absolute inset-0">
-      <Image
+      {state.status !== "failed" && <Image
         ref={imageRef}
         src={src}
         alt={alt}
@@ -130,8 +130,8 @@ function PropertyImageAttempt({
           stopWaiting();
           dispatch({ type: "failed", source: src });
         }}
-        className={className}
-      />
+        className={cn(className, state.status !== "loaded" && "opacity-0")}
+      />}
 
       {state.status !== "failed" && (
         <div
