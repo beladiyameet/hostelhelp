@@ -134,3 +134,53 @@ export async function getSeekerFavouritesData(seekerId: string): Promise<{
 
   return { items, hasError: false };
 }
+
+export interface SavedPropertyThumbnail {
+  propertyId: string;
+  title: string;
+  coverImageUrl: string | null;
+  coverImageAlt: string | null;
+}
+
+export async function getSeekerSavedThumbnailData(
+  seekerId: string,
+  limit = 3
+): Promise<{ thumbnails: SavedPropertyThumbnail[]; hasError: boolean }> {
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("favourites")
+    .select("property_id")
+    .eq("seeker_id", seekerId)
+    .order("created_at", { ascending: false })
+    .limit(Math.max(1, Math.min(limit, 3)));
+
+  if (error) {
+    return { thumbnails: [], hasError: true };
+  }
+
+  const propertyIds = (rows ?? []).map((row) => row.property_id);
+  if (propertyIds.length === 0) {
+    return { thumbnails: [], hasError: false };
+  }
+
+  const { listings, hasError } =
+    await getPublicListingSummariesByIds(propertyIds);
+  if (hasError) {
+    return { thumbnails: [], hasError: true };
+  }
+
+  const listingMap = new Map(listings.map((item) => [item.id, item]));
+  return {
+    thumbnails: propertyIds
+      .map((propertyId) => listingMap.get(propertyId))
+      .filter((item): item is PublicListingSummary => Boolean(item))
+      .slice(0, limit)
+      .map((item) => ({
+        propertyId: item.id,
+        title: item.title,
+        coverImageUrl: item.coverImageUrl,
+        coverImageAlt: item.coverImageAlt,
+      })),
+    hasError: false,
+  };
+}

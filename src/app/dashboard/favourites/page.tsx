@@ -1,15 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  Compass,
-  Heart,
-  Home,
-} from "lucide-react";
+import { AlertCircle, Compass } from "lucide-react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
-import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
-import { FavouriteToggleButton } from "@/components/favourites/FavouriteToggleButton";
-import { EmptyStateCard } from "@/components/layout/EmptyStateCard";
+import { SavedStaysClient } from "@/components/dashboard/SavedStaysClient";
 import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -56,70 +49,8 @@ async function SeekerFavouritesContent() {
               </div>
             </CardContent>
           </Card>
-        ) : items.length === 0 ? (
-          <EmptyStateCard
-            icon={<Heart className="h-6 w-6" aria-hidden="true" />}
-            title="No saved stays yet"
-            description="Tap the heart icon on any verified hostel, PG, or room listing to shortlist it here for easy comparison."
-            primaryAction={{ label: "Explore Stays", href: "/search" }}
-          />
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) =>
-              item.available ? (
-                <PropertyListingCard
-                  key={item.favouriteId}
-                  listing={item.listing}
-                  favouriteSlot={
-                    <FavouriteToggleButton
-                      propertyId={item.propertyId}
-                      initialIsFavourited={true}
-                      viewerRole="seeker"
-                      variant="icon"
-                      refreshOnToggle={true}
-                    />
-                  }
-                />
-              ) : (
-                <Card
-                  key={item.favouriteId}
-                  data-testid={`unavailable-favourite-${item.propertyId}`}
-                  className="flex h-full flex-col justify-between border-dashed border-border bg-muted/20"
-                >
-                  <CardContent className="space-y-3 p-5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                      <Home className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <span className="inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                        Listing currently unavailable
-                      </span>
-                      <h2 className="mt-2.5 text-base font-bold text-foreground">
-                        Saved stay no longer active
-                      </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        This property is currently paused, full, or no longer
-                        published in public search. You can remove it from your
-                        shortlist below.
-                      </p>
-                    </div>
-                  </CardContent>
-
-                  <div className="border-t border-border/70 bg-background/60 p-4">
-                    <FavouriteToggleButton
-                      propertyId={item.propertyId}
-                      initialIsFavourited={true}
-                      viewerRole="seeker"
-                      variant="full"
-                      intentOverride="remove"
-                      labelOverride="Remove from Saved Stays"
-                      refreshOnToggle={true}
-                    />
-                  </div>
-                </Card>
-              )
-            )}
-          </div>
+          <SavedStaysClient items={items} />
         )}
       </main>
     </div>
