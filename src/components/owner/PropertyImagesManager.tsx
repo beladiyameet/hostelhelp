@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
@@ -40,6 +41,8 @@ interface PendingUploadItem {
   file: File;
   previewUrl: string;
   caption: string;
+  status?: "pending" | "failed";
+  error?: string;
 }
 
 /**
@@ -53,18 +56,27 @@ export function PropertyImagesManager({
   canUploadImages,
   images,
 }: PropertyImagesManagerProps) {
+  const router = useRouter();
   const [queued, setQueued] = useState<PendingUploadItem[]>([]);
+  const previewUrls = useRef(new Set<string>());
+  useEffect(() => {
+    const urls = previewUrls.current;
+    return () => { for (const url of urls) URL.revokeObjectURL(url); urls.clear(); };
+  }, []);
+
+  function releasePreview(url: string) {
+    URL.revokeObjectURL(url);
+    previewUrls.current.delete(url);
+  }
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    completed: number;
+    total: number;
+  } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isMutating, startMutation] = useTransition();
-
-  useEffect(() => {
-    return () => {
-      queued.forEach((item) => URL.revokeObjectURL(item.previewUrl));
-    };
-  }, [queued]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMsg(null);
@@ -90,11 +102,14 @@ export function PropertyImagesManager({
         errors.push(`${file.name}: exceeds the 5 MB image size limit.`);
         continue;
       }
+      const previewUrl = URL.createObjectURL(file);
+      previewUrls.current.add(previewUrl);
       accepted.push({
         id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
         file,
-        previewUrl: URL.createObjectURL(file),
+        previewUrl,
         caption: "",
+        status: "pending",
       });
     }
 
@@ -108,15 +123,14 @@ export function PropertyImagesManager({
   };
 
   const removeQueued = (itemId: string) => {
-    setQueued((prev) => {
-      const target = prev.find((q) => q.id === itemId);
-      if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((q) => q.id !== itemId);
-    });
+    if (isUploading) return;
+    const target = queued.find((item) => item.id === itemId);
+    if (target) releasePreview(target.previewUrl);
+    setQueued((items) => items.filter((item) => item.id !== itemId));
   };
 
   const handleUploadAll = async () => {
-    if (queued.length === 0 || !canUploadImages) return;
+    if (isUploading || queued.length === 0 || !canUploadImages) return;
     setIsUploading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -124,44 +138,70 @@ export function PropertyImagesManager({
     const supabase = createClient();
     let uploadedCount = 0;
     const failedMessages: string[] = [];
+    const remaining: PendingUploadItem[] = [];
+    setUploadProgress({ completed: 0, total: queued.length });
 
     for (let idx = 0; idx < queued.length; idx++) {
       const item = queued[idx];
       const safeName = sanitizeStorageFileName(item.file.name);
       const storagePath = `${ownerId}/${propertyId}/${safeName}`;
 
-      const { error: uploadErr } = await supabase.storage
-        .from("property-images")
-        .upload(storagePath, item.file, {
-          contentType: item.file.type,
-          upsert: false,
+      try {
+        const { error: uploadErr } = await supabase.storage
+          .from("property-images")
+          .upload(storagePath, item.file, {
+            contentType: item.file.type,
+            upsert: false,
+          });
+
+        if (uploadErr) {
+          failedMessages.push(`${item.file.name}: ${uploadErr.message}`);
+          remaining.push({
+            ...item,
+            status: "failed",
+            error: uploadErr.message,
+          });
+          setUploadProgress({
+            completed: uploadedCount,
+            total: queued.length,
+          });
+          continue;
+        }
+
+        const regRes = await registerPropertyImageAction({
+          propertyId,
+          storagePath,
+          caption: item.caption,
+          altText: item.caption || item.file.name,
+          makeCover: images.length === 0 && uploadedCount === 0,
+          sortOrder: images.length + uploadedCount,
         });
 
-      if (uploadErr) {
-        failedMessages.push(`${item.file.name}: ${uploadErr.message}`);
-        continue;
-      }
-
-      const regRes = await registerPropertyImageAction({
-        propertyId,
-        storagePath,
-        caption: item.caption,
-        altText: item.caption || item.file.name,
-        makeCover: images.length === 0 && uploadedCount === 0,
-        sortOrder: images.length + uploadedCount,
-      });
-
-      if (regRes.status === "error") {
-        failedMessages.push(
-          `${item.file.name}: ${regRes.message ?? "Failed to save metadata."}`
-        );
-      } else {
-        uploadedCount += 1;
+        if (regRes.status === "error") {
+          failedMessages.push(
+            `${item.file.name}: ${regRes.message ?? "Failed to save metadata."}`
+          );
+          remaining.push({
+            ...item,
+            status: "failed",
+            error: regRes.message ?? "Failed to save metadata.",
+          });
+        } else {
+          uploadedCount += 1;
+          releasePreview(item.previewUrl);
+        }
+        setUploadProgress({
+          completed: uploadedCount,
+          total: queued.length,
+        });
+      } catch {
+        const message = "Upload could not be confirmed. Check the saved photos before retrying.";
+        failedMessages.push(item.file.name + ": " + message);
+        remaining.push({ ...item, status: "failed", error: message });
       }
     }
 
-    queued.forEach((item) => URL.revokeObjectURL(item.previewUrl));
-    setQueued([]);
+    setQueued(remaining);
     setIsUploading(false);
 
     if (failedMessages.length > 0) {
@@ -169,6 +209,7 @@ export function PropertyImagesManager({
     }
     if (uploadedCount > 0) {
       setSuccessMsg(`Uploaded ${uploadedCount} photo(s) securely.`);
+      router.refresh();
     }
   };
 
@@ -182,7 +223,10 @@ export function PropertyImagesManager({
         makeCover: true,
       });
       if (res.status === "error") setErrorMsg(res.message ?? "Failed.");
-      else setSuccessMsg("Cover photo updated.");
+      else {
+        setSuccessMsg("Cover photo updated.");
+        router.refresh();
+      }
     });
   };
 
@@ -193,7 +237,10 @@ export function PropertyImagesManager({
       const res = await deletePropertyImageAction(propertyId, imageId);
       setConfirmDeleteId(null);
       if (res.status === "error") setErrorMsg(res.message ?? "Delete failed.");
-      else setSuccessMsg("Photo deleted.");
+      else {
+        setSuccessMsg("Photo deleted.");
+        router.refresh();
+      }
     });
   };
 
@@ -239,7 +286,7 @@ export function PropertyImagesManager({
 
             {queued.length > 0 ? (
               <div className="space-y-3 rounded-xl border border-border bg-background p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-semibold uppercase text-muted-foreground">
                     Ready to upload ({queued.length})
                   </span>
@@ -257,11 +304,25 @@ export function PropertyImagesManager({
                     ) : (
                       <>
                         <Upload className="h-4 w-4" />
-                        <span>Upload Selected Photos</span>
+                        <span>
+                          {queued.some((item) => item.status === "failed")
+                            ? "Retry Failed Photos"
+                            : "Upload Selected Photos"}
+                        </span>
                       </>
                     )}
                   </Button>
                 </div>
+
+                {uploadProgress ? (
+                  <p
+                    role="status"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Completed {uploadProgress.completed} of{" "}
+                    {uploadProgress.total} files
+                  </p>
+                ) : null}
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {queued.map((item) => (
@@ -303,6 +364,11 @@ export function PropertyImagesManager({
                           Remove
                         </button>
                       </div>
+                      {item.status === "failed" ? (
+                        <p className="text-[11px] font-medium text-red-700">
+                          Retry needed: {item.error}
+                        </p>
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -361,7 +427,16 @@ export function PropertyImagesManager({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                        Signed preview unavailable
+                        <div className="space-y-2 text-center">
+                          <p>Signed preview unavailable</p>
+                          <button
+                            type="button"
+                            onClick={() => router.refresh()}
+                            className="font-semibold text-primary hover:underline"
+                          >
+                            Refresh preview
+                          </button>
+                        </div>
                       </div>
                     )}
                     {img.is_cover ? (
