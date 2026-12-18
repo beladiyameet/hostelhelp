@@ -66,9 +66,10 @@ export function InquiryListView({
     return viewerRole === "owner" ? initial : { ...initial, propertyId: "all" };
   });
   // Next.js can navigate between inbox queries without remounting this view.
-  if (isOwner && query !== observedQuery) {
+  if (query !== observedQuery) {
     setObservedQuery(query);
     const next = readInquiryInboxFilters(searchParams);
+    if (!isOwner) next.propertyId = "all";
     setFilters((current) => buildInquiryInboxHref(current, "/owner/inquiries") ===
       buildInquiryInboxHref(next, "/owner/inquiries") ? current : next);
   }
@@ -123,7 +124,7 @@ export function InquiryListView({
     unreadOnly ||
     Boolean(searchText.trim()) ||
     propertyId !== "all";
-  const filteredEmptyState = filterActive ? getInquiryInboxEmptyState(filters) : null;
+  const filteredEmptyState = filterActive ? getInquiryInboxEmptyState(filters, totalUnread) : null;
   const currentReturn = buildInquiryInboxHref(filters, basePath);
   const propertyOptions = useMemo(
     () =>
@@ -308,7 +309,7 @@ export function InquiryListView({
             We couldn’t load your inquiries. Refresh this page to try again.
           </CardContent>
         </Card>
-      ) : isOwner && unreadOnly && unreadCountUnavailable && filteredItems.length === 0 ? (
+      ) : unreadOnly && unreadCountUnavailable && filteredItems.length === 0 ? (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-6 text-sm text-muted-foreground">
             <p role="status">Unread status is unavailable. Refresh this page or clear filters to view your inbox.</p>

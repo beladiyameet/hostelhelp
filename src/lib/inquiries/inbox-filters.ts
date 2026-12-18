@@ -52,9 +52,16 @@ export function filterInquiryInbox<T extends Pick<InquiryListItem, "status" | "u
   );
 }
 
-export function getInquiryInboxEmptyState(filters: InquiryInboxFilters) {
+export function applyUnreadSnapshot<T extends { id: string; unreadCount: number }>(
+  items: T[], snapshot?: ReadonlyMap<string, number>
+): T[] {
+  if (!snapshot) return items;
+  return items.map(item => ({ ...item, unreadCount: snapshot.get(item.id) ?? 0 }));
+}
+
+export function getInquiryInboxEmptyState(filters: InquiryInboxFilters, totalUnread = 0) {
   if (
-    filters.status !== "all" ||
+    totalUnread > 0 || filters.status !== "all" ||
     filters.search.trim() ||
     filters.propertyId !== "all"
   ) {

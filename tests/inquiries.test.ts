@@ -1,4 +1,4 @@
-import { buildInquiryInboxHref, filterInquiryInbox, getInquiryInboxEmptyState, readInquiryInboxFilters } from "@/lib/inquiries/inbox-filters";
+import { applyUnreadSnapshot, buildInquiryInboxHref, filterInquiryInbox, getInquiryInboxEmptyState, readInquiryInboxFilters } from "@/lib/inquiries/inbox-filters";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -210,6 +210,15 @@ describe("Seeker unread inquiry filters", () => {
     const filters = readInquiryInboxFilters(new URLSearchParams("unread=1"));
     assert.deepEqual(filterInquiryInbox([read], filters), []);
     assert.equal(getInquiryInboxEmptyState(filters).action, "View all inquiries");
+  });
+
+  it("reconciles delayed counts without claiming an empty window is caught up", () => {
+    const items = [{id:"older",unreadCount:1},{id:"new",unreadCount:0}];
+    assert.deepEqual(applyUnreadSnapshot(items, new Map([["new", 2]])).map(i=>i.unreadCount), [0,2]);
+    assert.deepEqual(applyUnreadSnapshot(items, new Map()).map(i=>i.unreadCount), [0,0]);
+    assert.equal(applyUnreadSnapshot(items, undefined), items);
+    const filters = readInquiryInboxFilters(new URLSearchParams("unread=1"));
+    assert.equal(getInquiryInboxEmptyState(filters, 1).title, "No matching inquiries");
   });
 
   it("keeps only unread matches and combines status and search", () => {

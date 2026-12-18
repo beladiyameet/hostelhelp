@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
+import { applyUnreadSnapshot } from "@/lib/inquiries/inbox-filters";
 import { InquiryListView } from "@/components/inquiries/InquiryListView";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { requireRole } from "@/lib/auth/session";
@@ -28,9 +29,10 @@ async function SeekerInquiriesContent() {
       <main className="hh-portal-main">
         <InquiryListView
           viewerRole="seeker"
-          items={inquiries.items}
+          items={applyUnreadSnapshot(inquiries.items, unreadCounts.byInquiry)}
           hasError={inquiries.hasError}
           totalUnread={unreadCounts.totalUnread}
+          unreadCountUnavailable={unreadCounts.hasError}
         />
       </main>
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { applyUnreadSnapshot } from "@/lib/inquiries/inbox-filters";
 import { InquiryListView } from "@/components/inquiries/InquiryListView";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
@@ -28,7 +29,7 @@ async function OwnerInquiriesContent() {
       <main className="hh-portal-main">
         <InquiryListView
           viewerRole="owner"
-          items={inquiryResult.items}
+          items={applyUnreadSnapshot(inquiryResult.items, unreadCounts.byInquiry)}
           totalUnread={unreadCounts.totalUnread}
           pendingResponseCount={unreadCounts.pendingResponseCount}
           hasError={inquiryResult.hasError}

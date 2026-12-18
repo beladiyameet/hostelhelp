@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -139,6 +140,7 @@ export interface ConversationMessagesPage {
 }
 
 export interface UnreadInboxCounts {
+  byInquiry?: ReadonlyMap<string, number>;
   totalUnread: number;
   conversationsWithUnread: number;
   pendingResponseCount: number;
@@ -853,7 +855,8 @@ export async function getConversationMessages(
  * Returns unread message totals for the authenticated Seeker or Owner, plus
  * the count of open inquiries awaiting a first response for Owners.
  */
-export async function getUnreadInboxCounts(): Promise<UnreadInboxCounts> {
+// Request-scoped: the header and inbox must use the same read snapshot.
+export const getUnreadInboxCounts = cache(async (): Promise<UnreadInboxCounts> => {
   await connection();
   const user = await getCurrentUser();
   if (!user || (user.role !== "seeker" && user.role !== "owner")) {
@@ -871,7 +874,7 @@ export async function getUnreadInboxCounts(): Promise<UnreadInboxCounts> {
   const [convRes, openInquiriesRes] = await Promise.all([
     supabase
       .from("conversations")
-      .select("seeker_unread_count, owner_unread_count")
+      .select("inquiry_id, seeker_unread_count, owner_unread_count", { count: "exact" })
       .eq(isSeeker ? "seeker_id" : "owner_id", user.id)
       .gt(isSeeker ? "seeker_unread_count" : "owner_unread_count", 0),
     isSeeker
@@ -884,9 +887,12 @@ export async function getUnreadInboxCounts(): Promise<UnreadInboxCounts> {
   ]);
 
   const rows = !convRes.error && convRes.data ? convRes.data : [];
+  const byInquiry = new Map<string, number>();
   let totalUnread = 0;
   for (const row of rows) {
-    totalUnread += isSeeker ? row.seeker_unread_count : row.owner_unread_count;
+    const count = isSeeker ? row.seeker_unread_count : row.owner_unread_count;
+    byInquiry.set(row.inquiry_id, count);
+    totalUnread += count;
   }
 
   const pendingResponseCount =
@@ -894,10 +900,12 @@ export async function getUnreadInboxCounts(): Promise<UnreadInboxCounts> {
       ? openInquiriesRes.count
       : 0;
 
+  const incomplete = Boolean(convRes.error || convRes.count !== rows.length);
   return {
-    totalUnread,
+    byInquiry: incomplete ? undefined : byInquiry,
+    totalUnread: incomplete ? 0 : totalUnread,
     conversationsWithUnread: rows.length,
     pendingResponseCount,
-    hasError: Boolean(convRes.error || openInquiriesRes.error),
+    hasError: incomplete || Boolean(openInquiriesRes.error),
   };
-}
+});
