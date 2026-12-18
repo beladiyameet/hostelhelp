@@ -14,6 +14,7 @@ export async function NotificationUnreadBadge({
 }: NotificationUnreadBadgeProps) {
   const unreadCount = await getUnreadNotificationCount();
 
+  if (unreadCount === null) return <span role="status" title="Unread count unavailable"><span aria-hidden>—</span><span className="sr-only">Unread count unavailable</span></span>;
   if (unreadCount <= 0) {
     return null;
   }

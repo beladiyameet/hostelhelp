@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 interface NotificationFeedProps {
   items: NotificationFeedItem[];
-  unreadCount: number;
+  unreadCount: number | null;
   totalCount: number;
   page: number;
   totalPages: number;
@@ -52,8 +52,16 @@ export function NotificationFeed({
   emptyCtaLabel,
 }: NotificationFeedProps) {
   const router = useRouter();
+  const writing = useRef(false);
+  const [source, setSource] = useState({ initialItems, initialUnreadCount });
   const [items, setItems] = useState(initialItems);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  // Reconcile refreshed server data without remounting the active filter.
+  if (source.initialItems !== initialItems || source.initialUnreadCount !== initialUnreadCount) {
+    setSource({ initialItems, initialUnreadCount });
+    setItems(initialItems);
+    setUnreadCount(initialUnreadCount);
+  }
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -68,7 +76,8 @@ export function NotificationFeed({
   );
 
   const handleMarkOneRead = (notificationId: string) => {
-    if (pendingId || isPendingAll) return;
+    if (writing.current || pendingId || isPendingAll) return;
+    writing.current = true;
     setFeedback(null);
     setPendingId(notificationId);
 
@@ -91,7 +100,7 @@ export function NotificationFeed({
               : item
           )
         );
-        setUnreadCount((prev) => Math.max(0, prev - 1));
+        setUnreadCount((prev) => prev === null ? null : Math.max(0, prev - 1));
         setFeedback({
           type: "success",
           message: res.message ?? "Notification marked as read.",
@@ -103,13 +112,15 @@ export function NotificationFeed({
           message: "Unable to mark notification as read right now.",
         });
       } finally {
+        writing.current = false;
         setPendingId(null);
       }
     })();
   };
 
   const handleMarkAllRead = () => {
-    if (unreadCount <= 0 || isPendingAll || pendingId) return;
+    if ((unreadCount === 0 || (unreadCount === null && !items.some(item=>!item.isRead))) || isPendingAll || pendingId || writing.current) return;
+    writing.current = true;
     setFeedback(null);
 
     startAllTransition(async () => {
@@ -140,6 +151,8 @@ export function NotificationFeed({
           type: "error",
           message: "Unable to mark notifications as read right now.",
         });
+      } finally {
+        writing.current = false;
       }
     });
   };
@@ -170,12 +183,12 @@ export function NotificationFeed({
           <span
             className={cn(
               "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums",
-              unreadCount > 0
+              unreadCount !== null && unreadCount > 0
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-secondary-foreground"
             )}
           >
-            {unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}
+            {unreadCount !== null && unreadCount > 0 ? `${unreadCount} unread` : unreadCount === null ? "Unread count unavailable" : "All caught up"}
           </span>
           {totalCount > 0 && (
             <span className="text-xs text-muted-foreground">
@@ -209,7 +222,7 @@ export function NotificationFeed({
           variant="outline"
           size="sm"
           onClick={handleMarkAllRead}
-          disabled={unreadCount <= 0 || isPendingAll || Boolean(pendingId)}
+          disabled={(unreadCount === 0 || (unreadCount === null && !items.some(item=>!item.isRead))) || isPendingAll || Boolean(pendingId)}
           data-testid="mark-all-notifications-read"
         >
           {isPendingAll ? (

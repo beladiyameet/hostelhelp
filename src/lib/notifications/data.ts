@@ -1,4 +1,5 @@
 import "server-only";
+import { unread } from "@/lib/read-state";
 
 import { cache } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ export interface NotificationFeedItem {
 
 export interface UserNotificationsPageResult {
   items: NotificationFeedItem[];
-  unreadCount: number;
+  unreadCount: number | null;
   totalCount: number;
   page: number;
   pageSize: number;
@@ -63,8 +64,8 @@ export const getUnreadNotificationCountResult = cache(async (): Promise<{ count:
   return { count: count ?? 0, hasError: false };
 });
 
-export async function getUnreadNotificationCount(): Promise<number> {
-  return (await getUnreadNotificationCountResult()).count;
+export async function getUnreadNotificationCount(): Promise<number | null> {
+  return unread(await getUnreadNotificationCountResult());
 }
 
 /**

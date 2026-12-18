@@ -130,6 +130,7 @@ export function ConversationThreadClient({
 
   const [composerBody, setComposerBody] = useState<string>("");
   const [sendError, setSendError] = useState<string | null>(null);
+  const sending = useRef(false);
   const [isSending, startSendingTransition] = useTransition();
 
   const [olderError, setOlderError] = useState<string | null>(null);
@@ -491,7 +492,7 @@ export function ConversationThreadClient({
 
   const handleSendMessage = (event?: React.FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
-    if (!detail.canSendMessages || isSending) return;
+    if (!detail.canSendMessages || isSending || sending.current) return;
 
     setSendError(null);
     const check = validateSendMessageInput({
@@ -504,6 +505,7 @@ export function ConversationThreadClient({
     }
 
     const bodyToSend = check.data.body;
+    sending.current = true;
     startSendingTransition(async () => {
       try {
         const res = await sendMessageAction({
@@ -547,6 +549,8 @@ export function ConversationThreadClient({
         setSendError(
           "Unable to send your message right now. Your draft is preserved so you can try again."
         );
+      } finally {
+        sending.current = false;
       }
     });
   };
