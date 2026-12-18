@@ -1,3 +1,4 @@
+import { ReturnToSearch } from "@/components/discovery/ReturnToSearch";
 import Link from "next/link";
 import { Building2, Search } from "lucide-react";
 import { Suspense } from "react";
@@ -50,6 +51,7 @@ export default function PropertyNotFound() {
                 <span>Browse Verified Stays</span>
               </Link>
             </Button>
+            <Suspense fallback={null}><ReturnToSearch /></Suspense>
             <Button asChild variant="outline">
               <Link href="/">Homepage</Link>
             </Button>

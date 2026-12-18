@@ -43,7 +43,7 @@ export function InfoPageShell({
 
       <main
         className={cn(
-          "mx-auto w-full flex-1 px-4 sm:px-6 lg:px-8",
+          "mx-auto min-w-0 w-full flex-1 px-4 sm:px-6 lg:px-8",
           hideHeader ? "max-w-5xl py-6 sm:py-8" : "max-w-4xl py-10 sm:py-14"
         )}
       >

@@ -73,7 +73,7 @@ export function ResetPasswordForm() {
         autoComplete="new-password"
         maxLength={128}
         placeholder="Minimum 6 characters"
-        guidance={<p className="text-[11px] text-muted-foreground">Use at least 6 characters.</p>}
+        guidance={<p className="text-xs text-muted-foreground">{password.length < 6 ? "6 minimum. Aim for 12+ unique characters." : password.length < 12 ? "Longer is stronger. Aim for 12+ characters." : "Use a unique passphrase you don’t reuse."}</p>}
       />
 
       <AuthPasswordField
