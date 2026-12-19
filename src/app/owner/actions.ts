@@ -55,7 +55,7 @@ function mapDbError(message: string): string {
   if (lower.includes("retain at least one image")) {
     return "Pending and approved listings must keep at least one image.";
   }
-  return message;
+  return "We could not save this change. Refresh and try again.";
 }
 
 function revalidateOwnerPaths(propertyId?: string) {
@@ -514,11 +514,12 @@ export async function deleteDraftPropertyAction(
   }
 
   const supabase = await createClient();
-  const { data: imgs } = await supabase
+  const { data: imgs, error: imageReadError } = await supabase
     .from("property_images")
     .select("storage_path")
     .eq("property_id", propertyId);
 
+  if (imageReadError) return { status: "error", message: "Unable to check listing photos." };
   const paths = (imgs ?? []).map((i) => i.storage_path).filter(Boolean);
 
   const { error: delError } = await supabase
@@ -532,7 +533,8 @@ export async function deleteDraftPropertyAction(
   }
 
   if (paths.length > 0) {
-    await supabase.storage.from("property-images").remove(paths);
+    const cleanup = await supabase.storage.from("property-images").remove(paths);
+    if (cleanup.error || cleanup.data?.length !== paths.length) console.warn("Draft photo cleanup pending");
   }
 
   revalidateOwnerPaths();
@@ -932,39 +934,19 @@ export async function registerPropertyImageAction(input: {
   const supabase = await createClient();
 
   if (owned.hasPendingVerification || owned.status === "approved" || owned.status === "suspended") {
-    await supabase.storage.from("property-images").remove([storagePath]);
-    return {
-      status: "error",
-      message: "Images cannot be added in the property's current status.",
-    };
+    return { status: "error", message: "This listing cannot accept new photos." };
   }
-
-  const { count } = await supabase
-    .from("property_images")
-    .select("id", { count: "exact", head: true })
-    .eq("property_id", propertyId);
-
-  const shouldBeCover = Boolean(input.makeCover) || (count ?? 0) === 0;
-  if (shouldBeCover) {
-    await supabase
-      .from("property_images")
-      .update({ is_cover: false })
-      .eq("property_id", propertyId)
-      .eq("is_cover", true);
+  if ((input.sortOrder !== undefined && (!Number.isSafeInteger(input.sortOrder) || input.sortOrder < 0)) ||
+      (input.caption != null && typeof input.caption !== "string") ||
+      (input.altText != null && typeof input.altText !== "string")) {
+    return { status: "error", message: "Invalid photo details." };
   }
-
-  const { error } = await supabase.from("property_images").insert({
-    property_id: propertyId,
-    storage_path: storagePath,
-    caption: input.caption?.trim() || null,
-    alt_text: input.altText?.trim() || null,
-    is_cover: shouldBeCover,
-    sort_order: Math.max(0, input.sortOrder ?? count ?? 0),
+  const { data, error } = await supabase.rpc("hh_register_photo", {
+    p_property: propertyId, p_path: storagePath, p_caption: input.caption?.trim() || null,
+    p_alt: input.altText?.trim() || null, p_cover: input.makeCover === true, p_sort: input.sortOrder ?? null,
   });
-
-  if (error) {
-    await supabase.storage.from("property-images").remove([storagePath]);
-    return { status: "error", message: mapDbError(error.message) };
+  if (error || !data) {
+    return { status: "error", message: "Photo registration could not be confirmed. Retry the same upload." };
   }
 
   revalidateOwnerPaths(propertyId);
@@ -1066,18 +1048,15 @@ export async function deletePropertyImageAction(
     return { status: "error", message: mapDbError(delError.message) };
   }
 
-  await supabase.storage.from("property-images").remove([img.storage_path]);
+  const cleanup = await supabase.storage.from("property-images").remove([img.storage_path]);
+  if (cleanup.error || !cleanup.data?.length) console.warn("Photo cleanup pending");
 
   revalidateOwnerPaths(propertyId);
   return { status: "success", message: "Photo deleted." };
 }
 
 /**
- * Executes the verified submission sequence:
- * 1) Update public_profiles.host_display_name if supplied / missing
- * 2) Validate >=1 image and >=1 available room option
- * 3) Transition properties.status -> 'pending'
- * 4) Insert verification_records ('pending') with evidence notes & storage paths
+ * Check readiness before atomically saving the brand, pending state and verification.
  */
 export async function submitPropertyForVerificationAction(
   _prevState: OwnerActionState,
@@ -1134,13 +1113,6 @@ export async function submitPropertyForVerificationAction(
         message: "Host Brand Name must be at least 2 characters.",
       };
     }
-    const { error: hostErr } = await supabase
-      .from("public_profiles")
-      .update({ host_display_name: hostDisplayNameInput })
-      .eq("id", user.id);
-    if (hostErr) {
-      return { status: "error", message: mapDbError(hostErr.message) };
-    }
     effectiveHostName = hostDisplayNameInput;
   }
 
@@ -1166,7 +1138,8 @@ export async function submitPropertyForVerificationAction(
       .is("archived_at", null),
   ]);
 
-  if ((imgCount ?? 0) < 1) {
+  if (imgCount == null || roomCount == null) return { status: "error", message: "Availability could not be checked. Try again." };
+  if (imgCount < 1) {
     return {
       status: "error",
       message: "Upload at least 1 property photo before submitting.",
@@ -1180,46 +1153,17 @@ export async function submitPropertyForVerificationAction(
     };
   }
 
-  const previousStatus = owned.status;
-  const { error: statusErr } = await supabase
-    .from("properties")
-    .update({ status: "pending" })
-    .eq("id", propertyId)
-    .eq("owner_id", user.id);
-
-  if (statusErr) {
-    return { status: "error", message: mapDbError(statusErr.message) };
-  }
-
-  const { data: vrRow, error: vrErr } = await supabase
-    .from("verification_records")
-    .insert({
-      property_id: propertyId,
-      submitted_by: user.id,
-      evidence_notes: evidenceNotes || null,
-      evidence_storage_paths: evidencePaths,
-    })
-    .select("id")
-    .single();
-
-  if (vrErr || !vrRow?.id) {
-    // Roll back status change so property is not stranded pending without a verification record
-    await supabase
-      .from("properties")
-      .update({ status: previousStatus })
-      .eq("id", propertyId)
-      .eq("owner_id", user.id);
-    return {
-      status: "error",
-      message: mapDbError(
-        vrErr?.message ?? "Verification submission could not be confirmed."
-      ),
-    };
+  const { data: verificationId, error: submissionError } = await supabase.rpc("hh_submit_property", {
+    p_property: propertyId, p_brand: hostDisplayNameInput || null,
+    p_notes: evidenceNotes || null, p_paths: evidencePaths,
+  });
+  if (submissionError || !verificationId) {
+    return { status: "error", message: "Submission could not be confirmed. Refresh and check the listing before retrying." };
   }
 
   await sendPropertySubmittedEmails({
     propertyId,
-    verificationRecordId: vrRow.id,
+    verificationRecordId: verificationId,
     ownerEmail: user.email,
     ownerFullName: user.fullName,
     hostDisplayName: effectiveHostName,

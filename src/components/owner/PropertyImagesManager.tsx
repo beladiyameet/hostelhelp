@@ -37,6 +37,7 @@ interface PropertyImagesManagerProps {
 }
 
 interface PendingUploadItem {
+  uploadedPath?: string;
   id: string;
   file: File;
   previewUrl: string;
@@ -144,10 +145,11 @@ export function PropertyImagesManager({
     for (let idx = 0; idx < queued.length; idx++) {
       const item = queued[idx];
       const safeName = sanitizeStorageFileName(item.file.name);
-      const storagePath = `${ownerId}/${propertyId}/${safeName}`;
+      const storagePath = item.uploadedPath ?? `${ownerId}/${propertyId}/${safeName}`;
 
+      let uploadedPath = item.uploadedPath;
       try {
-        const { error: uploadErr } = await supabase.storage
+        const { error: uploadErr } = uploadedPath ? { error: null } : await supabase.storage
           .from("property-images")
           .upload(storagePath, item.file, {
             contentType: item.file.type,
@@ -155,11 +157,11 @@ export function PropertyImagesManager({
           });
 
         if (uploadErr) {
-          failedMessages.push(`${item.file.name}: ${uploadErr.message}`);
+          failedMessages.push(`${item.file.name}: Upload failed. Try again.`);
           remaining.push({
             ...item,
             status: "failed",
-            error: uploadErr.message,
+            error: "Upload failed. Try again.",
           });
           setUploadProgress({
             completed: uploadedCount,
@@ -168,6 +170,7 @@ export function PropertyImagesManager({
           continue;
         }
 
+        uploadedPath = storagePath;
         const regRes = await registerPropertyImageAction({
           propertyId,
           storagePath,
@@ -182,7 +185,7 @@ export function PropertyImagesManager({
             `${item.file.name}: ${regRes.message ?? "Failed to save metadata."}`
           );
           remaining.push({
-            ...item,
+            ...item, uploadedPath,
             status: "failed",
             error: regRes.message ?? "Failed to save metadata.",
           });
@@ -197,7 +200,7 @@ export function PropertyImagesManager({
       } catch {
         const message = "Upload could not be confirmed. Check the saved photos before retrying.";
         failedMessages.push(item.file.name + ": " + message);
-        remaining.push({ ...item, status: "failed", error: message });
+        remaining.push({ ...item, uploadedPath, status: "failed", error: message });
       }
     }
 

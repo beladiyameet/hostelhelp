@@ -79,38 +79,40 @@ export function PropertyVerificationPanel({
     setEvidenceUploadError(null);
     setIsUploadingEvidence(true);
 
-    const supabase = createClient();
     const added: string[] = [];
     const errors: string[] = [];
+    try {
+      const supabase = createClient();
+      for (const file of files) {
+        if (
+          !ALLOWED_VERIFICATION_EVIDENCE_MIME_TYPES.includes(
+            file.type as (typeof ALLOWED_VERIFICATION_EVIDENCE_MIME_TYPES)[number]
+          )
+        ) {
+          errors.push(
+            `${file.name}: unsupported type (${file.type || "unknown"}). Use JPEG, PNG, or PDF.`
+          );
+          continue;
+        }
+        if (file.size <= 0 || file.size > MAX_VERIFICATION_EVIDENCE_BYTES) {
+          errors.push(`${file.name}: exceeds 10 MB limit.`);
+          continue;
+        }
 
-    for (const file of files) {
-      if (
-        !ALLOWED_VERIFICATION_EVIDENCE_MIME_TYPES.includes(
-          file.type as (typeof ALLOWED_VERIFICATION_EVIDENCE_MIME_TYPES)[number]
-        )
-      ) {
-        errors.push(
-          `${file.name}: unsupported type (${file.type || "unknown"}). Use JPEG, PNG, or PDF.`
-        );
-        continue;
-      }
-      if (file.size <= 0 || file.size > MAX_VERIFICATION_EVIDENCE_BYTES) {
-        errors.push(`${file.name}: exceeds 10 MB limit.`);
-        continue;
-      }
+        const path = `${ownerId}/${property.id}/${sanitizeStorageFileName(file.name)}`;
+        const { error } = await supabase.storage
+          .from("verification-evidence")
+          .upload(path, file, { contentType: file.type, upsert: false });
 
-      const path = `${ownerId}/${property.id}/${sanitizeStorageFileName(file.name)}`;
-      const { error } = await supabase.storage
-        .from("verification-evidence")
-        .upload(path, file, { contentType: file.type, upsert: false });
-
-      if (error) {
-        errors.push(`${file.name}: ${error.message}`);
-      } else {
-        added.push(path);
+        if (error) {
+          errors.push(`${file.name}: Upload failed. Try again.`);
+        } else {
+          added.push(path);
+        }
       }
+    } catch {
+      errors.push("Upload interrupted. Check the documents before retrying.");
     }
-
     if (added.length > 0) setEvidencePaths((prev) => [...prev, ...added]);
     if (errors.length > 0) setEvidenceUploadError(errors.join(" "));
     setIsUploadingEvidence(false);
@@ -119,7 +121,12 @@ export function PropertyVerificationPanel({
 
   const removeEvidencePath = async (path: string) => {
     const supabase = createClient();
-    await supabase.storage.from("verification-evidence").remove([path]);
+    if (isSubmitting || isUploadingEvidence) return;
+    const removed = await supabase.storage.from("verification-evidence").remove([path]).catch(() => null);
+    if (removed?.error || !removed?.data?.length) {
+      setEvidenceUploadError("Removal could not be confirmed. Please retry.");
+      return;
+    }
     setEvidencePaths((prev) => prev.filter((p) => p !== path));
   };
 
@@ -309,6 +316,7 @@ export function PropertyVerificationPanel({
                     </span>
                     <button
                       type="button"
+                      disabled={isSubmitting || isUploadingEvidence}
                       onClick={() => removeEvidencePath(path)}
                       className="font-semibold text-red-700 hover:underline cursor-pointer"
                     >
