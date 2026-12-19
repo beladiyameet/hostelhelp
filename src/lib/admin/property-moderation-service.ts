@@ -93,6 +93,7 @@ export interface PropertyModerationDbClientLike {
     fn: "review_property_verification",
     args: {
       p_verification_id: string;
+      p_expected_decision: string;
       p_property_id: string;
       p_decision: string;
       p_review_notes: string;
@@ -248,6 +249,7 @@ export async function executePropertyLifecycleModeration(params: {
         "review_property_verification",
         {
           p_verification_id: latestVr.id,
+          p_expected_decision: latestVr.decision,
           p_property_id: propertyId,
           p_decision: "suspended",
           p_review_notes: reason,

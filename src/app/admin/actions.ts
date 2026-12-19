@@ -118,7 +118,7 @@ function revalidateCatalogPaths() {
  * via the SECURITY INVOKER RPC public.review_property_verification(...).
  */
 export async function reviewPropertyVerificationAction(
-  input: ReviewVerificationInput
+  input: ReviewVerificationInput & { expectedDecision: string }
 ): Promise<AdminActionResult<ReviewPropertyVerificationResult>> {
   await requireRole(["admin"], "/admin");
 
@@ -144,6 +144,7 @@ export async function reviewPropertyVerificationAction(
     p_decision: decision,
     p_review_notes: reviewNotes,
     p_checklist: checklist,
+    p_expected_decision: input.expectedDecision,
   });
 
   if (error) {

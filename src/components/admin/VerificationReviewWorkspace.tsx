@@ -228,6 +228,7 @@ export function VerificationReviewWorkspace({
 
     startTransition(async () => {
       const result = await reviewPropertyVerificationAction({
+        expectedDecision: latestRecord.decision,
         verificationId: latestRecord.id,
         propertyId,
         decision: selectedDecision,
