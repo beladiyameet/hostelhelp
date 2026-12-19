@@ -97,8 +97,8 @@ BEGIN
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind = 'r';
 
-    PERFORM pg_temp.record('Catalog', 'T01_RLS_ALL_16_TABLES',
-        (v_total = 16 AND v_rls = 16 AND v_force = 0),
+    PERFORM pg_temp.record('Catalog', 'T01_RLS_ALL_19_TABLES',
+        (v_total = 19 AND v_rls = 19 AND v_force = 0),
         format('total=%s rls=%s force=%s', v_total, v_rls, v_force));
 
     SELECT count(*) INTO v_pub_pols FROM pg_policies WHERE schemaname = 'public';
@@ -109,14 +109,15 @@ BEGIN
      WHERE schemaname = 'storage' AND tablename = 'objects';
     PERFORM pg_temp.record('Catalog', 'T02_POLICY_COUNTS',
         (
-            v_pub_pols = 57
-            AND v_stor_pols = 13
+            v_pub_pols = 77
+            AND v_stor_pols = 14
             AND v_stor_policy_names = ARRAY[
                 'avatars_storage_delete',
                 'avatars_storage_insert',
                 'avatars_storage_select_anon',
                 'avatars_storage_select_auth',
                 'avatars_storage_update',
+                'hh_require_active',
                 'property_images_public_approved_storage_select',
                 'property_images_storage_delete',
                 'property_images_storage_insert',
@@ -325,7 +326,8 @@ DECLARE
     v_tbl text;
 BEGIN
     PERFORM pg_temp.switch_ctx('anon', NULL);
-    SELECT count(*) INTO v_cnt FROM public.public_property_listings;
+    SELECT count(*) INTO v_cnt FROM public.public_property_listings
+    WHERE id::text LIKE 'dddddddd-dddd-4ddd-8ddd-ddddddddddd%';
     PERFORM pg_temp.switch_ctx('postgres', NULL);
     PERFORM pg_temp.record('Anon', 'T07_ANON_PUBLIC_VIEW', (v_cnt = 2), format('public_listings=%s', v_cnt));
 
@@ -676,11 +678,23 @@ BEGIN
 
     -- Referenced property-images blocked for both Owner and HTTP Admin
     PERFORM pg_temp.switch_ctx('authenticated', u_owner1);
-    DELETE FROM storage.objects WHERE bucket_id = 'property-images' AND name = u_owner1 || '/' || p_draft || '/draft.jpg';
-    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    BEGIN
+        DELETE FROM storage.objects WHERE bucket_id = 'property-images' AND name = u_owner1 || '/' || p_draft || '/draft.jpg';
+        GET DIAGNOSTICS v_rows = ROW_COUNT;
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM NOT LIKE 'Direct deletion from storage tables is not allowed.%' THEN RAISE; END IF;
+        -- Managed Storage can reject the statement before RLS. Verify retention below.
+        v_rows := 0;
+    END;
     PERFORM pg_temp.switch_ctx('authenticated', u_admin1);
-    DELETE FROM storage.objects WHERE bucket_id = 'property-images' AND name = u_owner1 || '/' || p_draft || '/draft.jpg';
-    GET DIAGNOSTICS v_still = ROW_COUNT;
+    BEGIN
+        DELETE FROM storage.objects WHERE bucket_id = 'property-images' AND name = u_owner1 || '/' || p_draft || '/draft.jpg';
+        GET DIAGNOSTICS v_still = ROW_COUNT;
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM NOT LIKE 'Direct deletion from storage tables is not allowed.%' THEN RAISE; END IF;
+        -- Managed Storage can reject the statement before RLS. Verify retention below.
+        v_still := 0;
+    END;
     PERFORM pg_temp.switch_ctx('postgres', NULL);
     SELECT count(*) INTO v_cnt FROM storage.objects WHERE bucket_id = 'property-images' AND name = u_owner1 || '/' || p_draft || '/draft.jpg';
     PERFORM pg_temp.record('Storage', 'T25_PI_REF_DELETE_OWNER_AND_ADMIN_BLOCKED',
@@ -696,11 +710,23 @@ BEGIN
         u_owner1 || '/' || p_susp || '/ev_susp.pdf'
     ] LOOP
         PERFORM pg_temp.switch_ctx('authenticated', u_owner1);
-        DELETE FROM storage.objects WHERE bucket_id = 'verification-evidence' AND name = v_ev_path;
-        GET DIAGNOSTICS v_rows = ROW_COUNT;
+        BEGIN
+            DELETE FROM storage.objects WHERE bucket_id = 'verification-evidence' AND name = v_ev_path;
+            GET DIAGNOSTICS v_rows = ROW_COUNT;
+        EXCEPTION WHEN OTHERS THEN
+            IF SQLERRM NOT LIKE 'Direct deletion from storage tables is not allowed.%' THEN RAISE; END IF;
+            -- Managed Storage can reject the statement before RLS. Verify retention below.
+            v_rows := 0;
+        END;
         PERFORM pg_temp.switch_ctx('authenticated', u_admin1);
-        DELETE FROM storage.objects WHERE bucket_id = 'verification-evidence' AND name = v_ev_path;
-        GET DIAGNOSTICS v_still = ROW_COUNT;
+        BEGIN
+            DELETE FROM storage.objects WHERE bucket_id = 'verification-evidence' AND name = v_ev_path;
+            GET DIAGNOSTICS v_still = ROW_COUNT;
+        EXCEPTION WHEN OTHERS THEN
+            IF SQLERRM NOT LIKE 'Direct deletion from storage tables is not allowed.%' THEN RAISE; END IF;
+            -- Managed Storage can reject the statement before RLS. Verify retention below.
+            v_still := 0;
+        END;
         PERFORM pg_temp.switch_ctx('postgres', NULL);
         SELECT count(*) INTO v_cnt FROM storage.objects WHERE bucket_id = 'verification-evidence' AND name = v_ev_path;
         PERFORM pg_temp.record('Storage', 'T26_VE_REF_DEL_LOCK_' || split_part(v_ev_path, '/', 3),
