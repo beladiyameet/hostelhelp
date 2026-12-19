@@ -1,7 +1,38 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  async headers() {
+    const dev = process.env.NODE_ENV === "development";
+    const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const origin = endpoint ? new URL(endpoint).origin : "";
+    const realtime = origin.replace(/^http/, "ws");
+    const policy = [
+      "default-src 'self'", "base-uri 'self'", "object-src 'none'",
+      "frame-ancestors 'none'", "form-action 'self'",
+      "script-src 'self'" + (dev ? " 'unsafe-eval'" : ""),
+      "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
+      "img-src 'self' data: blob: " + origin,
+      "connect-src 'self' " + origin + " " + realtime,
+      "report-uri /api/csp-report",
+    ].join("; ");
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy-Report-Only", value: policy },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    }, {
+      source: "/auth/callback",
+      headers: [
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Cache-Control", value: "private, no-store" },
+      ],
+    }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
