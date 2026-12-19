@@ -198,6 +198,8 @@ export async function reviewPropertyVerificationAction(
  * Never reverts the DB suspension if the Auth ban fails; returns PARTIAL_FAILURE instead.
  */
 export async function suspendUserAccountAction(input: {
+  reason: string;
+  confirmed: boolean;
   targetUserId: string;
 }): Promise<AdminActionResult<AccountStatusUpdateResult>> {
   const admin = await requireRole(["admin"], "/admin");
@@ -213,6 +215,11 @@ export async function suspendUserAccountAction(input: {
         fieldErrors: { targetUserId: "A valid user ID is required." },
       },
     };
+  }
+
+  const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+  if (input.confirmed !== true || reason.length < 5 || reason.length > 500) {
+    return { ok: false, error: { code: "INVALID_INPUT", message: "Confirm suspension and enter a reason (5–500 characters)." } };
   }
 
   if (targetUserId === admin.id) {
@@ -231,6 +238,8 @@ export async function suspendUserAccountAction(input: {
     {
       p_target_user_id: targetUserId,
       p_is_active: false,
+      p_reason: reason,
+      p_confirmed: true,
     }
   );
 
@@ -292,13 +301,6 @@ export async function suspendUserAccountAction(input: {
     };
   }
 
-  if (Boolean(row.is_verified_owner)) {
-    await safeNotifyOwnerVerificationGranted({
-      ownerId: targetUserId,
-      isVerifiedOwner: true,
-    });
-  }
-
   revalidateUserPaths(targetUserId);
   revalidatePath("/owner");
   revalidatePath("/owner/notifications");
@@ -318,8 +320,7 @@ export async function suspendUserAccountAction(input: {
 }
 
 /**
- * Reactivates a suspended account in PostgreSQL first, then lifts the Auth ban.
- * Never reactivates Auth if DB reactivation failed; reports PARTIAL_FAILURE if Auth unban fails.
+ * Restore Auth first. Database access remains gated through profile activation.
  */
 export async function reactivateUserAccountAction(input: {
   targetUserId: string;
@@ -350,6 +351,21 @@ export async function reactivateUserAccountAction(input: {
   }
 
   const supabase = await createClient();
+  // Validate the target before using privileged Auth. Keep RLS closed until unban succeeds.
+  const { data: target, error: lookupError } = await supabase.from("profiles")
+    .select("id, is_active, deleted_at").eq("id", targetUserId).maybeSingle();
+  if (lookupError || !target || target.is_active || target.deleted_at) {
+    return { ok: false, error: { code: "INVALID_INPUT", message: "Refresh and select a suspended account." } };
+  }
+  try {
+    const client = createAdminClient();
+    const { error } = await client.auth.admin.updateUserById(targetUserId, { ban_duration: "none" });
+    if (error) throw new Error("Auth unavailable");
+  } catch {
+    return { ok: false, error: { code: "PARTIAL_FAILURE",
+      message: "Auth could not be restored. The account remains suspended. Retry reactivation." } };
+  }
+
   const { data, error: dbError } = await supabase.rpc(
     "admin_set_account_active",
     {
@@ -361,7 +377,7 @@ export async function reactivateUserAccountAction(input: {
   if (dbError) {
     return {
       ok: false,
-      error: mapAdminDbError(dbError),
+      error: { code: "PARTIAL_FAILURE", message: "Auth was unblocked but profile activation could not be confirmed. Refresh and retry if still suspended." },
     };
   }
 
@@ -376,52 +392,6 @@ export async function reactivateUserAccountAction(input: {
     };
   }
 
-  try {
-    const adminAuthClient = createAdminClient();
-    const { error: unbanError } =
-      await adminAuthClient.auth.admin.updateUserById(targetUserId, {
-        ban_duration: "none",
-      });
-
-    if (unbanError) {
-      revalidateUserPaths(targetUserId);
-      return {
-        ok: false,
-        error: {
-          code: "PARTIAL_FAILURE",
-          message:
-            "Account was reactivated in HostelHelp, but lifting the Auth ban failed.",
-          partialData: {
-            userId: targetUserId,
-            dbReactivated: true,
-            authUnbanned: false,
-          },
-        },
-      };
-    }
-  } catch {
-    revalidateUserPaths(targetUserId);
-    return {
-      ok: false,
-      error: {
-        code: "PARTIAL_FAILURE",
-        message:
-          "Account was reactivated in HostelHelp, but the Auth unban request failed unexpectedly.",
-        partialData: {
-          userId: targetUserId,
-          dbReactivated: true,
-          authUnbanned: false,
-        },
-      },
-    };
-  }
-
-  if (Boolean(row.is_verified_owner)) {
-    await safeNotifyOwnerVerificationGranted({
-      ownerId: targetUserId,
-      isVerifiedOwner: true,
-    });
-  }
 
   revalidateUserPaths(targetUserId);
   revalidatePath("/owner");
@@ -486,11 +456,8 @@ export async function updateVerifiedOwnerStatusAction(input: {
     };
   }
 
-  if (Boolean(row.is_verified_owner)) {
-    await safeNotifyOwnerVerificationGranted({
-      ownerId: targetUserId,
-      isVerifiedOwner: true,
-    });
+  if (row.is_verified_owner) {
+    await safeNotifyOwnerVerificationGranted({ ownerId: targetUserId, isVerifiedOwner: true });
   }
 
   revalidateUserPaths(targetUserId);

@@ -375,7 +375,7 @@ $$;
 
 -- Account management RPC checks.
 SELECT pg_temp.switch_ctx('authenticated', 'a2000000-0000-4000-8000-000000000001');
-SELECT * FROM public.admin_set_account_active('a3000000-0000-4000-8000-000000000001', false);
+SELECT * FROM public.admin_set_account_active('a3000000-0000-4000-8000-000000000001', false, 'Fixture suspension', true);
 SELECT pg_temp.switch_ctx('postgres');
 DO $$
 BEGIN
@@ -402,7 +402,7 @@ DECLARE
 BEGIN
     BEGIN
         PERFORM pg_temp.switch_ctx('authenticated', 'a2000000-0000-4000-8000-000000000001');
-        PERFORM public.admin_set_account_active('a2000000-0000-4000-8000-000000000001', false);
+        PERFORM public.admin_set_account_active('a2000000-0000-4000-8000-000000000001', false, 'Fixture suspension', true);
     EXCEPTION WHEN insufficient_privilege THEN
         v_self_blocked := true;
     END;
@@ -418,7 +418,7 @@ $$;
 
 -- One of two active admins can be suspended.
 SELECT pg_temp.switch_ctx('authenticated', 'a2000000-0000-4000-8000-000000000001');
-SELECT * FROM public.admin_set_account_active('a2000000-0000-4000-8000-000000000002', false);
+SELECT * FROM public.admin_set_account_active('a2000000-0000-4000-8000-000000000002', false, 'Fixture suspension', true);
 SELECT pg_temp.switch_ctx('postgres');
 
 DO $$
@@ -450,7 +450,7 @@ BEGIN
         EXISTS (
             SELECT 1 FROM pg_proc p
             JOIN pg_namespace n ON n.oid = p.pronamespace
-            WHERE n.nspname = 'public'
+            WHERE n.nspname = 'hh_access'
               AND p.proname = 'admin_set_account_active'
               AND pg_get_functiondef(p.oid) LIKE '%last active administrator account%'
         ),

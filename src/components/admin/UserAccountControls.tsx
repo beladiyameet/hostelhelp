@@ -52,9 +52,6 @@ function buildPartialDetail(error: AdminActionError): string | undefined {
   if (pd.dbSuspended === true && pd.authBanned === false) {
     return "Database profile status is Suspended, while Supabase Auth session ban failed. Retry or revoke sessions directly.";
   }
-  if (pd.dbReactivated === true && pd.authUnbanned === false) {
-    return "Database profile status is Active, while lifting the Supabase Auth ban failed. Retry reactivation to resync Auth.";
-  }
   return undefined;
 }
 
@@ -71,6 +68,7 @@ export function UserAccountControls({
   const [isPending, startTransition] = useTransition();
   const [pendingDialog, setPendingDialog] =
     useState<AccountDialogOperation | null>(null);
+  const [reason, setReason] = useState("");
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [banner, setBanner] = useState<ActionBannerState | null>(null);
 
@@ -86,17 +84,31 @@ export function UserAccountControls({
   const openDialog = (op: AccountDialogOperation) => {
     setDialogError(null);
     setBanner(null);
+    setReason("");
     setPendingDialog(op);
   };
 
+  const reasonField = pendingDialog === "suspend" ? (
+    <label className="block text-sm font-medium">Internal reason for suspension
+      <textarea required minLength={5} maxLength={500} disabled={isPending} aria-invalid={Boolean(dialogError)} value={reason}
+        onChange={e => setReason(e.target.value)} rows={3}
+        className="mt-2 block w-full rounded-xl border border-border bg-background p-3"
+        placeholder="Explain the decision in 5–500 characters" />
+    </label>
+  ) : null;
+
   const handleConfirm = () => {
     if (!pendingDialog || isPending) return;
+    if (pendingDialog === "suspend" && reason.trim().length < 5) {
+      setDialogError("Enter a reason of at least 5 characters.");
+      return;
+    }
     const activeOp = pendingDialog;
     setDialogError(null);
 
     startTransition(async () => {
       if (activeOp === "suspend") {
-        const res = await suspendUserAccountAction({ targetUserId: userId });
+        const res = await suspendUserAccountAction({ targetUserId: userId, reason, confirmed: true });
         if (!res.ok) {
           const partialDetail = buildPartialDetail(res.error);
           setDialogError(res.error.message);
@@ -187,7 +199,7 @@ export function UserAccountControls({
     reactivate: {
       title: `Reactivate ${displayName}'s account?`,
       description:
-        "Reactivating restores profile access and lifts the Supabase Auth login ban.",
+        "Restores account access. The user must sign in again. Individually suspended listings stay suspended.",
       confirmLabel: "Reactivate Account",
       tone: "primary",
     },
@@ -311,6 +323,7 @@ export function UserAccountControls({
             tone={activeDialog.tone}
             isPending={isPending}
           >
+            {reasonField}
             {dialogError ? (
               <p
                 role="alert"
@@ -419,7 +432,8 @@ export function UserAccountControls({
           tone={activeDialog.tone}
           isPending={isPending}
         >
-          {dialogError ? (
+          {reasonField}
+            {dialogError ? (
             <p
               role="alert"
               className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
