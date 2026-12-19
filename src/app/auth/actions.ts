@@ -2,6 +2,8 @@
 
 import { recoverySigningKey } from "@/lib/auth/recovery-key";
 import { recoveryCookie, validRecovery } from "@/lib/auth/recovery-proof";
+import { finishLogout } from "@/lib/auth/logout";
+import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -340,9 +342,26 @@ export async function resendVerificationEmailAction(
  * Signs out the current authenticated user, clears auth cookies, and returns to login.
  */
 export async function logoutAction(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login?message=signed_out");
+  const store = await cookies();
+  const snapshot = store.getAll();
+  const revoked = await finishLogout(
+    snapshot.map(({ name }) => name),
+    (name) => store.delete(name),
+    async (signal) => {
+      // Never let a late refresh write cookies after local sign-out.
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!url || !key) return false;
+      const client = createServerClient(url, key, {
+        cookies: { getAll: () => snapshot, setAll: () => {} },
+        global: { fetch: (input, init) => fetch(input, { ...init, signal }) },
+      });
+      const { error } = await client.auth.signOut();
+      return !error;
+    },
+  );
+  redirect(revoked ? "/login?message=signed_out" : "/login?error=Local%20sign-out%20only.%20Other%20sessions%20may%20still%20be%20active.");
+
 }
 
 /**

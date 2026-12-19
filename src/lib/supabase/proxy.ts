@@ -63,6 +63,13 @@ export async function updateSession(request: NextRequest) {
 
   const isProtectedPath = isProtectedAppPath(pathname);
 
+  // These public POSTs require no session refresh. Logout handles its own
+  // revocation and cleanup. Never skip authorization for a protected path.
+  if (!isProtectedPath && request.method === "POST" &&
+      (pathname === "/suspended" || pathname === "/api/csp-report")) {
+    return NextResponse.next({ request });
+  }
+
   // Fast exit for visitors without any Supabase auth session cookie
   if (!hasSupabaseAuthCookie(request)) {
     if (isProtectedPath) {

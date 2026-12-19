@@ -6,6 +6,7 @@ import { Columns2, History, X } from "lucide-react";
 import { validateRecent } from "@/app/search/recent";
 import { readDevice, recordVisit } from "@/lib/discovery/tools";
 import { buildDiscoverySearchUrl, parseDiscoverySearchParams } from "@/lib/discovery/search-params";
+import { isProtectedAppPath, isSupabaseSessionCookieName } from "@/lib/auth/redirects";
 import { notify } from "@/components/ui/Feedback";
 
 const key = "hostelhelp.discovery.v1";
@@ -83,10 +84,34 @@ export function DeviceCleanup() {
       window.dispatchEvent(new Event(event));
     }
     function sync(e:StorageEvent) { if ((e.key===key || e.key===null) && !e.newValue) select([]); }
+    // An idle portal may still display private data after logout in another tab.
+    // Recheck on focus and history restores where Cookie Store is unavailable.
+    function checkSession() {
+      if (!isProtectedAppPath(window.location.pathname)) return;
+      const present = document.cookie.split(";").some((entry) => {
+        const [name, value] = entry.trim().split("=");
+        return value && isSupabaseSessionCookieName(name);
+      });
+      if (!present) window.location.replace("/login");
+    }
+    function cookieChange(e: CookieChangeEvent) {
+      if (e.deleted.some(({ name }) => name && isSupabaseSessionCookieName(name))) {
+        checkSession();
+      }
+    }
+    window.cookieStore?.addEventListener("change", cookieChange);
+    window.addEventListener("focus", checkSession);
+    window.addEventListener("pageshow", checkSession);
     document.addEventListener("submit",onSubmit,true);
     function onSubmit(e:Event) { if(e.target instanceof HTMLFormElement && e.target.hasAttribute("data-signout")) clear(); }
     window.addEventListener("storage",sync);
-    return ()=>{ document.removeEventListener("submit",onSubmit,true); window.removeEventListener("storage",sync); };
+    return () => {
+      document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("storage", sync);
+      window.cookieStore?.removeEventListener("change", cookieChange);
+      window.removeEventListener("focus", checkSession);
+      window.removeEventListener("pageshow", checkSession);
+    };
   },[]);
   return null;
 }
