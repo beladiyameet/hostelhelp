@@ -119,6 +119,18 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
   const verifiedUser = !authError && user ? user : null;
 
+  // A banned session may still have a signed JWT. The self-only RPC can deny
+  // access with a useful reason, but never authorizes a request on its own.
+  if (isProtectedPath && request.method === "GET") {
+    const { data } = await supabase.rpc("hh_access_status");
+    if (data?.state === "suspended" || data?.state === "reauth") {
+      const target = data.state === "suspended" ? "/suspended" : "/login";
+      const response = NextResponse.redirect(new URL(target, request.url));
+      copyResponseCookies(supabaseResponse, response);
+      return response;
+    }
+  }
+
   if (!verifiedUser && isProtectedPath) {
     const loginPath = buildLoginRedirectPath(pathname, request.nextUrl.search);
     const redirectRes = NextResponse.redirect(new URL(loginPath, request.url));
