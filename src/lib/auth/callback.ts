@@ -1,6 +1,5 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import {
-  getDashboardPathForRole,
   resolveRoleRedirectTarget,
   sanitizeRedirectPath,
 } from "@/lib/auth/redirects";
@@ -188,8 +187,8 @@ export async function executeAuthCallback(
   const profile = await deps.getProfile(user.id);
 
   if (
-    profile &&
-    (profile.is_active === false || profile.deleted_at !== null)
+    !profile || profile.is_active !== true || profile.deleted_at !== null ||
+    (profile.role !== "seeker" && profile.role !== "owner" && profile.role !== "admin")
   ) {
     await deps.signOut();
     return buildLoginErrorUrl(
@@ -198,14 +197,9 @@ export async function executeAuthCallback(
     );
   }
 
-  const resolvedRole: UserRole | null =
-    profile?.role === "seeker" ||
-    profile?.role === "owner" ||
-    profile?.role === "admin"
-      ? profile.role
-      : null;
+  const resolvedRole = profile.role;
 
-  if (profile && !profile.phone && user.user_metadata?.phone) {
+  if (!profile.phone && user.user_metadata?.phone) {
     const metadataPhone = validateRequiredPhoneNumber(user.user_metadata.phone);
     if (metadataPhone.valid) {
       await deps.syncMetadataPhone(user.id, metadataPhone.phone);
@@ -213,9 +207,6 @@ export async function executeAuthCallback(
   }
 
   if (!isRecoveryFlow && user.email && user.email_confirmed_at) {
-    const fallbackRole: UserRole =
-      resolvedRole ??
-      (user.user_metadata?.role === "owner" ? "owner" : "seeker");
     const fallbackName =
       (profile?.full_name as string | undefined) ||
       (user.user_metadata?.full_name as string | undefined) ||
@@ -225,16 +216,14 @@ export async function executeAuthCallback(
       userId: user.id,
       email: user.email,
       fullName: fallbackName,
-      role: fallbackRole,
+      role: resolvedRole,
       origin: normalizedOrigin,
     });
   }
 
   const target = isRecoveryFlow
     ? "/reset-password"
-    : resolvedRole
-      ? resolveRoleRedirectTarget(nextParam, resolvedRole)
-      : sanitizeRedirectPath(nextParam, getDashboardPathForRole("seeker"));
+    : resolveRoleRedirectTarget(nextParam, resolvedRole);
 
   return `${normalizedOrigin}${target}`;
 }

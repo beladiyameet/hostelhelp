@@ -1,6 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
+import { recoverySigningKey } from "@/lib/auth/recovery-key";
+import { recoveryCookie, validRecovery } from "@/lib/auth/recovery-proof";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -26,8 +28,6 @@ export interface AuthActionState {
   submittedRole?: "seeker" | "owner";
 }
 
-const PUBLIC_ROLES = new Set(["seeker", "owner"]);
-const SEEKER_TYPES = new Set(["student", "working_professional"]);
 
 async function resolveRequestOrigin(): Promise<string> {
   const headerStore = await headers();
@@ -66,7 +66,7 @@ function mapAuthError(errorMessage: string): string {
   if (lower.includes("password")) {
     return "Password must meet the minimum length requirement (at least 6 characters).";
   }
-  return errorMessage;
+  return "Authentication could not be completed. Please try again.";
 }
 
 /**
@@ -375,6 +375,12 @@ export async function updatePasswordAction(
 ): Promise<AuthActionState> {
   const supabase = await createClient();
 
+  const store = await cookies();
+  const { data } = await supabase.auth.getClaims();
+  if (!validRecovery(store.get(recoveryCookie)?.value ?? "", data?.claims.session_id ?? "",
+    recoverySigningKey(), Math.floor(Date.now()/1000))) {
+    return { status: "error", message: "Request a new password reset link and open it in this browser." };
+  }
   const result = await executeUpdatePassword({
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
@@ -420,6 +426,7 @@ export async function updatePasswordAction(
     };
   }
 
+  store.delete(recoveryCookie);
   await supabase.auth.signOut({ scope: "local" }).catch(() => null);
   redirect(result.redirectTo ?? "/login?message=password_updated");
 }

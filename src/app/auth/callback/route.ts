@@ -1,3 +1,5 @@
+import { recoverySigningKey } from "@/lib/auth/recovery-key";
+import { recoveryProof, recoveryCookie, lifetime } from "@/lib/auth/recovery-proof";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { executeAuthCallback } from "@/lib/auth/callback";
@@ -19,6 +21,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
 
+  let recovery = false;
   const destination = await executeAuthCallback({
     origin,
     searchParams: {
@@ -32,6 +35,7 @@ export async function GET(request: NextRequest) {
     },
     verifyOtp: async ({ type, token_hash }) => {
       const { error } = await supabase.auth.verifyOtp({ type, token_hash });
+      recovery = !error && type === "recovery";
       return {
         error: error
           ? { code: error.code ?? null, message: error.message }
@@ -39,7 +43,8 @@ export async function GET(request: NextRequest) {
       };
     },
     exchangeCodeForSession: async (code) => {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      recovery = !error && "redirectType" in data && data.redirectType === "recovery";
       return {
         error: error
           ? { code: error.code ?? null, message: error.message }
@@ -86,5 +91,19 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  return NextResponse.redirect(destination);
+  const response = NextResponse.redirect(destination);
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  if (recovery && new URL(destination, origin).pathname === "/reset-password") {
+    const { data } = await supabase.auth.getClaims();
+    const session = data?.claims.session_id;
+    const key = recoverySigningKey();
+    if (session && key) {
+      response.cookies.set(recoveryCookie, recoveryProof(session, key, Math.floor(Date.now()/1000) + lifetime), {
+        httpOnly: true, sameSite: "lax", secure: new URL(origin).protocol === "https:",
+        path: "/", maxAge: lifetime,
+      });
+    }
+  }
+  return response;
 }

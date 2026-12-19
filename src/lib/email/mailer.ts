@@ -45,9 +45,8 @@ export interface EmailDispatchResult {
 }
 
 function formatSafeErrorMessage(err: unknown): string {
-  const raw = err instanceof Error ? err.message : "SMTP delivery error";
-  // Strip any accidental credential-like substrings and bound length
-  return raw.replace(/[\r\n]+/g, " ").slice(0, 240);
+  // Provider messages can contain credentials or recipient addresses.
+  return err instanceof Error && err.name === "TimeoutError" ? "Delivery timeout" : "Mail service unavailable";
 }
 
 /**
