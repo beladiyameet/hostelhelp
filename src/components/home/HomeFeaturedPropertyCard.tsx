@@ -26,7 +26,7 @@ export function HomeFeaturedPropertyCard({
   );
 
   return (
-    <article className="group flex h-full w-full min-w-0 max-w-[390px] flex-[1_1_310px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
+    <article className="group flex self-stretch w-full min-w-0 max-w-[390px] flex-[1_1_310px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
       <div className="sm:h-[180px] sm:aspect-auto">
         <PropertyPhotoGallery
           images={galleryImages}
