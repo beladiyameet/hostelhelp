@@ -300,9 +300,12 @@ export async function searchPublicListings(
       roomQuery = roomQuery.lte("monthly_rent_inr", filters.maxRent);
     }
 
-    const { data: roomMatches, error: roomError } = await roomQuery;
+    const roomStart = performance.now();
+    const { data: roomMatches, error: roomError, status: roomStatus } = await roomQuery;
+    const elapsed = Math.round(performance.now() - roomStart);
+    if (elapsed >= 2000) console.warn("Slow room filter", { elapsed, status: roomStatus });
     if (roomError) {
-      console.error("Error filtering room options:", roomError.message);
+      console.error("Error filtering room options:", roomError.code);
       return emptySearchResult(filters.page, true);
     }
 
@@ -340,7 +343,7 @@ export async function searchPublicListings(
       .in("amenity_id", selectedAmenityIds);
 
     if (paError) {
-      console.error("Error filtering property amenities:", paError.message);
+      console.error("Error filtering property amenities:", paError.code);
       return emptySearchResult(filters.page, true);
     }
 
@@ -504,7 +507,8 @@ async function hydratePublicListingRows(
   supabase: ReturnType<typeof getAnonPublicSupabaseClient>,
   typedRows: PublicListingRow[],
   includeGalleryImages = false,
-  strict = false
+  strict = false,
+  roomRead?: PromiseLike<{data: {property_id: string; room_type: string}[] | null; error: unknown}>
 ): Promise<PublicListingSummary[]> {
   if (typedRows.length === 0) {
     return [];
@@ -515,11 +519,12 @@ async function hydratePublicListingRows(
   const imageQuery = supabase.from("property_images")
     .select("id, property_id, caption, alt_text, is_cover, sort_order")
     .in("property_id", pagePropertyIds);
-  if (strict) imageQuery.eq("is_cover", true);
+  // The view falls back to the first photo when no cover is marked.
+  if (strict && typedRows.every(row => !row.cover_image_path)) imageQuery.limit(0);
 
   // Batch-load safe summary metadata for only the requested IDs (no N+1 queries)
   const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
-    supabase
+    roomRead ?? supabase
       .from("room_options")
       .select("property_id, room_type")
       .in("property_id", pagePropertyIds)
@@ -806,11 +811,11 @@ export async function comparison(values: string[]) {
   if (properties.error) throw Error("Listings unavailable");
   const rows = (properties.data ?? []) as PublicListingRow[];
   if (!rows.length) return [];
-  const [listings, rooms] = await Promise.all([
-    hydratePublicListingRows(client, rows, false, true),
-    client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath", { count: "exact" })
+  const roomRead = Promise.resolve(client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath", { count: "exact" })
       .in("property_id",rows.map(v => v.id)).eq("is_available",true).gt("available_beds",0)
-      .is("archived_at",null).order("monthly_rent_inr").order("id")
+      .is("archived_at",null).order("monthly_rent_inr").order("id"));
+  const [listings, rooms] = await Promise.all([
+    hydratePublicListingRows(client, rows, false, true, roomRead), roomRead,
   ]);
   if (rooms.error || rooms.count !== rooms.data?.length) throw Error("Room data unavailable");
   return selected.flatMap(id => {

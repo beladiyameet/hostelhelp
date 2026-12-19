@@ -49,9 +49,10 @@ export async function GET(
 
     // Step 1: Metadata check via anon RLS (property_images_anon_select enforces
     // approved + is_available + non-archived + property_has_available_room).
+    const started = performance.now();
     const { data: imageRow, error: dbError, status } = await supabase
       .from("property_images")
-      .select("id, property_id, storage_path")
+      .select("storage_path")
       .eq("id", id)
       .maybeSingle();
 
@@ -66,6 +67,7 @@ export async function GET(
     // Step 2: Storage object download via anon Storage RLS
     // (property_images_public_approved_storage_select enforces bucket = 'property-images'
     //  + structured path + live approved listing eligibility).
+    const downloadedAt = performance.now();
     const { data: fileBlob, error: storageError } = await supabase.storage
       .from("property-images")
       .download(imageRow.storage_path);
@@ -83,14 +85,15 @@ export async function GET(
       return imageFailure();
     }
 
-    const bytes = await fileBlob.arrayBuffer();
+    const finished = performance.now();
     const contentType = resolveMimeType(fileBlob.type, imageRow.storage_path);
 
-    return new NextResponse(bytes, {
+    return new NextResponse(fileBlob, {
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Content-Length": String(bytes.byteLength),
+        "Content-Length": String(fileBlob.size),
+        "Server-Timing": `metadata;dur=${Math.round(downloadedAt - started)}, storage;dur=${Math.round(finished - downloadedAt)}`,
         "Cache-Control": "no-store, no-cache, must-revalidate",
         "X-Content-Type-Options": "nosniff",
       },
