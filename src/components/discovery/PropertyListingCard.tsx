@@ -25,7 +25,7 @@ import { cn, formatInr } from "@/lib/utils";
 interface PropertyListingCardProps {
   listing: PublicListingSummary;
   favouriteSlot?: React.ReactNode;
-  variant?: "discovery" | "home" | "search";
+  variant?: "discovery" | "home" | "search" | "explore";
   returnPath?: string;
 }
 
@@ -33,7 +33,9 @@ function SearchPropertyCard({
   listing,
   favouriteSlot,
   returnPath,
-}: Omit<PropertyListingCardProps, "variant">) {
+  variant,
+}: PropertyListingCardProps) {
+  const compact = variant === "explore";
   const galleryImages =
     listing.galleryImages?.length
       ? listing.galleryImages
@@ -63,15 +65,15 @@ function SearchPropertyCard({
     : `/properties/${listing.id}`;
 
   return (
-    <article className="group flex w-full min-w-0 max-w-[390px] self-stretch flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
+    <article className={cn("group flex w-full min-w-0 self-stretch flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md", compact ? "@container [overflow-wrap:anywhere]" : "max-w-[390px]")}>
       <div className="relative min-w-0">
         <PropertyPhotoGallery
           images={galleryImages}
           propertyTitle={listing.title}
           locality={listing.locality}
           cityName={listing.cityName}
-          frameClassName="aspect-[16/10] max-h-[210px] w-full sm:aspect-[16/10] sm:h-auto"
-          previewSizes="(max-width: 639px) calc(100vw - 32px), 390px"
+          frameClassName={compact ? "aspect-[2/1] max-h-[192px] w-full rounded-none" : "aspect-[16/10] max-h-[210px] w-full sm:aspect-[16/10] sm:h-auto"}
+          previewSizes={compact ? "(min-width: 1480px) 400px, (min-width: 992px) 33vw, (min-width: 640px) 50vw, 100vw" : "(max-width: 639px) calc(100vw - 32px), 390px"}
         />
         {listing.imageCount === 1 && (
           <span className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-foreground/80 px-2.5 py-1 text-[11px] font-semibold text-white">
@@ -85,7 +87,7 @@ function SearchPropertyCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col p-4">
+      <div className={cn("flex min-w-0 flex-1 flex-col", compact ? "p-3.5 [&>ul]:mt-2 [&>ul]:gap-1" : "p-4")}>
         <div className="min-w-0">
           <div className="flex items-start gap-2">
             <Link
@@ -134,7 +136,7 @@ function SearchPropertyCard({
             )}
         </div>
 
-        <div className="mt-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-y border-border/70 py-2">
+        <div className={cn("flex min-w-0 flex-wrap justify-between gap-x-3 border-y border-border/70 py-2", compact ? "mt-2 items-center gap-y-1" : "mt-3 items-baseline gap-y-1")}>
           <p className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap">
             <span className="text-xs font-medium text-muted-foreground">
               From
@@ -146,14 +148,16 @@ function SearchPropertyCard({
               / month
             </span>
           </p>
+          <div className={compact ? "flex flex-col items-end" : "contents"}>
           <p className="text-xs font-medium tabular-nums text-muted-foreground">
             {listing.totalAvailableBeds} bed
             {listing.totalAvailableBeds === 1 ? "" : "s"} available
           </p>
-          <p className="w-full text-xs text-muted-foreground">
+          <p className={cn("text-xs text-muted-foreground", !compact && "w-full")}>
             {listing.availableRoomCount} room option
             {listing.availableRoomCount === 1 ? "" : "s"}
           </p>
+          </div>
         </div>
 
         <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -208,7 +212,7 @@ function SearchPropertyCard({
           </p>
         )}
 
-        <div className="mt-auto flex min-w-0 items-center justify-between gap-2 pt-4">
+        <div className={cn("mt-auto flex min-w-0 items-center justify-between gap-2", compact ? "flex-wrap pt-3 [&>span]:w-full @min-[370px]:[&>span]:w-auto" : "pt-4")}>
           {listing.isVerifiedOwner ? (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -219,6 +223,7 @@ function SearchPropertyCard({
               Host: {listing.hostDisplayName}
             </span>
           )}
+          {compact && <CompareButton id={listing.id} title={listing.title} />}
           <Link
             href={detailHref}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus-visible:hh-keyboard-focus"
@@ -228,7 +233,7 @@ function SearchPropertyCard({
           </Link>
         </div>
       </div>
-      <div className="px-4 pb-3"><CompareButton id={listing.id} title={listing.title} /></div>
+      {!compact && <div className="px-4 pb-3"><CompareButton id={listing.id} title={listing.title} /></div>}
     </article>
   );
 }
@@ -243,9 +248,10 @@ export function PropertyListingCard({
   variant = "discovery",
   returnPath,
 }: PropertyListingCardProps) {
-  if (variant === "search") {
+  if (variant === "search" || variant === "explore") {
     return (
       <SearchPropertyCard
+        variant={variant}
         listing={listing}
         favouriteSlot={favouriteSlot}
         returnPath={returnPath}

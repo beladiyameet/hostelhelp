@@ -98,13 +98,13 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
   ) : (
     <>
       <div
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-stretch justify-items-center gap-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
       >
         {results.listings.map((listing) => (
           <PropertyListingCard
             key={listing.id}
             listing={listing}
-            variant="search"
+            variant="explore"
             returnPath={searchReturnPath}
             favouriteSlot={
               <Suspense fallback={null}>
@@ -185,7 +185,7 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
           </div>
         </section>
 
-        <section className="mx-auto max-w-[1720px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 2xl:px-10">
+        <section className="mx-auto max-w-[1720px] px-4 py-2 sm:px-6 sm:py-3 lg:px-8 2xl:px-10">
           <Suspense fallback={<SearchPageSkeleton />}>
             <SearchResultsContent searchParams={searchParams} />
           </Suspense>
