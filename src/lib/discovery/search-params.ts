@@ -43,11 +43,15 @@ export function validateDiscoveryRentRange(
   const trimmedMin = minRaw.trim();
   const trimmedMax = maxRaw.trim();
 
-  if (trimmedMin && !/^\d+$/.test(trimmedMin)) {
-    return { ok: false, message: "Minimum rent cannot be negative." };
-  }
-  if (trimmedMax && !/^\d+$/.test(trimmedMax)) {
-    return { ok: false, message: "Maximum rent cannot be negative." };
+  for (const [label, value] of [["Minimum", trimmedMin], ["Maximum", trimmedMax]]) {
+    if (!value || /^\d+$/.test(value)) continue;
+    if (/^-(?:\d+\.?\d*|\.\d+)$/.test(value)) {
+      return { ok: false, message: label + " rent cannot be negative." };
+    }
+    if (/^(?:\d+\.\d*|\.\d+)$/.test(value)) {
+      return { ok: false, message: label + " rent must be a whole number of rupees." };
+    }
+    return { ok: false, message: label + " rent must contain digits only." };
   }
 
   const parsedMin = trimmedMin ? Number.parseInt(trimmedMin, 10) : null;

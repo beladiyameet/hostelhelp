@@ -6,6 +6,7 @@ import { readSearchPage } from "@/lib/discovery/search-read";
 import {
   buildDiscoverySearchUrl,
   parseDiscoverySearchParams,
+  validateDiscoveryRentRange,
 } from "@/lib/discovery/search-params";
 
 function mockClient(fetcher: typeof fetch) {
@@ -61,4 +62,18 @@ test("a changed count on continuation discards the incomplete metadata", async (
   }));
   assert.ok(result.error);
   assert.equal(result.data, null);
+});
+
+test("rent errors distinguish negatives, fractions, malformed text and crossed bounds", () => {
+  for (const [min, max, message] of [
+    ["-1", "", "Minimum rent cannot be negative."],
+    ["", "25.50", "Maximum rent must be a whole number of rupees."],
+    ["2k", "", "Minimum rent must contain digits only."],
+    ["", "abc", "Maximum rent must contain digits only."],
+    ["8", "7", "Minimum rent cannot exceed maximum rent."],
+  ]) {
+    assert.deepEqual(validateDiscoveryRentRange(min, max), { ok: false, message });
+  }
+  const normalized = parseDiscoverySearchParams({ minRent: "8", maxRent: "7" });
+  assert.deepEqual([normalized.minRent, normalized.maxRent], [7, 8]);
 });
