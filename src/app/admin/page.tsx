@@ -1,3 +1,4 @@
+import { timed } from "@/lib/runtime-diagnostics";
 import { CircleCheck } from "lucide-react";
 import { formatAdminWaitingTime } from "@/lib/admin/format";
 import Link from "next/link";
@@ -27,7 +28,7 @@ async function AdminOverviewContent() {
     getAdminReports({ status: "open", sort: "oldest", page: 1, pageSize: 5 }),
   ]);
   const insights = getAdminInsights().catch(() => null);
-  const stats = await getAdminOverviewStats();
+  const stats = await timed("admin.overview", getAdminOverviewStats());
 
   return (
     <AdminShell

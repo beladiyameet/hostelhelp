@@ -1,3 +1,4 @@
+import { timed } from "@/lib/runtime-diagnostics";
 import { adminDateBoundary } from "@/lib/admin/date-range";
 import "server-only";
 
@@ -38,7 +39,7 @@ async function requireAdminContext(): Promise<{
   supabase: Awaited<ReturnType<typeof createClient>>;
 }> {
   await connection();
-  const user = await getCurrentUser();
+  const user = await timed("admin.role", getCurrentUser());
   if (!user || user.role !== "admin" || !user.isActive) {
     throw new AdminAuthorizationError();
   }
@@ -504,7 +505,7 @@ export async function getAdminOverviewStats(options?: {
       .eq("status", "in_progress"),
   ];
 
-  const countResults = await Promise.allSettled(
+  const countResults = await timed("admin.counts", Promise.allSettled(
     lite
       ? [
           countPromises[6],
@@ -514,7 +515,7 @@ export async function getAdminOverviewStats(options?: {
           countPromises[15],
         ]
       : countPromises
-  );
+  ));
 
   const counts = countResults.map(readCountResponse);
   const failedSections: AdminOverviewStats["failedSections"] = [];
@@ -900,29 +901,29 @@ async function loadPropertyBaseContext(
       .select("id, display_name, host_display_name")
       .eq("id", prop.owner_id)
       .maybeSingle(),
-    supabase
+    timed("admin.rooms", supabase
       .from("room_options")
       .select(
         "id, label, room_type, sharing_capacity, is_ac, has_attached_bath, monthly_rent_inr, security_deposit_inr, total_beds, available_beds, is_available, archived_at"
       )
       .eq("property_id", propertyId)
-      .order("sort_order", { ascending: true }),
-    supabase
+      .order("sort_order", { ascending: true })),
+    timed("admin.images", supabase
       .from("property_images")
       .select("id, storage_path, caption, alt_text, is_cover, sort_order")
       .eq("property_id", propertyId)
       .order("is_cover", { ascending: false })
-      .order("sort_order", { ascending: true }),
+      .order("sort_order", { ascending: true })),
     supabase
       .from("property_amenities")
       .select("amenity_id, notes")
       .eq("property_id", propertyId),
     supabase.from("amenities").select("id, name, category"),
-    supabase
+    timed("admin.history", supabase
       .from("verification_records")
       .select(vrColumns)
       .eq("property_id", propertyId)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })),
     supabase
       .from("reports")
       .select("id", { count: "exact", head: true })
@@ -961,12 +962,12 @@ async function loadPropertyBaseContext(
         .filter((path) => isScopedPropertyStoragePath(path, prop.owner_id, prop.id))
     : [];
 
-  const [signedImages, signedEvidence] = await Promise.all([
+  const [signedImages, signedEvidence] = await timed("admin.signing", Promise.all([
     createSignedUrlBatch(supabase, "property-images", validImagePaths),
     options.includeVerificationEvidence
       ? createSignedUrlBatch(supabase, "verification-evidence", allEvidencePaths)
       : Promise.resolve(new Map<string, string | null>()),
-  ]);
+  ]));
 
   const amenityById = new Map((amenitiesRes.data ?? []).map((a) => [a.id, a]));
   const ownerProf = ownerProfileRes.data;
@@ -1061,9 +1062,9 @@ export async function getAdminVerificationDetail(
   verificationId?: string
 ): Promise<AdminVerificationDetail | null> {
   const { supabase } = await requireAdminContext();
-  const context = await loadPropertyBaseContext(supabase, propertyId, {
+  const context = await timed("admin.review", loadPropertyBaseContext(supabase, propertyId, {
     includeVerificationEvidence: true,
-  });
+  }));
 
   if (!context) {
     return null;
