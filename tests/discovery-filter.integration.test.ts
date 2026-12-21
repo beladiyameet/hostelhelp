@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { readSearchPage } from "@/lib/discovery/search-read";
+import { readMetadata } from "@/lib/discovery/metadata-pages";
 import { parseDiscoverySearchParams } from "@/lib/discovery/search-params";
 
 const key = process.env.HH_PHASE24_ANON_KEY;
@@ -68,4 +69,17 @@ test("disposable PostgREST discovery boundaries", { skip: !key }, async (t) => {
       assert.deepEqual(await search(query), a);
     });
   }
+
+  await t.test("all three metadata sources continue past the cap", async () => {
+    const rooms = await readMetadata(() => db.from("room_options").select("id", { count: "exact" })
+      .eq("property_id", stay(1008)).order("id"));
+    const images = await readMetadata(() => db.from("property_images").select("id", { count: "exact" })
+      .eq("property_id", stay(1008)).order("id"));
+    const associations = await readMetadata(() => db.from("property_amenities")
+      .select("property_id,amenity_id", { count: "exact" }).lte("property_id", stay(12))
+      .order("property_id").order("amenity_id"));
+    assert.equal(new Set(rooms.data?.map(r => r.id)).size, 1001);
+    assert.equal(new Set(images.data?.map(r => r.id)).size, 1001);
+    assert.equal(new Set(associations.data?.map(r => r.property_id + r.amenity_id)).size, 1020);
+  });
 });

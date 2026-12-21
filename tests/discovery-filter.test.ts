@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
+import { readMetadata } from "@/lib/discovery/metadata-pages";
 import { readSearchPage } from "@/lib/discovery/search-read";
 import {
   buildDiscoverySearchUrl,
@@ -52,4 +53,12 @@ test("optional catalog failure does not block a successful empty unfiltered sear
   const client = mockClient(async () => Response.json([], { headers: { "Content-Range": "*/0" } }));
   const result = await readSearchPage(client, parseDiscoverySearchParams({}), { amenities: [], hasError: true }, "id");
   assert.deepEqual(result, { rows: [], count: 0 });
+});
+
+test("a changed count on continuation discards the incomplete metadata", async () => {
+  const result = await readMetadata(() => ({
+    range: async (from) => ({ data: [from], count: from ? 3 : 2, error: null }),
+  }));
+  assert.ok(result.error);
+  assert.equal(result.data, null);
 });

@@ -38,4 +38,14 @@ insert into public.property_amenities(property_id,amenity_id)
 select pg_temp.stay(i),a.id from generate_series(1,1001) i cross join public.amenities a
 where (i<=999 and a.slug='air-conditioning')
    or (i=1001 and a.slug in ('air-conditioning','attached-bathroom'));
+
+-- A separate page with enough related metadata to exercise the API cap.
+insert into public.room_options(property_id,label,room_type,sharing_capacity,monthly_rent_inr)
+select pg_temp.stay(1008),'Extra '||i,'single',1,9000 from generate_series(1,1000) i;
+insert into public.property_images(property_id,storage_path,sort_order)
+select pg_temp.stay(1008),'a2400000-0000-4000-8000-000000000001/'||pg_temp.stay(1008)||'/'||i||'.jpg',i
+from generate_series(1,1001) i;
+insert into public.amenities(name,slug) select 'Test amenity '||i,'qa24-'||i from generate_series(1,84) i;
+insert into public.property_amenities(property_id,amenity_id)
+select pg_temp.stay(i),a.id from generate_series(1,12) i cross join public.amenities a where a.slug like 'qa24-%';
 commit;

@@ -3,6 +3,7 @@ import { ids, pairRoom, rankStays } from "./tools";
 import { publicRead, inventory } from "@/lib/read-state";
 
 import { connection } from "next/server";
+import { readMetadata } from "./metadata-pages";
 import { readSearchPage } from "./search-read";
 import { getPublicCatalogsWithFallbackResult } from "@/lib/discovery/catalogs";
 import { getAnonPublicSupabaseClient } from "@/lib/supabase/public";
@@ -248,33 +249,29 @@ async function hydratePublicListingRows(
 
   const pagePropertyIds = typedRows.map((row) => row.id);
 
-  const imageQuery = supabase.from("property_images")
-    .select("id, property_id, caption, alt_text, is_cover, sort_order")
-    .in("property_id", pagePropertyIds);
-  // The view falls back to the first photo when no cover is marked.
-  if (strict && typedRows.every(row => !row.cover_image_path)) imageQuery.limit(0);
-
-  // Batch-load safe summary metadata for only the requested IDs (no N+1 queries)
+  // Fully order each related set before continuing across API pages.
   const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
-    roomRead ?? supabase
+    roomRead ?? readMetadata(() => supabase
       .from("room_options")
-      .select("property_id, room_type")
+      .select("property_id, room_type", { count: "exact" })
       .in("property_id", pagePropertyIds)
       .eq("is_available", true)
       .gt("available_beds", 0)
       .is("archived_at", null)
-      .order("sort_order", { ascending: true })
-      .order("monthly_rent_inr", { ascending: true }),
-    supabase
+      .order("sort_order").order("monthly_rent_inr").order("id")),
+    readMetadata(() => supabase
       .from("property_amenities")
-      .select(
-        "property_id, notes, amenity:amenities(id, name, slug, category, icon_name)"
-      )
-      .in("property_id", pagePropertyIds),
-    imageQuery
-      .order("is_cover", { ascending: false })
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
+      .select("property_id, notes, amenity:amenities(id, name, slug, category, icon_name)", { count: "exact" })
+      .in("property_id", pagePropertyIds)
+      .order("property_id").order("amenity_id")),
+    strict && typedRows.every(row => !row.cover_image_path)
+      ? { data: [], error: null }
+      : readMetadata(() => supabase
+          .from("property_images")
+          .select("id, property_id, caption, alt_text, is_cover, sort_order", { count: "exact" })
+          .in("property_id", pagePropertyIds)
+          .order("is_cover", { ascending: false })
+          .order("sort_order").order("created_at").order("id")),
   ]);
 
   if (strict && (roomsRes.error || amenitiesRes.error || imagesRes.error)) throw Error("Listing details unavailable");
@@ -425,30 +422,30 @@ export async function getPublicPropertyDetail(
   const typedRow = row as PublicListingRow;
 
   const [roomsRes, amenitiesRes, imagesRes] = await Promise.all([
-    supabase
+    readMetadata(() => supabase
       .from("room_options")
       .select(
-        "id, label, room_type, sharing_capacity, is_ac, has_attached_bath, monthly_rent_inr, security_deposit_inr, available_beds, sort_order"
+        "id, label, room_type, sharing_capacity, is_ac, has_attached_bath, monthly_rent_inr, security_deposit_inr, available_beds, sort_order", { count: "exact" }
       )
       .eq("property_id", typedRow.id)
       .eq("is_available", true)
       .gt("available_beds", 0)
       .is("archived_at", null)
       .order("sort_order", { ascending: true })
-      .order("monthly_rent_inr", { ascending: true }),
-    supabase
+      .order("monthly_rent_inr").order("id")),
+    readMetadata(() => supabase
       .from("property_amenities")
       .select(
-        "notes, amenity:amenities(id, name, slug, category, icon_name)"
+        "notes, amenity:amenities(id, name, slug, category, icon_name)", { count: "exact" }
       )
-      .eq("property_id", typedRow.id),
-    supabase
+      .eq("property_id", typedRow.id).order("amenity_id")),
+    readMetadata(() => supabase
       .from("property_images")
-      .select("id, caption, alt_text, is_cover, sort_order")
+      .select("id, caption, alt_text, is_cover, sort_order", { count: "exact" })
       .eq("property_id", typedRow.id)
       .order("is_cover", { ascending: false })
       .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
+      .order("created_at").order("id")),
   ]);
 
   const roomFailure = inventory(roomsRes.error, roomsRes.data?.length ?? 0) === "unavailable";
@@ -543,7 +540,7 @@ export async function comparison(values: string[]) {
   if (properties.error) throw Error("Listings unavailable");
   const rows = (properties.data ?? []) as PublicListingRow[];
   if (!rows.length) return [];
-  const roomRead = Promise.resolve(client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath", { count: "exact" })
+  const roomRead = readMetadata(() => client.from("room_options").select("id, property_id, room_type, sharing_capacity, monthly_rent_inr, security_deposit_inr, available_beds, is_ac, has_attached_bath", { count: "exact" })
       .in("property_id",rows.map(v => v.id)).eq("is_available",true).gt("available_beds",0)
       .is("archived_at",null).order("monthly_rent_inr").order("id"));
   const [listings, rooms] = await Promise.all([
