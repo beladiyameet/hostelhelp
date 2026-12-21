@@ -21,6 +21,7 @@ export function OwnerInboxRealtimeListener({
   useEffect(() => {
     const supabase = createClient();
     let isDisposed = false;
+    let subscribedOnce = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
     const scheduleRefresh = () => {
@@ -68,7 +69,12 @@ export function OwnerInboxRealtimeListener({
           },
           scheduleRefresh
         )
-        .subscribe();
+        .subscribe((status) => {
+          if (isDisposed || status !== "SUBSCRIBED") return;
+          // Postgres Changes does not replay events missed while disconnected.
+          if (subscribedOnce) scheduleRefresh();
+          subscribedOnce = true;
+        });
     }
 
     void setupRealtime();
