@@ -1,3 +1,4 @@
+import { observeAuth, record } from "@/lib/security/record";
 import { recoverySigningKey } from "@/lib/auth/recovery-key";
 import { recoveryProof, recoveryCookie, lifetime } from "@/lib/auth/recovery-proof";
 import { NextResponse, type NextRequest } from "next/server";
@@ -34,7 +35,12 @@ export async function GET(request: NextRequest) {
       errorDescription: searchParams.get("error_description"),
     },
     verifyOtp: async ({ type, token_hash }) => {
-      const { error } = await supabase.auth.verifyOtp({ type, token_hash });
+      const { data, error } = await observeAuth(type === "recovery" ? "recovery" : "verification",
+        () => supabase.auth.verifyOtp({ type, token_hash }));
+      if (!error && data.user && data.session) {
+        if (type === "signup" && data.user.email_confirmed_at) await record("auth.email_verified", data.user.id);
+        if (type === "recovery") await record("auth.recovery_verified", data.user.id);
+      }
       recovery = !error && type === "recovery";
       return {
         error: error
@@ -43,8 +49,9 @@ export async function GET(request: NextRequest) {
       };
     },
     exchangeCodeForSession: async (code) => {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await observeAuth("verification", () => supabase.auth.exchangeCodeForSession(code));
       recovery = !error && "redirectType" in data && data.redirectType === "recovery";
+      if (recovery && data.user && data.session) await record("auth.recovery_verified", data.user.id);
       return {
         error: error
           ? { code: error.code ?? null, message: error.message }

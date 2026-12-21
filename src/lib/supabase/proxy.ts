@@ -1,3 +1,5 @@
+import { record } from "@/lib/security/record";
+import { terminalRequest } from "@/lib/security/events";
 import { timed } from "@/lib/runtime-diagnostics";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -132,6 +134,9 @@ export async function updateSession(request: NextRequest) {
   if (isProtectedPath && request.method === "GET") {
     const { data } = await timed("proxy.access", supabase.rpc("hh_access_status"));
     if (data?.state === "suspended" || data?.state === "reauth") {
+      if (data.state === "suspended" && verifiedUser && terminalRequest(request.headers)) {
+        await record("access.suspended_denied", verifiedUser.id, { surface: "protected" });
+      }
       const target = data.state === "suspended" ? "/suspended" : "/login";
       const response = NextResponse.redirect(new URL(target, request.url));
       copyResponseCookies(supabaseResponse, response);
@@ -173,6 +178,9 @@ export async function updateSession(request: NextRequest) {
       !callerProfile.is_active ||
       callerProfile.deleted_at !== null
     ) {
+      if (callerProfile?.is_active && !callerProfile.deleted_at && callerProfile.role !== "admin" && terminalRequest(request.headers)) {
+        await record("access.role_denied", verifiedUser.id, { surface: "admin" });
+      }
       const target =
         callerProfile?.is_active && callerProfile.role === "owner"
           ? "/owner"

@@ -1,4 +1,6 @@
 "use server";
+import { observeAuth, record } from "@/lib/security/record";
+import { rejected } from "@/lib/security/events";
 
 import { authFailureMessage, timed } from "@/lib/runtime-diagnostics";
 import { recoverySigningKey } from "@/lib/auth/recovery-key";
@@ -85,12 +87,10 @@ export async function loginAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await timed("login", supabase.auth.signInWithPassword({
-    email,
-    password,
-  }));
+  const { data, error } = await observeAuth("login", () => timed("login", supabase.auth.signInWithPassword({ email, password })));
 
   if (error || !data.user) {
+    if (!error) await record("auth.operation_unconfirmed", null, { operation: "login" });
     return {
       status: "error",
       message: mapAuthError(error?.message ?? "Unable to sign in.", error),
@@ -109,6 +109,11 @@ export async function loginAction(
     !profile.is_active ||
     profile.deleted_at !== null
   ) {
+    if (!profileError && profile?.is_active === false && !profile.deleted_at) {
+      await record("access.suspended_denied", data.user.id, { surface: "login" });
+    } else {
+      await record("auth.operation_unconfirmed", data.user.id, { operation: "login" });
+    }
     await supabase.auth.signOut();
     return {
       status: "error",
@@ -117,6 +122,7 @@ export async function loginAction(
   }
 
   const role = profile.role as UserRole;
+  await record("auth.login_succeeded", data.user.id);
   redirect(resolveRoleRedirectTarget(nextPath, role));
 }
 
@@ -172,14 +178,14 @@ export async function registerAction(
   const emailRedirectTo = `${origin}/auth/callback?next=${encodeURIComponent(nextDefault)}`;
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await observeAuth("registration", () => supabase.auth.signUp({
     email,
     password,
     options: {
       emailRedirectTo,
       data: metadata,
     },
-  });
+  }));
 
   if (error) {
     return {
@@ -334,6 +340,7 @@ export async function resendVerificationEmailAction(
 export async function logoutAction(): Promise<void> {
   const store = await cookies();
   const snapshot = store.getAll();
+  const provider = { provider_result: "unknown" };
   const revoked = await finishLogout(
     snapshot.map(({ name }) => name),
     (name) => store.delete(name),
@@ -344,12 +351,22 @@ export async function logoutAction(): Promise<void> {
       if (!url || !key) return false;
       const client = createServerClient(url, key, {
         cookies: { getAll: () => snapshot, setAll: () => {} },
-        global: { fetch: (input, init) => fetch(input, { ...init, signal }) },
+        global: { fetch: async (input, init) => {
+          const response = await fetch(input, { ...init, signal });
+          if (new URL(response.url).pathname.endsWith("/logout")) {
+            provider.provider_result = response.ok ? "confirmed" : rejected(response) ? "failed" : "unknown";
+          }
+          return response;
+        } },
       });
       const { error } = await client.auth.signOut();
       return !error;
     },
-  );
+  ).catch(async (error) => {
+    await record("auth.logout_failed", null, provider);
+    throw error;
+  });
+  await record("auth.logout_succeeded", null, provider);
   redirect(revoked ? "/login?message=signed_out" : "/login?error=Local%20sign-out%20only.%20Other%20sessions%20may%20still%20be%20active.");
 
 }
@@ -368,7 +385,7 @@ export async function requestPasswordResetAction(
     email: formData.get("email"),
     origin,
     resetPasswordForEmail: async (email, options) =>
-      supabase.auth.resetPasswordForEmail(email, options),
+      observeAuth("reset", () => supabase.auth.resetPasswordForEmail(email, options)),
     onDeliveryFailure: (details) => {
       console.error("[auth] Password reset email request failed", details);
     },
@@ -390,6 +407,7 @@ export async function updatePasswordAction(
     recoverySigningKey(), Math.floor(Date.now()/1000))) {
     return { status: "error", message: "Request a new password reset link and open it in this browser." };
   }
+  let recoveryActor: string | null = null;
   const result = await executeUpdatePassword({
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
@@ -418,6 +436,7 @@ export async function updatePasswordAction(
         return { userId: user.id, isActiveProfile: false };
       }
 
+      recoveryActor = user.id;
       return {
         userId: user.id,
         isActiveProfile: true,
@@ -425,7 +444,7 @@ export async function updatePasswordAction(
       };
     },
     updateUserPassword: async (password) =>
-      supabase.auth.updateUser({ password }),
+      observeAuth("password", () => supabase.auth.updateUser({ password }), recoveryActor),
   });
 
   if (result.status !== "success") {

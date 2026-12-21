@@ -1,4 +1,6 @@
 "use server";
+import { observeSync, record } from "@/lib/security/record";
+import { operationId } from "@/lib/security/events";
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
@@ -234,6 +236,7 @@ export async function suspendUserAccountAction(input: {
   }
 
   const supabase = await createClient();
+  const correlation = operationId();
   const { data, error: dbError } = await supabase.rpc(
     "admin_set_account_active",
     {
@@ -245,6 +248,9 @@ export async function suspendUserAccountAction(input: {
   );
 
   if (dbError) {
+    if (/^(22|23|40|42|P0)[A-Z0-9]{3}$/.test(dbError.code)) {
+      await record("admin.operation_failed", admin.id, { operation: "suspend" }, targetUserId, "FAILURE", correlation);
+    }
     return {
       ok: false,
       error: mapAdminDbError(dbError),
@@ -265,9 +271,9 @@ export async function suspendUserAccountAction(input: {
   try {
     const adminAuthClient = createAdminClient();
     const { error: banError } =
-      await adminAuthClient.auth.admin.updateUserById(targetUserId, {
+      await observeSync(admin.id, targetUserId, "ban", () => adminAuthClient.auth.admin.updateUserById(targetUserId, {
         ban_duration: AUTH_PERMANENT_BAN_DURATION,
-      });
+      }), correlation);
 
     if (banError) {
       revalidateUserPaths(targetUserId);
@@ -358,9 +364,11 @@ export async function reactivateUserAccountAction(input: {
   if (lookupError || !target || target.is_active || target.deleted_at) {
     return { ok: false, error: { code: "INVALID_INPUT", message: "Refresh and select a suspended account." } };
   }
+  const correlation = operationId();
   try {
     const client = createAdminClient();
-    const { error } = await client.auth.admin.updateUserById(targetUserId, { ban_duration: "none" });
+    const { error } = await observeSync(admin.id, targetUserId, "unban",
+      () => client.auth.admin.updateUserById(targetUserId, { ban_duration: "none" }), correlation);
     if (error) throw new Error("Auth unavailable");
   } catch {
     return { ok: false, error: { code: "PARTIAL_FAILURE",
@@ -376,6 +384,9 @@ export async function reactivateUserAccountAction(input: {
   );
 
   if (dbError) {
+    if (/^(22|23|40|42|P0)[A-Z0-9]{3}$/.test(dbError.code)) {
+      await record("admin.operation_failed", admin.id, { operation: "reinstate" }, targetUserId, "FAILURE", correlation);
+    }
     return {
       ok: false,
       error: { code: "PARTIAL_FAILURE", message: "Auth was unblocked but profile activation could not be confirmed. Refresh and retry if still suspended." },

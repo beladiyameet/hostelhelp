@@ -1,7 +1,9 @@
 import { timed } from "@/lib/runtime-diagnostics";
 import "server-only";
 
-import { cookies } from "next/headers";
+import { record } from "@/lib/security/record";
+import { terminalRequest } from "@/lib/security/events";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -134,6 +136,7 @@ export async function requireRole(
 ): Promise<AuthenticatedUser> {
   const user = await requireAuth(nextPath);
   if (!allowedRoles.includes(user.role)) {
+    if (terminalRequest(await headers())) await record("access.role_denied", user.id, { surface: "role" });
     redirect(getDashboardPathForRole(user.role));
   }
   return user;
