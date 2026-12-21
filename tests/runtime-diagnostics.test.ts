@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { publicFetch, timed } from "@/lib/runtime-diagnostics";
 import { checkServices } from "../scripts/dev-check.mjs";
 
 const endpoint = "http://127.0.0.1:55321";
@@ -20,4 +21,24 @@ test("readiness distinguishes Auth outage and schema failure without leaking bod
   assert.equal(results.find(r => r.name === "Auth")?.outcome, "unreachable");
   assert.equal(results.find(r => r.name === "Search RPC")?.outcome, "schema unavailable");
   assert.ok(!JSON.stringify(results).includes("private"));
+});
+
+test("transport forwards one unchanged attempt, preserves cancellation and redacts errors", async t => {
+  const request = { method: "POST", headers: { Authorization: "private" }, body: "private",
+    signal: new AbortController().signal };
+  const response = Response.json({ private: true });
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    assert.equal(init, request);
+    if (++calls === 1) throw new DOMException("private", "AbortError");
+    return response;
+  });
+  const warnings = t.mock.method(console, "warn", () => {});
+  await assert.rejects(publicFetch(endpoint + "/private", request), { name: "AbortError" });
+  assert.equal(calls, 1);
+  assert.equal(await publicFetch(endpoint, request), response);
+  assert.equal(response.bodyUsed, false);
+  await timed("login", Promise.resolve({ error: { message: "private", status: 503 } }));
+  assert.ok(!JSON.stringify(warnings.mock.calls.map(c => c.arguments)).includes("private"));
+  if (process.env.NODE_ENV === "development") assert.ok(warnings.mock.calls.length >= 2);
 });
