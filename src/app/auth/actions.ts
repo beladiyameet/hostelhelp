@@ -1,5 +1,6 @@
 "use server";
 
+import { authFailureMessage, timed } from "@/lib/runtime-diagnostics";
 import { recoverySigningKey } from "@/lib/auth/recovery-key";
 import { recoveryCookie, validRecovery } from "@/lib/auth/recovery-proof";
 import { finishLogout } from "@/lib/auth/logout";
@@ -41,11 +42,10 @@ async function resolveRequestOrigin(): Promise<string> {
   });
 }
 
-function mapAuthError(errorMessage: string): string {
+function mapAuthError(errorMessage: string, error?: unknown): string {
+  const temporary = authFailureMessage(error ?? { message: errorMessage });
+  if (temporary) return temporary;
   const lower = errorMessage.toLowerCase();
-  if (lower.includes("invalid login credentials")) {
-    return "Incorrect email or password. Please check your credentials and try again.";
-  }
   if (lower.includes("email not confirmed")) {
     return "Please confirm your email address using the link sent to your inbox before signing in.";
   }
@@ -54,16 +54,6 @@ function mapAuthError(errorMessage: string): string {
   }
   if (lower.includes("public signup permits only seeker or owner")) {
     return "Public registration only permits Seeker or Property Owner accounts.";
-  }
-  if (lower.includes("rate limit") || lower.includes("too many requests")) {
-    return "Too many authentication attempts. Please wait a moment and try again.";
-  }
-  if (
-    lower.includes("failed to fetch") ||
-    lower.includes("fetch failed") ||
-    lower.includes("network")
-  ) {
-    return "Unable to reach the authentication service right now. Please try again.";
   }
   if (lower.includes("password")) {
     return "Password must meet the minimum length requirement (at least 6 characters).";
@@ -95,23 +85,23 @@ export async function loginAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await timed("login", supabase.auth.signInWithPassword({
     email,
     password,
-  });
+  }));
 
   if (error || !data.user) {
     return {
       status: "error",
-      message: mapAuthError(error?.message ?? "Unable to sign in."),
+      message: mapAuthError(error?.message ?? "Unable to sign in.", error),
     };
   }
 
-  const { data: profile, error: profileError } = await supabase
+  const { data: profile, error: profileError } = await timed("login.profile", supabase
     .from("profiles")
     .select("role, is_active, deleted_at")
     .eq("id", data.user.id)
-    .maybeSingle();
+    .maybeSingle());
 
   if (
     profileError ||
@@ -122,7 +112,7 @@ export async function loginAction(
     await supabase.auth.signOut();
     return {
       status: "error",
-      message: "Your account is currently inactive or unavailable.",
+      message: authFailureMessage(profileError) ?? "Your account is currently inactive or unavailable.",
     };
   }
 
@@ -194,7 +184,7 @@ export async function registerAction(
   if (error) {
     return {
       status: "error",
-      message: mapAuthError(error.message),
+      message: mapAuthError(error.message, error),
     };
   }
 

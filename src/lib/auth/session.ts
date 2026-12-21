@@ -1,3 +1,4 @@
+import { timed } from "@/lib/runtime-diagnostics";
 import "server-only";
 
 import { cookies } from "next/headers";
@@ -55,13 +56,13 @@ export const getCurrentUser = cache(
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser();
+    } = await timed("session", supabase.auth.getUser());
 
     if (authError || !user) {
       return null;
     }
 
-    const [profileRes, publicProfileRes] = await Promise.all([
+    const [profileRes, publicProfileRes] = await timed("session.profiles", Promise.all([
       supabase
         .from("profiles")
         .select(
@@ -74,7 +75,7 @@ export const getCurrentUser = cache(
         .select("display_name, host_display_name")
         .eq("id", user.id)
         .maybeSingle(),
-    ]);
+    ]));
 
     const profile = profileRes.data;
     if (

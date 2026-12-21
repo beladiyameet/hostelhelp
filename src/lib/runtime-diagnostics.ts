@@ -70,3 +70,17 @@ export const publicFetch: typeof fetch = async (input, init) => {
     throw error;
   }
 };
+
+export function authFailureMessage(error: unknown) {
+  switch (classify(error)) {
+    case "credentials": return "Incorrect email or password. Please check your credentials and try again.";
+    case "rate-limit": return "Too many authentication attempts. Please wait a moment and try again.";
+    case "timeout": return "The authentication request timed out. Please try again.";
+    case "cancelled": return "The authentication request was cancelled. Please try again.";
+    case "network":
+    case "transport":
+    case "schema":
+    case "unavailable": return "Unable to reach the authentication service right now. Please try again.";
+    default: return null;
+  }
+}

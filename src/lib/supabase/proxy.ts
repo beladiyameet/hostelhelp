@@ -1,3 +1,4 @@
+import { timed } from "@/lib/runtime-diagnostics";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
@@ -123,13 +124,13 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = await timed("proxy.user", supabase.auth.getUser());
   const verifiedUser = !authError && user ? user : null;
 
   // A banned session may still have a signed JWT. The self-only RPC can deny
   // access with a useful reason, but never authorizes a request on its own.
   if (isProtectedPath && request.method === "GET") {
-    const { data } = await supabase.rpc("hh_access_status");
+    const { data } = await timed("proxy.access", supabase.rpc("hh_access_status"));
     if (data?.state === "suspended" || data?.state === "reauth") {
       const target = data.state === "suspended" ? "/suspended" : "/login";
       const response = NextResponse.redirect(new URL(target, request.url));
@@ -160,11 +161,11 @@ export async function updateSession(request: NextRequest) {
   const isInternalAdminNotFound = INTERNAL_ADMIN_NOT_FOUND_PATHS.has(pathname);
 
   if (verifiedUser && (matchedDetailRoute || isInternalAdminNotFound)) {
-    const { data: callerProfile } = await supabase
+    const { data: callerProfile } = await timed("proxy.profile", supabase
       .from("profiles")
       .select("role, is_active, deleted_at")
       .eq("id", verifiedUser.id)
-      .maybeSingle();
+      .maybeSingle());
 
     if (
       !callerProfile ||
@@ -187,11 +188,11 @@ export async function updateSession(request: NextRequest) {
       let recordExists = false;
 
       if (UUID_REGEX.test(matchedId)) {
-        const { data: recordRow, error: recordErr } = await supabase
+        const { data: recordRow, error: recordErr } = await timed("proxy.record", supabase
           .from(matchedDetailRoute.table)
           .select("id")
           .eq("id", matchedId)
-          .maybeSingle();
+          .maybeSingle());
 
         // Only rewrite to 404 when query succeeds cleanly without finding a row.
         if (recordErr) {

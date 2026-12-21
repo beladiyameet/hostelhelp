@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { publicFetch, timed } from "@/lib/runtime-diagnostics";
+import { authFailureMessage, classify, publicFetch, timed } from "@/lib/runtime-diagnostics";
 import { checkServices } from "../scripts/dev-check.mjs";
 
 const endpoint = "http://127.0.0.1:55321";
@@ -21,6 +21,18 @@ test("readiness distinguishes Auth outage and schema failure without leaking bod
   assert.equal(results.find(r => r.name === "Auth")?.outcome, "unreachable");
   assert.equal(results.find(r => r.name === "Search RPC")?.outcome, "schema unavailable");
   assert.ok(!JSON.stringify(results).includes("private"));
+});
+
+test("auth and HTTP failures have distinct, safe outcomes", () => {
+  assert.equal(classify({}, 503), "unavailable");
+  assert.equal(classify({}, 0), "transport");
+  assert.equal(classify({ code: "PGRST002" }, 503), "schema");
+  assert.equal(classify({ name: "AbortError" }), "cancelled");
+  assert.equal(classify({ message: "request timed out" }), "timeout");
+  assert.match(authFailureMessage(new TypeError("fetch failed"))!, /Unable to reach/);
+  assert.match(authFailureMessage({ status: 429 })!, /Too many/);
+  assert.match(authFailureMessage({ code: "invalid_credentials" })!, /Incorrect email or password/);
+  assert.match(authFailureMessage({ message: "password timeout" })!, /timed out/);
 });
 
 test("transport forwards one unchanged attempt, preserves cancellation and redacts errors", async t => {
