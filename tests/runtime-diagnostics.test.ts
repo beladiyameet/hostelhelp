@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authFailureMessage, classify, publicFetch, timed } from "@/lib/runtime-diagnostics";
+import { readSearchPage } from "@/lib/discovery/search-read";
+import { parseDiscoverySearchParams } from "@/lib/discovery/search-params";
+import { createClient } from "@supabase/supabase-js";
 import { checkServices } from "../scripts/dev-check.mjs";
 
 const endpoint = "http://127.0.0.1:55321";
@@ -53,4 +56,19 @@ test("transport forwards one unchanged attempt, preserves cancellation and redac
   await timed("login", Promise.resolve({ error: { message: "private", status: 503 } }));
   assert.ok(!JSON.stringify(warnings.mock.calls.map(c => c.arguments)).includes("private"));
   if (process.env.NODE_ENV === "development") assert.ok(warnings.mock.calls.length >= 2);
+});
+
+test("failed RPC stays distinct from a successful user retry with zero matches", async () => {
+  let calls = 0;
+  const db = createClient(endpoint, "test", { auth: { persistSession: false }, global: {
+    fetch: async () => {
+      if (++calls === 1) throw new TypeError("fetch failed");
+      return Response.json([], { headers: { "Content-Range": "*/0" } });
+    },
+  } });
+  const filters = parseDiscoverySearchParams({ minRent: "3000" });
+  const read = () => readSearchPage(db, filters, { amenities: [] }, "id");
+  assert.equal(await read(), null);
+  assert.equal(calls, 1);
+  assert.deepEqual(await read(), { rows: [], count: 0 });
 });

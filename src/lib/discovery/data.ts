@@ -1,3 +1,4 @@
+import { classify } from "@/lib/runtime-diagnostics";
 import "server-only";
 import { ids, pairRoom, rankStays } from "./tools";
 import { publicRead, inventory } from "@/lib/read-state";
@@ -377,10 +378,7 @@ export async function getPublicListingSummariesByIds(
     .in("id", uniqueIds);
 
   if (error) {
-    console.error(
-      "Error fetching public_property_listings by ID:",
-      error.message
-    );
+    console.error("Public listing lookup failed", classify(error));
     return { listings: [], hasError: true };
   }
 

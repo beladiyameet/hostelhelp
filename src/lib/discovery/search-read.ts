@@ -1,3 +1,4 @@
+import { diagnose, timed } from "@/lib/runtime-diagnostics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SEARCH_PAGE_SIZE, UUID_PATTERN } from "./constants";
 import { isOutOfRangeSearchPageError, type DiscoverySearchFilters } from "./search-params";
@@ -90,20 +91,18 @@ export async function readSearchPage(
   const from = (filters.page - 1) * SEARCH_PAGE_SIZE;
   const started = performance.now();
   const result = await listingQuery.order("id").range(from, from + SEARCH_PAGE_SIZE - 1);
-  const durationMs = Math.round(performance.now() - started);
-  if (durationMs >= 2000) console.warn("Slow listing search", { durationMs, status: result.status });
-
   if (from > 0 && isOutOfRangeSearchPageError(result.error)) {
-    const recovery = await matching("id").limit(1);
+    const recovery = await timed("listing.count", matching("id").limit(1));
     if (!recovery.error && recovery.count !== null) return { rows: [], count: recovery.count };
-    console.error("Listing count unavailable", { status: recovery.status, code: recovery.error?.code });
+    if (!recovery.error) diagnose("listing.count", started, new Error("Missing count"), recovery.status);
     return null;
   }
   const { data, error, count, status } = result;
   if (error || count === null || !Array.isArray(data) ||
       data.length !== Math.min(SEARCH_PAGE_SIZE, Math.max(0, count - from))) {
-    console.error("Public listing read failed", { status, code: error?.code, durationMs });
+    diagnose("listing", started, error ?? new Error("Incomplete page"), status);
     return null;
   }
+  diagnose("listing", started, null, status, undefined, undefined, !data.length);
   return { rows: data, count };
 }

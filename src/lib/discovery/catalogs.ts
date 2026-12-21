@@ -1,3 +1,4 @@
+import { diagnose } from "@/lib/runtime-diagnostics";
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
@@ -45,6 +46,7 @@ export async function getCachedPublicCatalogs(): Promise<CachedPublicCatalogs> {
   cacheTag("public-catalogs");
 
   const supabase = getAnonPublicSupabaseClient();
+  const start = performance.now();
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), 5_000);
 
@@ -76,6 +78,7 @@ export async function getCachedPublicCatalogs(): Promise<CachedPublicCatalogs> {
         .abortSignal(abortController.signal),
     ]);
   } catch (error) {
+    diagnose("catalog", start, abortController.signal.aborted ? { name: "TimeoutError" } : error);
     if (abortController.signal.aborted) {
       throw new Error("Public catalog request timed out");
     }
@@ -86,11 +89,8 @@ export async function getCachedPublicCatalogs(): Promise<CachedPublicCatalogs> {
 
   const catalogError =
     citiesRes.error ?? collegesRes.error ?? amenitiesRes.error;
-  if (catalogError) {
-    throw new Error(
-      `Public catalog request failed: ${catalogError.message}`
-    );
-  }
+  diagnose("catalog", start, abortController.signal.aborted ? { name: "TimeoutError" } : catalogError);
+  if (catalogError) throw new Error("Public catalog unavailable");
 
   return {
     cities: (citiesRes.data ?? []).map((city) => ({
@@ -122,11 +122,7 @@ export async function getCachedPublicCatalogs(): Promise<CachedPublicCatalogs> {
 export async function getPublicCatalogsWithFallback(): Promise<CachedPublicCatalogs> {
   try {
     return await getCachedPublicCatalogs();
-  } catch (error) {
-    console.error(
-      "Public catalog request unavailable:",
-      error instanceof Error ? error.message : "Unknown catalog error"
-    );
+  } catch {
     return {
       cities: [],
       colleges: [],
@@ -144,11 +140,7 @@ export async function getPublicCatalogsWithFallbackResult(): Promise<{
       catalogs: await getCachedPublicCatalogs(),
       hasError: false,
     };
-  } catch (error) {
-    console.error(
-      "Public catalog request unavailable:",
-      error instanceof Error ? error.message : "Unknown catalog error"
-    );
+  } catch {
     return {
       catalogs: { cities: [], colleges: [], amenities: [] },
       hasError: true,

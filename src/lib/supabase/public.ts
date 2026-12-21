@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/runtime-diagnostics";
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -23,6 +24,7 @@ export function getAnonPublicSupabaseClient(): SupabaseClient {
   }
 
   cachedPublicClient = createClient(supabaseUrl, supabaseAnonKey, {
+    global: process.env.NODE_ENV === "development" ? { fetch: publicFetch } : {},
     auth: {
       persistSession: false,
       autoRefreshToken: false,

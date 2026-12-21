@@ -1,3 +1,4 @@
+import { diagnose } from "@/lib/runtime-diagnostics";
 import { connection } from "next/server";
 import { NextResponse } from "next/server";
 import { UUID_PATTERN } from "@/lib/discovery/constants";
@@ -57,7 +58,7 @@ export async function GET(
       .maybeSingle();
 
     if (dbError && (status === 0 || status === 408 || status === 429 || status >= 500 || dbError.code === "57014")) {
-      console.error("Property image metadata unavailable", status, dbError.code);
+      diagnose("image", started, dbError, status);
       return imageFailure(503);
     }
     if (dbError || !imageRow || !imageRow.storage_path) {
@@ -86,6 +87,7 @@ export async function GET(
     }
 
     const finished = performance.now();
+    diagnose("image", started, null, 200);
     const contentType = resolveMimeType(fileBlob.type, imageRow.storage_path);
 
     return new NextResponse(fileBlob, {
