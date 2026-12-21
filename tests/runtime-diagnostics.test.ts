@@ -28,11 +28,13 @@ test("readiness distinguishes Auth outage and schema failure without leaking bod
 
 test("auth and HTTP failures have distinct, safe outcomes", () => {
   assert.equal(classify({}, 503), "unavailable");
+  assert.equal(classify({ code: "unexpected_failure" }, 500), "service-error");
   assert.equal(classify({}, 0), "transport");
   assert.equal(classify({ code: "PGRST002" }, 503), "schema");
   assert.equal(classify({ name: "AbortError" }), "cancelled");
   assert.equal(classify({ message: "request timed out" }), "timeout");
   assert.match(authFailureMessage(new TypeError("fetch failed"))!, /Unable to reach/);
+  assert.match(authFailureMessage({ status: 500, code: "unexpected_failure" })!, /temporary error/i);
   assert.match(authFailureMessage({ status: 429 })!, /Too many/);
   assert.match(authFailureMessage({ code: "invalid_credentials" })!, /Incorrect email or password/);
   assert.match(authFailureMessage({ message: "password timeout" })!, /timed out/);

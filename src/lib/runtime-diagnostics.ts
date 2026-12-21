@@ -14,6 +14,7 @@ export function classify(error: unknown, status?: number) {
   if (http === 429 || /rate limit|too many requests/i.test(text)) return "rate-limit";
   if (http === 408 || http === 504 || /timeout|timed out|ETIMEDOUT/i.test(text)) return "timeout";
   if (/abort|cancelled|canceled/i.test(text)) return "cancelled";
+  if (http === 500) return "service-error";
   if (http && http >= 500) return "unavailable";
   if (/invalid_credentials|invalid login credentials/i.test(text)) return "credentials";
   if (/failed to fetch|fetch failed|network|ECONN|ENOTFOUND/i.test(text)) return "network";
@@ -77,6 +78,7 @@ export function authFailureMessage(error: unknown) {
     case "rate-limit": return "Too many authentication attempts. Please wait a moment and try again.";
     case "timeout": return "The authentication request timed out. Please try again.";
     case "cancelled": return "The authentication request was cancelled. Please try again.";
+    case "service-error": return "The authentication service encountered a temporary error. Please try again shortly.";
     case "network":
     case "transport":
     case "schema":
