@@ -3,7 +3,8 @@ import { ids, pairRoom, rankStays } from "./tools";
 import { publicRead, inventory } from "@/lib/read-state";
 
 import { connection } from "next/server";
-import { getPublicCatalogsWithFallback } from "@/lib/discovery/catalogs";
+import { readSearchPage } from "./search-read";
+import { getPublicCatalogsWithFallbackResult } from "@/lib/discovery/catalogs";
 import { getAnonPublicSupabaseClient } from "@/lib/supabase/public";
 import {
   SEARCH_PAGE_SIZE,
@@ -14,7 +15,6 @@ import {
 } from "@/lib/discovery/constants";
 import {
   getTotalSearchPages,
-  isOutOfRangeSearchPageError,
   type DiscoverySearchFilters,
 } from "@/lib/discovery/search-params";
 import { groupPublicPropertyImages } from "@/lib/discovery/image-metadata";
@@ -46,6 +46,7 @@ export interface DiscoveryAmenity {
 }
 
 export interface DiscoveryCatalogs {
+  hasError?: boolean;
   cities: DiscoveryCity[];
   colleges: DiscoveryCollege[];
   amenities: DiscoveryAmenity[];
@@ -178,35 +179,12 @@ export async function createPublicAnonClient() {
   return getAnonPublicSupabaseClient();
 }
 
-function sanitizePostgrestSearchTerm(value: string): string {
-  return value
-    .replaceAll("\\", "")
-    .replaceAll("%", "")
-    .replaceAll("_", "")
-    .replaceAll(",", " ")
-    .replaceAll("(", " ")
-    .replaceAll(")", " ")
-    .replaceAll("*", "")
-    .trim();
-}
-
-function intersectIdSets(sets: Set<string>[]): string[] {
-  if (sets.length === 0) return [];
-  const [first, ...rest] = sets;
-  const result: string[] = [];
-  for (const id of first) {
-    if (rest.every((set) => set.has(id))) {
-      result.push(id);
-    }
-  }
-  return result;
-}
-
 /**
  * Returns active Gujarat cities, colleges, and amenities from Next.js cache.
  */
 export async function getDiscoveryCatalogs(): Promise<DiscoveryCatalogs> {
-  return getPublicCatalogsWithFallback();
+  const { catalogs, hasError } = await getPublicCatalogsWithFallbackResult();
+  return { ...catalogs, hasError };
 }
 
 function emptySearchResult(
@@ -223,48 +201,6 @@ function emptySearchResult(
   };
 }
 
-async function countMatchingPublicListings(
-  supabase: ReturnType<typeof getAnonPublicSupabaseClient>,
-  filters: DiscoverySearchFilters,
-  intersectedIds: string[] | null
-) {
-  let query = supabase
-    .from("public_property_listings")
-    .select("id", { count: "exact", head: true });
-
-  if (intersectedIds !== null) {
-    query = query.in("id", intersectedIds);
-  }
-  if (filters.city) {
-    query = UUID_PATTERN.test(filters.city)
-      ? query.eq("city_id", filters.city)
-      : query.eq("city_slug", filters.city);
-  }
-  if (filters.college) {
-    query = UUID_PATTERN.test(filters.college)
-      ? query.eq("nearby_college_id", filters.college)
-      : query.eq("college_slug", filters.college);
-  }
-  if (filters.propertyType) {
-    query = query.eq("property_type", filters.propertyType);
-  }
-  if (filters.genderPolicy) {
-    query = query.eq("gender_policy", filters.genderPolicy);
-  }
-  if (filters.locality) {
-    const cleanTerm = sanitizePostgrestSearchTerm(filters.locality);
-    if (!cleanTerm) {
-      return { count: null, error: new Error("Invalid locality search term.") };
-    }
-    const pattern = `%${cleanTerm}%`;
-    query = query.or(
-      `locality.ilike.${pattern},nearby_landmark.ilike.${pattern},title.ilike.${pattern}`
-    );
-  }
-
-  return query;
-}
-
 /**
  * Searches approved, verified-ready, available listings from public.public_property_listings
  * with database-level filters, sorting, and pagination.
@@ -275,214 +211,10 @@ export async function searchPublicListings(
   options: { includeGalleryImages?: boolean } = {}
 ): Promise<SearchPublicListingsResult> {
   const supabase = await createPublicAnonClient();
-  const constraintIdSets: Set<string>[] = [];
-
-  // Resolve roomType / minRent / maxRent against public available room_options
-  if (
-    filters.roomType !== null ||
-    filters.minRent !== null ||
-    filters.maxRent !== null
-  ) {
-    let roomQuery = supabase
-      .from("room_options")
-      .select("property_id")
-      .eq("is_available", true)
-      .gt("available_beds", 0)
-      .is("archived_at", null);
-
-    if (filters.roomType) {
-      roomQuery = roomQuery.eq("room_type", filters.roomType);
-    }
-    if (filters.minRent !== null) {
-      roomQuery = roomQuery.gte("monthly_rent_inr", filters.minRent);
-    }
-    if (filters.maxRent !== null) {
-      roomQuery = roomQuery.lte("monthly_rent_inr", filters.maxRent);
-    }
-
-    const roomStart = performance.now();
-    const { data: roomMatches, error: roomError, status: roomStatus } = await roomQuery;
-    const elapsed = Math.round(performance.now() - roomStart);
-    if (elapsed >= 2000) console.warn("Slow room filter", { elapsed, status: roomStatus });
-    if (roomError) {
-      console.error("Error filtering room options:", roomError.code);
-      return emptySearchResult(filters.page, true);
-    }
-
-    const matchedRoomPropertyIds = new Set(
-      (roomMatches ?? []).map((row) => row.property_id as string)
-    );
-    if (matchedRoomPropertyIds.size === 0) {
-      return emptySearchResult(1, false);
-    }
-    constraintIdSets.push(matchedRoomPropertyIds);
-  }
-
-  // Resolve multi-amenity AND filter against public property_amenities
-  if (filters.amenities.length > 0) {
-    const amenityBySlugOrId = new Map<string, string>();
-    for (const amenity of catalogs.amenities) {
-      amenityBySlugOrId.set(amenity.slug.toLowerCase(), amenity.id);
-      amenityBySlugOrId.set(amenity.id.toLowerCase(), amenity.id);
-    }
-
-    const selectedAmenityIds: string[] = [];
-    for (const token of filters.amenities) {
-      const matchedId = amenityBySlugOrId.get(token.toLowerCase());
-      if (!matchedId) {
-        return emptySearchResult(1, false);
-      }
-      if (!selectedAmenityIds.includes(matchedId)) {
-        selectedAmenityIds.push(matchedId);
-      }
-    }
-
-    const { data: paRows, error: paError } = await supabase
-      .from("property_amenities")
-      .select("property_id, amenity_id")
-      .in("amenity_id", selectedAmenityIds);
-
-    if (paError) {
-      console.error("Error filtering property amenities:", paError.code);
-      return emptySearchResult(filters.page, true);
-    }
-
-    const countsByProperty = new Map<string, Set<string>>();
-    for (const row of paRows ?? []) {
-      const propId = row.property_id as string;
-      const amenId = row.amenity_id as string;
-      const current = countsByProperty.get(propId) ?? new Set<string>();
-      current.add(amenId);
-      countsByProperty.set(propId, current);
-    }
-
-    const matchedAmenityPropertyIds = new Set<string>();
-    for (const [propId, matchedSet] of countsByProperty.entries()) {
-      if (matchedSet.size === selectedAmenityIds.length) {
-        matchedAmenityPropertyIds.add(propId);
-      }
-    }
-
-    if (matchedAmenityPropertyIds.size === 0) {
-      return emptySearchResult(1, false);
-    }
-    constraintIdSets.push(matchedAmenityPropertyIds);
-  }
-
-  let intersectedIds: string[] | null = null;
-  if (constraintIdSets.length > 0) {
-    intersectedIds = intersectIdSets(constraintIdSets);
-    if (intersectedIds.length === 0) {
-      return emptySearchResult(1, false);
-    }
-  }
-
-  let listingQuery = supabase
-    .from("public_property_listings")
-    .select(PUBLIC_LISTING_SELECT, { count: "exact" });
-
-  if (intersectedIds !== null) {
-    listingQuery = listingQuery.in("id", intersectedIds);
-  }
-
-  if (filters.city) {
-    if (UUID_PATTERN.test(filters.city)) {
-      listingQuery = listingQuery.eq("city_id", filters.city);
-    } else {
-      listingQuery = listingQuery.eq("city_slug", filters.city);
-    }
-  }
-
-  if (filters.college) {
-    if (UUID_PATTERN.test(filters.college)) {
-      listingQuery = listingQuery.eq("nearby_college_id", filters.college);
-    } else {
-      listingQuery = listingQuery.eq("college_slug", filters.college);
-    }
-  }
-
-  if (filters.propertyType) {
-    listingQuery = listingQuery.eq("property_type", filters.propertyType);
-  }
-
-  if (filters.genderPolicy) {
-    listingQuery = listingQuery.eq("gender_policy", filters.genderPolicy);
-  }
-
-  if (filters.locality) {
-    const cleanTerm = sanitizePostgrestSearchTerm(filters.locality);
-    if (!cleanTerm) {
-      return emptySearchResult(1, false);
-    }
-    const pattern = `%${cleanTerm}%`;
-    listingQuery = listingQuery.or(
-      `locality.ilike.${pattern},nearby_landmark.ilike.${pattern},title.ilike.${pattern}`
-    );
-  }
-
-  if (filters.sort === "rent_asc") {
-    listingQuery = listingQuery
-      .order("starting_rent_inr", { ascending: true })
-      .order("published_at", { ascending: false, nullsFirst: false });
-  } else if (filters.sort === "rent_desc") {
-    listingQuery = listingQuery
-      .order("starting_rent_inr", { ascending: false })
-      .order("published_at", { ascending: false, nullsFirst: false });
-  } else {
-    listingQuery = listingQuery
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .order("starting_rent_inr", { ascending: true });
-  }
-
-  const from = (filters.page - 1) * SEARCH_PAGE_SIZE;
-  const to = from + SEARCH_PAGE_SIZE - 1;
-  listingQuery = listingQuery.range(from, to);
-
-  const started = performance.now();
-  const { data: rows, error, count, status } = await listingQuery;
-  if (error) {
-    if (isOutOfRangeSearchPageError(error)) {
-      const { count: recoveredCount, error: countError } =
-        await countMatchingPublicListings(supabase, filters, intersectedIds);
-      if (countError) {
-        console.error(
-          "Error recovering public search pagination:",
-          countError.message
-        );
-        return emptySearchResult(filters.page, true);
-      }
-
-      const totalCount = recoveredCount ?? 0;
-      return {
-        listings: [],
-        totalCount,
-        page: filters.page,
-        pageSize: SEARCH_PAGE_SIZE,
-        totalPages: getTotalSearchPages(totalCount, SEARCH_PAGE_SIZE),
-        hasError: false,
-      };
-    }
-
-    console.error("Public listing read failed", {
-      status, code: error.code, durationMs: Math.round(performance.now() - started),
-    });
-    return emptySearchResult(filters.page, true);
-  }
-
-  const totalCount = count ?? 0;
-  const totalPages = getTotalSearchPages(totalCount, SEARCH_PAGE_SIZE);
-  const typedRows = (rows ?? []) as PublicListingRow[];
-
-  if (typedRows.length === 0) {
-    return {
-      listings: [],
-      totalCount,
-      page: filters.page,
-      pageSize: SEARCH_PAGE_SIZE,
-      totalPages,
-      hasError: false,
-    };
-  }
+  const page = await readSearchPage(supabase, filters, catalogs, PUBLIC_LISTING_SELECT);
+  if (!page) return emptySearchResult(filters.page, true);
+  const totalCount = page.count;
+  const typedRows = page.rows as PublicListingRow[];
 
   const listings = await hydratePublicListingRows(
     supabase,
@@ -495,7 +227,7 @@ export async function searchPublicListings(
     totalCount,
     page: filters.page,
     pageSize: SEARCH_PAGE_SIZE,
-    totalPages,
+    totalPages: getTotalSearchPages(totalCount, SEARCH_PAGE_SIZE),
     hasError: false,
   };
 }
