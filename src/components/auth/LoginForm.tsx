@@ -1,5 +1,6 @@
 "use client";
 
+import { CaptchaChallenge } from "./CaptchaChallenge";
 import { useActionState, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
@@ -201,6 +202,7 @@ export function LoginForm({
         />
       </div>
 
+      <CaptchaChallenge pending={isPending} />
       <Button type="submit" disabled={isPending} className="h-11 w-full">
         {isPending ? (
           <>

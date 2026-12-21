@@ -1,5 +1,6 @@
 "use server";
 import { observeAuth, record } from "@/lib/security/record";
+import { captchaInput } from "@/lib/security/captcha";
 import { rejected } from "@/lib/security/events";
 
 import { authFailureMessage, timed } from "@/lib/runtime-diagnostics";
@@ -71,6 +72,8 @@ export async function loginAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  const captcha = captchaInput(formData);
+  if (!captcha.ok) return { status: "error", message: "Complete the verification challenge and try again." };
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const nextRaw = formData.get("next");
@@ -87,7 +90,7 @@ export async function loginAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await observeAuth("login", () => timed("login", supabase.auth.signInWithPassword({ email, password })));
+  const { data, error } = await observeAuth("login", () => timed("login", supabase.auth.signInWithPassword({ email, password, options: { captchaToken: captcha.token } })));
 
   if (error || !data.user) {
     if (!error) await record("auth.operation_unconfirmed", null, { operation: "login" });
@@ -95,6 +98,15 @@ export async function loginAction(
       status: "error",
       message: mapAuthError(error?.message ?? "Unable to sign in.", error),
     };
+  }
+
+  const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { status: "error", message: "Sign-in verification is unavailable. Try again." };
+  }
+  if (assurance.data.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2") {
+    redirect("/auth/mfa?" + new URLSearchParams({ next: nextPath ?? "" }));
   }
 
   const { data: profile, error: profileError } = await timed("login.profile", supabase
@@ -134,6 +146,8 @@ export async function registerAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  const captcha = captchaInput(formData);
+  if (!captcha.ok) return { status: "error", message: "Complete the verification challenge and try again." };
   const validation = validateRegistrationInput({
     fullName: formData.get("fullName"),
     email: formData.get("email"),
@@ -182,7 +196,7 @@ export async function registerAction(
     email,
     password,
     options: {
-      emailRedirectTo,
+      emailRedirectTo, captchaToken: captcha.token,
       data: metadata,
     },
   }));
@@ -378,6 +392,8 @@ export async function requestPasswordResetAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  const captcha = captchaInput(formData);
+  if (!captcha.ok) return { status: "error", message: "Complete the verification challenge and try again." };
   const origin = await resolveRequestOrigin();
   const supabase = await createClient();
 
@@ -385,7 +401,7 @@ export async function requestPasswordResetAction(
     email: formData.get("email"),
     origin,
     resetPasswordForEmail: async (email, options) =>
-      observeAuth("reset", () => supabase.auth.resetPasswordForEmail(email, options)),
+      observeAuth("reset", () => supabase.auth.resetPasswordForEmail(email, { ...options, captchaToken: captcha.token })),
     onDeliveryFailure: (details) => {
       console.error("[auth] Password reset email request failed", details);
     },

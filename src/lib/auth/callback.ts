@@ -53,6 +53,7 @@ export interface AuthCallbackExecutionDeps {
     code: string
   ) => Promise<{ error: CallbackAuthError | null }>;
   getUser: () => Promise<{ user: CallbackAuthUser | null }>;
+  challengeDestination?: (fresh: boolean) => Promise<string | null>;
   getProfile: (userId: string) => Promise<CallbackProfileRecord | null>;
   syncMetadataPhone: (userId: string, phone: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -183,6 +184,9 @@ export async function executeAuthCallback(
       resolveAuthCallbackErrorMessage({ isRecoveryFlow })
     );
   }
+
+  const challenge = await deps.challengeDestination?.(authSucceeded);
+  if (challenge) return challenge;
 
   const profile = await deps.getProfile(user.id);
 

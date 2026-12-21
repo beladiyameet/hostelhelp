@@ -236,6 +236,10 @@ export async function suspendUserAccountAction(input: {
   }
 
   const supabase = await createClient();
+  const recent = await supabase.rpc("account_security_recent");
+  if (recent.data !== true) {
+    return { ok: false, error: { code: "INVALID_INPUT", message: "Sign in again before changing account access." } };
+  }
   const correlation = operationId();
   const { data, error: dbError } = await supabase.rpc(
     "admin_set_account_active",
@@ -358,6 +362,10 @@ export async function reactivateUserAccountAction(input: {
   }
 
   const supabase = await createClient();
+  const recent = await supabase.rpc("account_security_recent");
+  if (recent.data !== true) {
+    return { ok: false, error: { code: "INVALID_INPUT", message: "Sign in again before changing account access." } };
+  }
   // Validate the target before using privileged Auth. Keep RLS closed until unban succeeds.
   const { data: target, error: lookupError } = await supabase.from("profiles")
     .select("id, is_active, deleted_at").eq("id", targetUserId).maybeSingle();

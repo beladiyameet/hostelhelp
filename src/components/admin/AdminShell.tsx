@@ -45,7 +45,7 @@ export function AdminShell({
 }: AdminShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const account = useRef<HTMLDetailsElement>(null);
-  const section = { overview: "Overview", properties: "Properties", queue: "Verification queue", users: "Users", reports: "Reports", support: "Support tickets", catalogs: "Catalogs", profile: "Admin profile" }[activeNav];
+  const section = { overview: "Overview", properties: "Properties", queue: "Verification queue", users: "Users", reports: "Reports", support: "Support tickets", catalogs: "Catalogs", profile: "Admin profile", security: "Security Center" }[activeNav];
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -171,6 +171,7 @@ export function AdminShell({
                   <span className="mt-0.5 block truncate text-muted-foreground" title={user.email}>Admin · {user.email}</span>
                 </div>
                 <Link href="/admin/profile"><UserRound aria-hidden />Admin profile</Link>
+                <Link href="/account/security"><ShieldCheck aria-hidden />Account security</Link>
                 <Link href="/admin/support"><LifeBuoy aria-hidden />Support tickets</Link>
                 <Link href="/"><Compass aria-hidden />Public site<ArrowUpRight className="ml-auto" aria-hidden /></Link>
                 <form data-signout="" action={logoutAction} className="mt-1 border-t border-border pt-1">

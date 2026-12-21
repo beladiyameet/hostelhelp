@@ -338,7 +338,7 @@ export function PortalNavShell({
                     </Link>
                   </li>
 
-                  <li>
+                  <li><Link href="/account/security" className="block rounded-md px-3 py-2 hover:bg-muted">Account security</Link></li><li>
                     <Link
                       href="/contact"
                       onClick={() => setOpenMenu(null)}

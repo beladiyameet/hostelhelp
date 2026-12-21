@@ -1,5 +1,6 @@
 "use client";
 
+import { CaptchaChallenge } from "./CaptchaChallenge";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
@@ -123,6 +124,7 @@ export function ForgotPasswordForm() {
         />
       </div>
 
+      <CaptchaChallenge pending={isPending} />
       <Button type="submit" disabled={isPending} className="h-11 w-full">
         {isPending ? (
           <>

@@ -4,7 +4,7 @@ import { recoveryProof, recoveryCookie, lifetime } from "@/lib/auth/recovery-pro
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { executeAuthCallback } from "@/lib/auth/callback";
-import { resolveAppOrigin } from "@/lib/auth/redirects";
+import { resolveAppOrigin, sanitizeRedirectPath } from "@/lib/auth/redirects";
 import { sendVerifiedWelcomeEmail } from "@/lib/email/events";
 
 /**
@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
   let recovery = false;
+  let recoveryChallenge = false;
   const destination = await executeAuthCallback({
     origin,
     searchParams: {
@@ -75,6 +76,13 @@ export async function GET(request: NextRequest) {
           : null,
       };
     },
+    challengeDestination: async (fresh) => {
+      const {data,error}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(error||data.nextLevel!=="aal2"||data.currentLevel==="aal2")return null;
+      recoveryChallenge=fresh&&recovery;
+      const next=recoveryChallenge?"/reset-password":sanitizeRedirectPath(searchParams.get("next"),"");
+      return origin+"/auth/mfa?"+new URLSearchParams({next});
+    },
     getProfile: async (userId) => {
       const { data: profile } = await supabase
         .from("profiles")
@@ -101,7 +109,7 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(destination);
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
-  if (recovery && new URL(destination, origin).pathname === "/reset-password") {
+  if (recovery && (recoveryChallenge || new URL(destination, origin).pathname === "/reset-password")) {
     const { data } = await supabase.auth.getClaims();
     const session = data?.claims.session_id;
     const key = recoverySigningKey();

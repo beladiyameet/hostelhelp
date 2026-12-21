@@ -30,7 +30,8 @@ export type AdminNavKey =
   | "reports"
   | "support"
   | "catalogs"
-  | "profile";
+  | "profile"
+  | "security";
 
 export interface AdminNavBadges {
   pendingVerifications?: number;
@@ -68,6 +69,7 @@ const ADMIN_NAV_GROUPS: {
         label: "Overview",
         icon: LayoutDashboard,
       },
+      { key: "security", href: "/admin/security", label: "Security Center", icon: ShieldCheck },
     ],
   },
   {

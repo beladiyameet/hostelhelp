@@ -7,9 +7,9 @@ import {
 } from "@/lib/security/events";
 
 test("SQL classification and exact metadata domains match the application", () => {
-  const sql = readFileSync("supabase/migrations/20261220100000_security_events.sql", "utf8");
+  const sql = readFileSync("supabase/migrations/20261221120000_security_notifications.sql", "utf8");
   assert.deepEqual(JSON.parse(sql.split("$catalog$")[1]), catalog);
-  assert.equal(Object.keys(catalog).length, 40);
+  assert.equal(Object.keys(catalog).length, 48);
   assert.ok(Object.values(catalog).every(s => Object.keys(s.meta).length <= 5));
 });
 

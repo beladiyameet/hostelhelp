@@ -40,6 +40,14 @@ export const catalog = {
   "catalog.amenity_created": {"sev":"LOW","actor":"admin","target":"amenity","meta":{"active":"boolean","fields_changed":true},"out":"SUCCESS","source":"db"},
   "catalog.amenity_updated": {"sev":"LOW","actor":"admin","target":"amenity","meta":{"active":"boolean","fields_changed":true},"out":"SUCCESS","source":"db"},
   "catalog.amenity_deleted": {"sev":"LOW","actor":"admin","target":"amenity","meta":{"active":"boolean","fields_changed":true},"out":"SUCCESS","source":"db"},
+  "alert.flagged": {"sev":"MEDIUM","actor":"admin","target":"event","meta":{},"out":"SUCCESS","source":"db"},
+  "alert.acknowledged": {"sev":"MEDIUM","actor":"admin","target":"event","meta":{},"out":"SUCCESS","source":"db"},
+  "alert.resolved": {"sev":"MEDIUM","actor":"admin","target":"event","meta":{},"out":"SUCCESS","source":"db"},
+  "alert.reopened": {"sev":"MEDIUM","actor":"admin","target":"event","meta":{},"out":"SUCCESS","source":"db"},
+  "admin.security_export": {"sev":"MEDIUM","actor":"admin","target":null,"meta":{},"out":"SUCCESS","source":"db"},
+  "auth.mfa_enrolled": {"sev":"HIGH","actor":"self","target":"account","meta":{},"out":"SUCCESS","source":"server"},
+  "auth.mfa_removed": {"sev":"HIGH","actor":"self","target":"account","meta":{},"out":"SUCCESS","source":"server"},
+  "auth.sessions_revoked": {"sev":"HIGH","actor":"self","target":"account","meta":{"operation":"local others global"},"out":"SUCCESS","source":"server"},
 } as const;
 
 export type EventName = keyof typeof catalog;
