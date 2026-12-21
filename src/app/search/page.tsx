@@ -98,7 +98,7 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
   ) : (
     <>
       <div
-        className="flex flex-wrap items-stretch justify-center gap-4"
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-stretch justify-items-center gap-4"
       >
         {results.listings.map((listing) => (
           <PropertyListingCard

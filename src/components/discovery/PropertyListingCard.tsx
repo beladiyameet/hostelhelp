@@ -63,7 +63,7 @@ function SearchPropertyCard({
     : `/properties/${listing.id}`;
 
   return (
-    <article className="group flex h-full w-full min-w-0 max-w-[390px] flex-[1_1_300px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
+    <article className="group flex w-full min-w-0 max-w-[390px] self-stretch flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
       <div className="relative min-w-0">
         <PropertyPhotoGallery
           images={galleryImages}
