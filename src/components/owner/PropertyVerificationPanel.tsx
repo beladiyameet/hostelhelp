@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadScannedFile } from "@/lib/security/upload-client";
 import { useActionState, useState, useTransition } from "react";
 import {
   AlertCircle,
@@ -26,7 +27,6 @@ import type { OwnerPropertyDetail } from "@/lib/owner/data";
 import {
   ALLOWED_VERIFICATION_EVIDENCE_MIME_TYPES,
   MAX_VERIFICATION_EVIDENCE_BYTES,
-  sanitizeStorageFileName,
 } from "@/lib/owner/validation";
 
 const INITIAL_STATE: OwnerActionState = { status: "idle" };
@@ -44,7 +44,6 @@ interface PropertyVerificationPanelProps {
  */
 export function PropertyVerificationPanel({
   property,
-  ownerId,
   initialHostDisplayName,
   onNavigate,
 }: PropertyVerificationPanelProps) {
@@ -82,7 +81,6 @@ export function PropertyVerificationPanel({
     const added: string[] = [];
     const errors: string[] = [];
     try {
-      const supabase = createClient();
       for (const file of files) {
         if (
           !ALLOWED_VERIFICATION_EVIDENCE_MIME_TYPES.includes(
@@ -99,15 +97,11 @@ export function PropertyVerificationPanel({
           continue;
         }
 
-        const path = `${ownerId}/${property.id}/${sanitizeStorageFileName(file.name)}`;
-        const { error } = await supabase.storage
-          .from("verification-evidence")
-          .upload(path, file, { contentType: file.type, upsert: false });
-
-        if (error) {
-          errors.push(`${file.name}: Upload failed. Try again.`);
+        const result = await uploadScannedFile(property.id, "evidence", file);
+        if (!result.path) {
+          errors.push(`${file.name}: ${result.error}`);
         } else {
-          added.push(path);
+          added.push(result.path);
         }
       }
     } catch {

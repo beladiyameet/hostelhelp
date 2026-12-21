@@ -18,12 +18,11 @@ import {
   updatePropertyImageAction,
 } from "@/app/owner/actions";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
+import { uploadScannedFile } from "@/lib/security/upload-client";
 import type { OwnerPropertyImage } from "@/lib/owner/data";
 import {
   ALLOWED_PROPERTY_IMAGE_MIME_TYPES,
   MAX_PROPERTY_IMAGE_BYTES,
-  sanitizeStorageFileName,
   type DbPropertyStatus,
 } from "@/lib/owner/validation";
 
@@ -51,7 +50,6 @@ interface PendingUploadItem {
  */
 export function PropertyImagesManager({
   propertyId,
-  ownerId,
   propertyStatus,
   hasPendingVerification,
   canUploadImages,
@@ -136,7 +134,6 @@ export function PropertyImagesManager({
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const supabase = createClient();
     let uploadedCount = 0;
     const failedMessages: string[] = [];
     const remaining: PendingUploadItem[] = [];
@@ -144,20 +141,12 @@ export function PropertyImagesManager({
 
     for (let idx = 0; idx < queued.length; idx++) {
       const item = queued[idx];
-      const safeName = sanitizeStorageFileName(item.file.name);
-      const storagePath = item.uploadedPath ?? `${ownerId}/${propertyId}/${safeName}`;
-
       let uploadedPath = item.uploadedPath;
       try {
-        const { error: uploadErr } = uploadedPath ? { error: null } : await supabase.storage
-          .from("property-images")
-          .upload(storagePath, item.file, {
-            contentType: item.file.type,
-            upsert: false,
-          });
-
-        if (uploadErr) {
-          failedMessages.push(`${item.file.name}: Upload failed. Try again.`);
+        const result = uploadedPath ? { path: uploadedPath, error: null } : await uploadScannedFile(propertyId, "image", item.file);
+        const storagePath = result.path;
+        if (!storagePath) {
+          failedMessages.push(`${item.file.name}: ${result.error}`);
           remaining.push({
             ...item,
             status: "failed",

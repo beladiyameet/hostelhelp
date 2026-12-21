@@ -7,6 +7,7 @@ import { catalog } from "@/lib/security/events";
 import { centerQuery, fields, value, type Query } from "@/lib/security/center";
 import { changeAlert } from "./actions";
 import { FilterPanel } from "./FilterPanel";
+import { RetentionControl } from "./RetentionControl";
 
 const path="/admin/security";
 const panel="rounded-2xl border border-border bg-card p-4";
@@ -54,7 +55,7 @@ async function Content({params}:{params:Promise<Query>}) {
  const id=value(query,"event");
  const supabase=await createClient();
  const section=(node:React.ReactNode)=><AdminShell user={user} activeNav="security" title="Security Center" description="Review account activity, audit history and alerts.">
-   <nav aria-label="Security Center" className="mb-4 flex flex-wrap gap-2">{[["overview","Overview"],["events","Events"],["auth","Authentication"],["actions","Admin activity"],["alerts","Alerts"]].map(([a,b])=><Link className={control+(view===a&&!id?" bg-muted font-semibold":"")} key={a} href={path+"?view="+a}>{b}</Link>)}</nav>
+   <nav aria-label="Security Center" className="mb-4 flex flex-wrap gap-2">{[["overview","Overview"],["events","Events"],["auth","Authentication"],["actions","Admin activity"],["alerts","Alerts"],["retention","Retention"]].map(([a,b])=><Link className={control+(view===a&&!id?" bg-muted font-semibold":"")} key={a} href={path+"?view="+a}>{b}</Link>)}</nav>
    {node}
  </AdminShell>;
  if(id){
@@ -80,6 +81,7 @@ async function Content({params}:{params:Promise<Query>}) {
      <h2 className="font-semibold">Related operation events</h2><Rows rows={data.related??[]}/>
    </div>);
  }
+ if(view==="retention")return section(<RetentionControl/>);
  if(view==="alerts"){
    const status=value(query,"status")||null;
    const {data,error}=await supabase.rpc("center_alerts",{p_status:status});

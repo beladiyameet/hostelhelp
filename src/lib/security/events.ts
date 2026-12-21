@@ -48,6 +48,10 @@ export const catalog = {
   "auth.mfa_enrolled": {"sev":"HIGH","actor":"self","target":"account","meta":{},"out":"SUCCESS","source":"server"},
   "auth.mfa_removed": {"sev":"HIGH","actor":"self","target":"account","meta":{},"out":"SUCCESS","source":"server"},
   "auth.sessions_revoked": {"sev":"HIGH","actor":"self","target":"account","meta":{"operation":"local others global"},"out":"SUCCESS","source":"server"},
+  "upload.accepted": {"sev":"MEDIUM","actor":"known","target":"property","meta":{"operation":"image evidence avatar"},"out":"SUCCESS","source":"server"},
+  "upload.rejected": {"sev":"MEDIUM","actor":"known","target":"property","meta":{"operation":"image evidence avatar"},"out":"FAILURE","source":"server"},
+  "upload.scan_unavailable": {"sev":"MEDIUM","actor":"known","target":"property","meta":{"operation":"image evidence avatar"},"out":"UNKNOWN","source":"server"},
+  "admin.retention_executed": {"sev":"HIGH","actor":"admin","target":null,"meta":{},"out":"SUCCESS","source":"db"},
 } as const;
 
 export type EventName = keyof typeof catalog;
