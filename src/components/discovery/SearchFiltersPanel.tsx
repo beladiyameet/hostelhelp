@@ -2,6 +2,11 @@
 
 import {
   ArrowUpDown,
+  IndianRupee,
+  Building2,
+  Users,
+  BedDouble,
+  ListChecks,
   Check,
   ChevronDown,
   Filter,
@@ -22,7 +27,6 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DISCOVERY_SORT_LABELS,
@@ -99,6 +103,27 @@ export function SearchFiltersPanel({
   const [isPending, startTransition] = useTransition();
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
   const mobileFilterTriggerRef = useRef<HTMLButtonElement>(null);
+  const toolbarRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    function dismiss(event?: Event) {
+      const open = toolbarRef.current?.querySelector<HTMLDetailsElement>("details[open]");
+      if (open && !(event?.target instanceof Node && open.contains(event.target))) open.open = false;
+    }
+    function resize() {
+      dismiss();
+      if (desktop.matches) mobileDialogRef.current?.close();
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    desktop.addEventListener("change", resize);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      desktop.removeEventListener("change", resize);
+    };
+  }, []);
+
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [rentError, setRentError] = useState<string | null>(null);
   const [draft, setDraft] = useState<DiscoverySearchDraft>(() =>
@@ -254,12 +279,12 @@ export function SearchFiltersPanel({
       return;
     }
 
-    if (window.matchMedia("(max-width: 1023px)").matches) {
+    if (!window.matchMedia("(min-width: 64rem)").matches) {
       openMobileFilters(false);
       requestAnimationFrame(() => {
-        mobileDialogRef.current
-          ?.querySelector<HTMLInputElement>('input[name="minRent"]')
-          ?.focus();
+        const field = mobileDialogRef.current?.querySelector<HTMLInputElement>('input[name="minRent"]');
+        field?.closest("details")?.setAttribute("open", "");
+        field?.focus();
       });
       return;
     }
@@ -286,6 +311,7 @@ export function SearchFiltersPanel({
       maxRent: validation.maxRent,
       page: 1,
     });
+    toolbarRef.current?.querySelector("details[open]")?.removeAttribute("open");
     closeMobileFilters();
     startTransition(() => router.push(nextUrl));
   };
@@ -444,24 +470,48 @@ export function SearchFiltersPanel({
   );
 
   const renderFilterGroups = (prefix: string) => {
+    const desktop = prefix === "desktop-filter";
+    const options = {
+      budget: [IndianRupee, "Monthly budget"],
+      "property-type": [Building2, "Accommodation"],
+      "gender-policy": [Users, "Gender"],
+      "room-type": [BedDouble, "Room sharing"],
+      amenities: [ListChecks, "Amenities"],
+    } as const;
     const group = (
-      id: string,
+      id: keyof typeof options,
       title: string,
       summary: string,
       body: ReactNode,
       clear: () => void,
       canClear: boolean
-    ) => (
+    ) => {
+      const [Icon, label] = options[id];
+      return (
       <details
+        name={desktop ? "explore-filters" : undefined}
         id={`${prefix}-${id}`}
         key={id}
-        className="group rounded-xl border border-border/80 bg-background"
+        className={desktop
+          ? "group relative min-w-0 rounded-xl border border-border bg-card open:border-primary hover:border-primary/50"
+          : "group rounded-xl border border-border/80 bg-background"}
       >
         <summary
           id={`${prefix}-${id}-summary`}
           aria-controls={`${prefix}-${id}-content`}
-          className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+          aria-label={desktop ? title + ": " + summary : undefined}
+          title={desktop ? title + ": " + summary : undefined}
+          className={`flex cursor-pointer list-none items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden ${desktop ? "h-11 gap-1 px-2 text-xs font-semibold xl:gap-1.5 xl:px-3 xl:text-[13px]" : "justify-between gap-3 px-3.5 py-3"}`}
         >
+          {desktop ? (
+            <>
+              <Icon className="hidden size-4 shrink-0 text-primary min-[1180px]:block" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">
+                {canClear ? (id === "amenities" ? "Amenities (" + selectedAmenities.length + ")" : summary) : label}
+              </span>
+              {canClear && <Check className="size-3 shrink-0 text-primary" aria-hidden />}
+            </>
+          ) : (
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-foreground">
               {title}
@@ -470,6 +520,7 @@ export function SearchFiltersPanel({
               {summary}
             </span>
           </span>
+          )}
           <ChevronDown
             className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
             aria-hidden="true"
@@ -477,9 +528,12 @@ export function SearchFiltersPanel({
         </summary>
         <div
           id={`${prefix}-${id}-content`}
-          className="space-y-3 border-t border-border/70 px-3.5 py-3.5"
+          className={desktop
+            ? `absolute top-full z-40 mt-2 max-h-[min(40dvh,20rem)] w-80 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 shadow-lg ${id === "amenities" || id === "room-type" ? "right-0" : "left-0"}`
+            : "space-y-3 border-t border-border/70 px-3.5 py-3.5"}
         >
-          <div className="flex justify-end">
+          <div className="flex items-center justify-end">
+            {desktop && <span className="mr-auto text-sm font-bold">{title}</span>}
             <button
               type="button"
               onClick={clear}
@@ -492,7 +546,8 @@ export function SearchFiltersPanel({
           {body}
         </div>
       </details>
-    );
+      );
+    };
 
     const amenitiesQuery = amenityQuery.trim();
     const shownAmenities = showAllAmenities || amenitiesQuery
@@ -500,7 +555,7 @@ export function SearchFiltersPanel({
       : filteredAmenities.slice(0, 8);
 
     return (
-      <div className="space-y-2.5">
+      <div className={desktop ? "grid min-w-0 flex-1 grid-cols-[1.1fr_1.15fr_0.85fr_1fr_1fr] gap-2" : "space-y-2.5"}>
         {group(
           "budget",
           "Monthly budget",
@@ -825,7 +880,7 @@ export function SearchFiltersPanel({
     <section
       id="search-toolbar"
       aria-label="Search stays by location"
-      className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+      className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4"
     >
       <form
         onSubmit={handleSubmit}
@@ -926,59 +981,40 @@ export function SearchFiltersPanel({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {renderLocationToolbar()}
 
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="hidden lg:block">
-          <form
-            onSubmit={handleSubmit}
-            aria-label="Advanced search filters"
-            className="rounded-2xl border border-border bg-card p-4 shadow-sm"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal
-                  className="h-4 w-4 text-primary"
-                  aria-hidden="true"
-                />
-                <h2 className="text-base font-bold text-foreground">Filters</h2>
-                {activeFilterCount > 0 && (
-                  <Badge variant="primary">{activeFilterCount} applied</Badge>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={clearPendingFilters}
-                disabled={pendingFilterCount === 0}
-                className="min-h-9 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
-              >
-                Clear all
-              </button>
-            </div>
-            <p className="mb-3 text-xs text-muted-foreground">
-              Changes apply when you select Apply filters.
-            </p>
-            {renderFilterGroups("desktop-filter")}
-            <div className="mt-4 border-t border-border pt-4">
-              <Button
-                type="submit"
-                disabled={isPending}
-                className="h-11 w-full gap-2"
-              >
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Filter className="h-4 w-4" aria-hidden="true" />
-                )}
-                Apply filters
-              </Button>
-            </div>
-          </form>
-        </aside>
+      <div className="space-y-3">
+        <form
+          ref={toolbarRef}
+          noValidate
+          onSubmit={handleSubmit}
+          aria-label="Advanced search filters"
+          className="hidden items-center gap-2 lg:flex"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            const open = event.currentTarget.querySelector<HTMLDetailsElement>("details[open]");
+            if (!open) return;
+            event.preventDefault();
+            open.open = false;
+            open.querySelector("summary")?.focus();
+          }}
+        >
+          {renderFilterGroups("desktop-filter")}
+          <Button type="submit" disabled={isPending} className="h-11 shrink-0 gap-2 px-3">
+            {isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Filter className="size-4" aria-hidden />}
+            Apply filters
+          </Button>
+          {pendingFilterCount > 0 && (
+            <button type="button" onClick={clearPendingFilters}
+              className="min-h-10 shrink-0 rounded-lg px-2 text-xs font-semibold text-primary hover:underline focus-visible:hh-keyboard-focus">
+              Clear all
+            </button>
+          )}
+        </form>
 
         <section aria-label="Search results" className="min-w-0 space-y-4">
-          <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4 lg:p-5">
+          <div className="py-1">
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
               <div className="flex min-w-0 items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -991,7 +1027,7 @@ export function SearchFiltersPanel({
                   >
                     {resultsLabel}
                   </h2>
-                  <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+                  <p className="sr-only">
                     {hasError
                       ? "Please retry in a moment. Your search filters are unchanged."
                       : "Compare approved stays, room options and listed amenities."}
@@ -1140,6 +1176,7 @@ export function SearchFiltersPanel({
         <form
           onSubmit={handleSubmit}
           aria-label="Mobile search filters"
+          noValidate
           className="ml-auto flex h-full max-h-dvh w-full max-w-lg flex-col bg-background shadow-xl"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
