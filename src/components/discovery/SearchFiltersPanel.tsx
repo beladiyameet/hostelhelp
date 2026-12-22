@@ -1114,8 +1114,9 @@ export function SearchFiltersPanel({
             )}
           </div>
 
-          {appliedChips.length > 0 && (
+          {appliedChips.length > 0 ? (
             <section
+              key="applied-filters"
               aria-label="Applied search filters"
               className="flex flex-wrap items-center gap-2"
             >
@@ -1135,30 +1136,32 @@ export function SearchFiltersPanel({
                 </button>
               ))}
             </section>
-          )}
+          ) : null}
 
-          {hasError ? (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 text-center">
-              <p className="text-base font-bold text-foreground">
-                We couldn’t load search results.
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                This is a temporary error; it does not mean there are no stays.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => startTransition(() => router.refresh())}
-                disabled={isPending}
-                className="mt-4 gap-2"
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                {isPending ? "Retrying…" : "Try again"}
-              </Button>
-            </div>
-          ) : (
-            children
-          )}
+          <div key="search-results-slot">
+            {hasError ? (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 text-center">
+                <p className="text-base font-bold text-foreground">
+                  We couldn’t load search results.
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  This is a temporary error; it does not mean there are no stays.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => startTransition(() => router.refresh())}
+                  disabled={isPending}
+                  className="mt-4 gap-2"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  {isPending ? "Retrying…" : "Try again"}
+                </Button>
+              </div>
+            ) : (
+              children
+            )}
+          </div>
         </section>
       </div>
 
