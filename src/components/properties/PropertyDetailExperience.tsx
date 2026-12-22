@@ -51,6 +51,7 @@ interface PropertyDetailExperienceProps {
   inquirySlot: React.ReactNode;
   reportSlot: React.ReactNode;
   alertSlot?: React.ReactNode;
+  visitSlot?: React.ReactNode;
 }
 
 function groupAmenities(amenities: PublicPropertyAmenityItem[]) {
@@ -283,6 +284,7 @@ function SidebarAndMobileBar({
   inquirySlot,
   reportSlot,
   alertSlot,
+  visitSlot,
 }: {
   property: PublicListingDetail;
   tools?: React.ReactNode;
@@ -291,6 +293,7 @@ function SidebarAndMobileBar({
   inquirySlot: React.ReactNode;
   reportSlot: React.ReactNode;
   alertSlot?: React.ReactNode;
+  visitSlot?: React.ReactNode;
 }) {
   const roomSelection = usePropertyRoomSelection();
   const selectedRoom = roomSelection?.selectedRoom ?? null;
@@ -349,6 +352,7 @@ function SidebarAndMobileBar({
               </div>
             </div>
             {favouriteSlot}
+            {visitSlot}
             {alertSlot}
             {inquirySlot}
             {reportSlot}
@@ -385,7 +389,7 @@ function SidebarAndMobileBar({
 }
 
 export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
-  const { property, searchReturnPath, location, inquiryAction, favouriteSlot, inquirySlot, reportSlot, alertSlot } = props;
+  const { property, searchReturnPath, location, inquiryAction, favouriteSlot, inquirySlot, reportSlot, alertSlot, visitSlot } = props;
   const groupedAmenities = useMemo(() => groupAmenities(property.amenities), [property.amenities]);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const isLongDescription = property.description.length > 320;
@@ -585,6 +589,7 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
             inquiryAction={inquiryAction}
             favouriteSlot={favouriteSlot}
             alertSlot={alertSlot}
+            visitSlot={visitSlot}
             inquirySlot={inquirySlot}
             reportSlot={reportSlot}
           />

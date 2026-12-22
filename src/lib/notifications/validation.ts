@@ -153,6 +153,11 @@ export function resolveNotificationHref(
       return null;
     }
 
+    case "visit_update":
+    case "visit_reminder": {
+      return viewerRole === "owner" ? "/owner/visits" : "/dashboard/visits";
+    }
+
     case "system": {
       if (viewerRole === "owner") {
         if (entityType === "support_ticket" && normalizedEntityId) {

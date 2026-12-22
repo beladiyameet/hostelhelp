@@ -15,6 +15,7 @@ interface OwnerPortalHeaderProps {
     | "properties"
     | "new"
     | "inquiries"
+    | "visits"
     | "notifications"
     | "support";
 }
@@ -55,6 +56,13 @@ export function OwnerPortalHeader({
           <InboxUnreadBadge />
         </Suspense>
       ),
+    },
+    {
+      key: "visits",
+      href: "/owner/visits",
+      label: "Visits",
+      icon: "visits",
+      matchPrefixes: ["/owner/visits"],
     },
     {
       key: "new",

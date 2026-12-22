@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Bell,
   Building2,
+  CalendarClock,
   ChevronDown,
   Compass,
   Heart,
@@ -29,6 +30,7 @@ export type PortalNavIconKey =
   | "explore"
   | "favourites"
   | "inquiries"
+  | "visits"
   | "properties"
   | "add-property";
 
@@ -61,6 +63,7 @@ const ICON_MAP: Record<PortalNavIconKey, typeof LayoutDashboard> = {
   explore: Compass,
   favourites: Heart,
   inquiries: MessageSquare,
+  visits: CalendarClock,
   properties: Building2,
   "add-property": PlusCircle,
 };

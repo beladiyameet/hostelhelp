@@ -13,6 +13,7 @@ interface SeekerPortalHeaderProps {
     | "overview"
     | "favourites"
     | "inquiries"
+    | "visits"
     | "notifications"
     | "support";
 }
@@ -56,6 +57,13 @@ export function SeekerPortalHeader({
           <InboxUnreadBadge />
         </Suspense>
       ),
+    },
+    {
+      key: "visits",
+      href: "/dashboard/visits",
+      label: "My Visits",
+      icon: "visits",
+      matchPrefixes: ["/dashboard/visits"],
     },
   ];
 

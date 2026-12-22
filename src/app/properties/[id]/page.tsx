@@ -10,9 +10,11 @@ import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
 import { RoomAlertControls } from "@/components/properties/RoomAlertControls";
+import { ScheduleVisitCard } from "@/components/properties/ScheduleVisitCard";
 import { CompareButton, DeviceTools } from "@/components/discovery/DiscoveryTools";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
 import { getMyRoomAlerts } from "@/lib/alerts/data";
+import { getMyPropertyVisits } from "@/lib/visits/data";
 import { recommendations, type PublicListingDetail, getPublicPropertyDetail } from "@/lib/discovery/data";
 import { getSafePropertySearchReturn } from "@/lib/discovery/property-detail-helpers";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -55,12 +57,15 @@ async function PropertyDetailContent({
   if (!property) notFound();
 
   const user = await getCurrentUser();
-  const [activeInquiry, roomAlertsResult] = await Promise.all([
+  const [activeInquiry, roomAlertsResult, visitsResult] = await Promise.all([
     user?.role === "seeker"
       ? getActiveInquiryForPropertyAndSeeker(property.id)
       : Promise.resolve(null),
     user?.role === "seeker"
       ? getMyRoomAlerts()
+      : Promise.resolve({ status: "ready" as const, items: [] }),
+    user?.role === "seeker"
+      ? getMyPropertyVisits(1)
       : Promise.resolve({ status: "ready" as const, items: [] }),
   ]);
   const initialAlertsByRoomId: Record<string, { watchPriceDrop: boolean; watchAvailability: boolean }> = {};
@@ -110,6 +115,13 @@ async function PropertyDetailContent({
             variant="full"
           />
         </Suspense>
+      }
+      visitSlot={
+        <ScheduleVisitCard
+          propertyId={property.id}
+          viewerRole={!user ? "guest" : user.role}
+          visitsAvailable={visitsResult.status === "ready"}
+        />
       }
       alertSlot={
         <RoomAlertControls
