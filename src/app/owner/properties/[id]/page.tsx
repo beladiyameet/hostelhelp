@@ -1,3 +1,5 @@
+import { readPin } from "@/lib/maps/data";
+import { LocationEditor } from "@/components/maps/LocationEditor";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
@@ -33,11 +35,14 @@ async function OwnerPropertyDetailContent({
     notFound();
   }
 
+  const location=await readPin(id);
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <OwnerPortalHeader user={user} activeTab="properties" />
 
       <main className="hh-portal-main">
+        {queryParams.pinError==="1"&&<p role="alert">Draft created. The pin could not be saved, so please try again below.</p>}
+        <LocationEditor id={id} {...location}/>
         <OwnerPropertyWorkspace
           property={property}
           cities={catalogs.cities}

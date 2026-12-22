@@ -1,3 +1,4 @@
+import { MAP_LIMIT, type Bounds } from "@/lib/maps/validation";
 import { diagnose, timed } from "@/lib/runtime-diagnostics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SEARCH_PAGE_SIZE, UUID_PATTERN } from "./constants";
@@ -25,7 +26,8 @@ export async function readSearchPage(
   client: SupabaseClient,
   filters: DiscoverySearchFilters,
   catalog: SearchCatalog,
-  columns: string
+  columns: string,
+  options: { map?: boolean; area?: Bounds | null; onError?:(code:string)=>void } = {}
 ): Promise<{ rows: unknown[]; count: number } | null> {
   const empty = { rows: [], count: 0 };
   const amenities = new Set<string>();
@@ -49,7 +51,13 @@ export async function readSearchPage(
 
   // Build a fresh request for recovery. PostgREST builders mutate on range/order.
   function matching(select: string) {
-    let query = needsRoom || amenities.size
+    let query = filters.radiusKm || options.map || options.area
+      ? client.rpc("geo_listing_search", {
+          p_room_type: filters.roomType, p_min_rent: filters.minRent, p_max_rent: filters.maxRent,
+          p_amenities: [...amenities], p_college: filters.college, p_radius: filters.radiusKm ?? null,
+          p_south:options.area?.south??null,p_west:options.area?.west??null,p_north:options.area?.north??null,p_east:options.area?.east??null,
+        }, { count: "exact" }).select(select)
+      : needsRoom || amenities.size
       ? client.rpc("search_available_listings", {
           p_room_type: filters.roomType,
           p_min_rent: filters.minRent,
@@ -61,7 +69,7 @@ export async function readSearchPage(
     if (filters.city) {
       query = query.eq(UUID_PATTERN.test(filters.city) ? "city_id" : "city_slug", filters.city);
     }
-    if (filters.college) {
+    if (filters.college && !filters.radiusKm) {
       query = query.eq(UUID_PATTERN.test(filters.college) ? "nearby_college_id" : "college_slug", filters.college);
     }
     if (filters.propertyType) query = query.eq("property_type", filters.propertyType);
@@ -70,6 +78,7 @@ export async function readSearchPage(
       const pattern = "%" + locality + "%";
       query = query.or(`locality.ilike.${pattern},nearby_landmark.ilike.${pattern},title.ilike.${pattern}`);
     }
+    if (options.map) query=query.not("latitude","is",null).not("longitude","is",null);
     return query;
   }
 
@@ -88,9 +97,10 @@ export async function readSearchPage(
       .order("starting_rent_inr", { ascending: true });
   }
 
-  const from = (filters.page - 1) * SEARCH_PAGE_SIZE;
+  const size=options.map?MAP_LIMIT:SEARCH_PAGE_SIZE;
+  const from = options.map?0:(filters.page - 1)*size;
   const started = performance.now();
-  const result = await listingQuery.order("id").range(from, from + SEARCH_PAGE_SIZE - 1);
+  const result = await listingQuery.order("id").range(from, from + size - 1);
   if (from > 0 && isOutOfRangeSearchPageError(result.error)) {
     const recovery = await timed("listing.count", matching("id").limit(1));
     if (!recovery.error && recovery.count !== null) return { rows: [], count: recovery.count };
@@ -99,7 +109,8 @@ export async function readSearchPage(
   }
   const { data, error, count, status } = result;
   if (error || count === null || !Array.isArray(data) ||
-      data.length !== Math.min(SEARCH_PAGE_SIZE, Math.max(0, count - from))) {
+      data.length !== Math.min(size, Math.max(0, count - from))) {
+    if(error?.code)options.onError?.(error.code);
     diagnose("listing", started, error ?? new Error("Incomplete page"), status);
     return null;
   }

@@ -1,3 +1,4 @@
+import {publicLocation} from "@/lib/maps/data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -81,6 +82,7 @@ async function PropertyDetailContent({
   return (
     <>
     <PropertyDetailExperience
+      location={await publicLocation(property.id,new URL(safeSearchReturn,"http://localhost").searchParams.get("college"))}
       property={property}
       searchReturnPath={safeSearchReturn}
       inquiryAction={inquiryAction}

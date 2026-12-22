@@ -1,3 +1,5 @@
+import {readPin} from "@/lib/maps/data";
+import {LocationReview} from "@/components/maps/LocationEditor";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -453,6 +455,7 @@ async function AdminVerificationDetailContent({
           </Card>
 
           {/* Checklist & Review Decision Form */}
+          <LocationReview id={property.id} address={property.addressLine+", "+property.locality} {...await readPin(property.id)}/>
           <VerificationReviewWorkspace
             propertyId={property.id}
             propertyTitle={property.title}

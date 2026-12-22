@@ -42,6 +42,7 @@ import { formatInr } from "@/lib/utils";
 interface PropertyDetailExperienceProps {
   property: PublicListingDetail;
   searchReturnPath: string;
+  location?: {links:{google:string;osm:string}|null;distance:number|null}|null;
   tools?: React.ReactNode;
   inquiryAction: { label: string; href: string };
   favouriteSlot: React.ReactNode;
@@ -378,7 +379,7 @@ function SidebarAndMobileBar({
 }
 
 export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
-  const { property, searchReturnPath, inquiryAction, favouriteSlot, inquirySlot, reportSlot } = props;
+  const { property, searchReturnPath, location, inquiryAction, favouriteSlot, inquirySlot, reportSlot } = props;
   const groupedAmenities = useMemo(() => groupAmenities(property.amenities), [property.amenities]);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const isLongDescription = property.description.length > 320;
@@ -535,6 +536,11 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
                   {(property.collegeName || property.collegeShortName) && <div className="flex items-start gap-2"><GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div><p className="text-xs text-muted-foreground">Nearby college</p><p className="mt-1 text-sm font-medium text-foreground">{property.collegeName ?? property.collegeShortName}</p></div></div>}
                 </div>
                 <CopyAddressButton address={address} />
+                {location?.links?<div className="flex flex-wrap gap-3 text-sm">
+                  <a href={location.links.google} target="_blank" rel="noopener noreferrer" className="underline">Google Maps directions</a>
+                  <a href={location.links.osm} target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap directions</a>
+                </div>:<p className="text-sm text-muted-foreground">A verified public pin is unavailable.</p>}
+                {location?.distance!=null?<p className="text-sm">{location.distance.toFixed(1)} km straight-line distance to the college</p>:<p className="text-sm text-muted-foreground">Verified college distance is unavailable.</p>}
               </CardContent>
             </Card>
 

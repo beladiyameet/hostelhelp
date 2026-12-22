@@ -1,5 +1,6 @@
 "use server";
 
+import { pinForm } from "@/lib/maps/form";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
@@ -145,6 +146,8 @@ export async function createPropertyDraftAction(
   formData: FormData
 ): Promise<OwnerActionState> {
   const user = await requireRole(["owner"], "/owner/properties/new");
+  const requestedPin = pinForm(formData);
+  if (!requestedPin.valid) return { status: "error", message: "Enter both coordinates or leave the location blank." };
 
   const title = String(formData.get("title") ?? "").trim();
   const propertyType = String(formData.get("propertyType") ?? "").trim();
@@ -251,6 +254,15 @@ export async function createPropertyDraftAction(
     };
   }
 
+  if(requestedPin.pin){
+    const {error:pinError}=await supabase.rpc("save_property_pin",{
+      p_id:inserted.id,p_lat:requestedPin.pin.lat,p_lng:requestedPin.pin.lng,p_consent:requestedPin.consent,
+    });
+    if(pinError){
+      revalidateOwnerPaths(inserted.id);
+      redirect("/owner/properties/"+inserted.id+"?created=1&pinError=1");
+    }
+  }
   revalidateOwnerPaths(inserted.id);
   redirect(`/owner/properties/${inserted.id}?created=1`);
 }

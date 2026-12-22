@@ -1,5 +1,6 @@
 "use client";
 
+import { LocationPicker } from "@/components/maps/LocationPicker";
 import { useActionState, useEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
@@ -566,6 +567,7 @@ export function PropertyDetailsForm({
         </div>
       </div>
 
+      {mode === "create" && <LocationPicker /> }
       {!readOnly ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-xs text-muted-foreground">

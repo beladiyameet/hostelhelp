@@ -126,6 +126,7 @@ export function CatalogFormDialog({
       : ""
   );
 
+  const [verifyCollegePin,setVerifyCollegePin]=useState(false);
   // Amenity fields
   const [amenityName, setAmenityName] = useState(amenityItem?.name ?? "");
   const [amenitySlug, setAmenitySlug] = useState(amenityItem?.slug ?? "");
@@ -267,6 +268,7 @@ export function CatalogFormDialog({
           shortName: collegeShortName.trim() || null,
           slug: collegeSlug,
           locality: collegeLocality,
+          verifyLocation: verifyCollegePin,
           latitude: collegeLatitude.trim() === "" ? null : collegeLatitude.trim(),
           longitude:
             collegeLongitude.trim() === "" ? null : collegeLongitude.trim(),
@@ -630,6 +632,11 @@ export function CatalogFormDialog({
                 <p className="text-xs text-muted-foreground">
                   Provide both latitude and longitude together, or leave both blank.
                 </p>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" checked={verifyCollegePin} disabled={!collegeLatitude||!collegeLongitude}
+                    onChange={event=>setVerifyCollegePin(event.target.checked)}/>
+                  I verified these college coordinates.
+                </label>
                 {fieldErrors.latitude ? (
                   <p className="text-xs text-red-700">{fieldErrors.latitude}</p>
                 ) : null}

@@ -1,3 +1,4 @@
+import { DiscoveryMap } from "@/components/maps/DiscoveryMap";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -98,11 +99,15 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
   ) : (
     <>
       <div
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+        className={
+          filters.view === "split"
+            ? "grid grid-cols-1 gap-4 min-[1440px]:grid-cols-2"
+            : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+        }
       >
         {results.listings.map((listing) => (
+          <div key={listing.id} data-map-property={listing.id} className="grid min-w-0">
           <PropertyListingCard
-            key={listing.id}
             listing={listing}
             variant="explore"
             returnPath={searchReturnPath}
@@ -115,6 +120,7 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
               </Suspense>
             }
           />
+          </div>
         ))}
       </div>
 
@@ -138,7 +144,15 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
       totalCount={results.totalCount}
       hasError={results.hasError}
     >
-      {resultContent}
+      <nav className="mb-4 flex flex-wrap items-center gap-2" aria-label="Search view">
+        {(["grid","map","split"] as const).map(view=><Link key={view} aria-current={(filters.view??"grid")===view?"page":undefined}
+          href={buildDiscoverySearchUrl({...filters,view})} className={"rounded-lg border px-3 py-2 text-sm capitalize "+((filters.view??"grid")===view?"bg-primary text-primary-foreground":"")}>{view}</Link>)}
+        {filters.college&&<span className="text-sm">College radius {([null,1,3,5] as const).map(km=><Link key={km??0}
+          className="ml-2 underline" aria-current={(filters.radiusKm??null)===km?"page":undefined}
+          href={buildDiscoverySearchUrl({...filters,radiusKm:km,page:1})}>{km?km+" km":"Any"}</Link>)}</span>}
+      </nav>
+      {filters.radiusKm&&results.hasError&&<p role="status">College proximity is unavailable. Clear the radius to search by the regular filters.</p>}
+      {filters.view==="map"||filters.view==="split"?<DiscoveryMap key={searchReturnPath} search={queryBuilder.toString()} split={filters.view==="split"}>{resultContent}</DiscoveryMap>:resultContent}
     </SearchFiltersPanel>
     </>
   );

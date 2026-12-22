@@ -58,6 +58,7 @@ export interface CollegeMutationInput {
   locality: string;
   latitude?: number | string | null;
   longitude?: number | string | null;
+  verifyLocation?: boolean;
   isActive?: boolean;
 }
 

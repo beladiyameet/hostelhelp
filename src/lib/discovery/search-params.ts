@@ -1,3 +1,4 @@
+import { radius, viewMode, type MapView } from "@/lib/maps/validation";
 import {
   DISCOVERY_SORT_OPTIONS,
   GENDER_POLICIES,
@@ -23,6 +24,8 @@ export interface DiscoverySearchFilters {
   amenities: string[];
   sort: DiscoverySortOption;
   page: number;
+  radiusKm?: 1 | 3 | 5 | null;
+  view?: MapView;
 }
 
 const MAX_LOCALITY_LENGTH = 80;
@@ -177,6 +180,8 @@ export function parseDiscoverySearchParams(
     amenities: parseAmenities(raw.amenities),
     sort: parseEnum(raw.sort, DISCOVERY_SORT_OPTIONS) ?? "newest",
     page: parsePage(raw.page),
+    ...(raw.radiusKm ? { radiusKm: radius(pickFirst(raw.radiusKm)) } : {}),
+    ...(raw.view ? { view: viewMode(pickFirst(raw.view)) } : {}),
   };
 }
 
@@ -211,6 +216,8 @@ export function buildDiscoverySearchUrl(
     params.set("page", String(filters.page));
   }
 
+  if (filters.radiusKm && filters.college) params.set("radiusKm", String(filters.radiusKm));
+  if (filters.view && filters.view !== "grid") params.set("view", filters.view);
   const qs = params.toString();
   return qs ? `${basePath}?${qs}` : basePath;
 }

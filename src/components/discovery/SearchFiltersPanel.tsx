@@ -265,6 +265,8 @@ export function SearchFiltersPanel({
       genderPolicy: genderPolicy || null,
       roomType: roomType || null,
       amenities: selectedAmenities,
+      view: filters.view,
+      radiusKm: college === filters.college ? filters.radiusKm : null,
       sort,
       page: 1,
       ...overrides,
@@ -1145,7 +1147,7 @@ export function SearchFiltersPanel({
                   We couldn’t load search results.
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  This is a temporary error; it does not mean there are no stays.
+                  {filters.radiusKm?"College proximity could not be calculated. Clear the radius to continue searching.":"This is a temporary error; it does not mean there are no stays."}
                 </p>
                 <Button
                   type="button"
@@ -1157,6 +1159,7 @@ export function SearchFiltersPanel({
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   {isPending ? "Retrying…" : "Try again"}
                 </Button>
+                {filters.radiusKm&&<button type="button" className="ml-3 text-sm underline" onClick={()=>startTransition(()=>router.push(buildDiscoverySearchUrl({...filters,radiusKm:null,page:1})))}>Clear radius</button>}
               </div>
             ) : (
               children

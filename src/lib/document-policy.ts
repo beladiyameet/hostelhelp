@@ -14,14 +14,16 @@ export function documentPolicy(endpoint?: string) {
   const dev = process.env.NODE_ENV === "development";
 
   const origin = endpoint ? new URL(endpoint).origin : "";
+  const turnstile="https://challenges.cloudflare.com";
   const realtime = origin.replace(/^http/, "ws");
   return [
     "default-src 'self'", "base-uri 'self'", "object-src 'none'",
     "frame-ancestors 'none'", "form-action 'self'",
-    "script-src 'self' 'nonce-" + nonce + "' " + shellScripts + (dev ? " 'unsafe-eval'" : ""),
+    "script-src 'self' 'nonce-" + nonce + "' " + shellScripts + " " + turnstile + (dev ? " 'unsafe-eval'" : ""),
     "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
-    "img-src 'self' data: blob: " + origin,
-    "connect-src 'self' " + origin + " " + realtime,
+    "img-src 'self' data: blob: https://maps.geoapify.com " + origin,
+    "frame-src 'self' " + turnstile,
+    "connect-src 'self' " + origin + " " + realtime + " " + turnstile,
     "report-uri /api/csp-report",
   ].join("; ");
 }

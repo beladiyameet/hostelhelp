@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
       "script-src 'self' " + turnstile + (dev ? " 'unsafe-eval'" : ""),
       "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
       "frame-src 'self' " + turnstile,
-      "img-src 'self' data: blob: " + origin,
+      "img-src 'self' data: blob: https://maps.geoapify.com " + origin,
       "connect-src 'self' " + origin + " " + realtime + " " + turnstile,
       "report-uri /api/csp-report",
     ].join("; ");
@@ -27,7 +27,10 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
-    }, {
+    }, ...["/search", "/owner/properties/:path*"].map(source=>({
+      source,
+      headers:[{key:"Permissions-Policy",value:"camera=(), microphone=(), geolocation=(self)"}],
+    })), {
       source: "/auth/callback",
       headers: [
         { key: "Referrer-Policy", value: "no-referrer" },

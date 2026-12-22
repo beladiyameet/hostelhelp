@@ -686,6 +686,12 @@ export async function upsertCollegeAction(
     is_active: v.isActive,
   };
 
+  async function verifyCollegeLocation(id:string) {
+    if(input.verifyLocation!==true||v.latitude===null||v.longitude===null)return true;
+    const {data,error}=await supabase.from("colleges").update({location_verified:true})
+      .eq("id",id).eq("latitude",v.latitude).eq("longitude",v.longitude).select("id").maybeSingle();
+    return !error&&Boolean(data);
+  }
   if (v.id) {
     const { data, error } = await supabase
       .from("colleges")
@@ -698,6 +704,7 @@ export async function upsertCollegeAction(
       return { ok: false, error: mapAdminDbError(error) };
     }
     revalidateCatalogPaths();
+    if(!await verifyCollegeLocation(data.id))return {ok:false,error:{code:"INVALID_INPUT",message:"College saved. Coordinates could not be verified. Reload and try again."}};
     return { ok: true, data: { id: data.id, created: false } };
   }
 
@@ -712,6 +719,7 @@ export async function upsertCollegeAction(
   }
 
   revalidateCatalogPaths();
+  if(!await verifyCollegeLocation(data.id))return {ok:false,error:{code:"INVALID_INPUT",message:"College created. Reopen it to verify its coordinates."}};
   return { ok: true, data: { id: data.id, created: true } };
 }
 
