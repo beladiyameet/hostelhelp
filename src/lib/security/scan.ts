@@ -63,7 +63,9 @@ export async function inspectUpload(bytes:Buffer,name:string,declared:string,evi
    return {mime,extension,bytes:normalized};
  }catch{return null;}
 }
+export const MAX_SCAN_BYTES = 10 * 1024 * 1024;
 export function scanFile(bytes:Buffer):Promise<"clean"|"rejected"|"unavailable"> {
+ if(bytes.length>MAX_SCAN_BYTES)return Promise.resolve("rejected");
  const host=process.env.HOSTELHELP_CLAMD_HOST;
  const port=Number(process.env.HOSTELHELP_CLAMD_PORT??3310);
  if((host!=="127.0.0.1"&&host!=="::1")||!Number.isInteger(port)||port<1||port>65535)return Promise.resolve("unavailable");

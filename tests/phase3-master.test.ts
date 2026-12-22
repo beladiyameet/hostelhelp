@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:net";
 
 import {centerQuery,csvCell} from "@/lib/security/center";
-import {inspectUpload,loadImageDecoder,scanFile} from "@/lib/security/scan";
+import {inspectUpload,loadImageDecoder,MAX_SCAN_BYTES,scanFile} from "@/lib/security/scan";
 import {captchaInput} from "@/lib/security/captcha";
 
 test("IST presets and fixed inclusive calendar dates",()=>{
@@ -59,6 +59,16 @@ test("mandatory CAPTCHA rejects missing configuration, empty and invalid input",
    else process.env.HOSTELHELP_CAPTCHA_REQUIRED=previous;
    if(site===undefined)delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
    else process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY=site;
+ }
+});
+
+test("oversized buffer is rejected internally before contacting scanner",async()=>{
+ const previousHost=process.env.HOSTELHELP_CLAMD_HOST;
+ process.env.HOSTELHELP_CLAMD_HOST="127.0.0.1";
+ try{assert.equal(await scanFile(Buffer.alloc(MAX_SCAN_BYTES+1)),"rejected");}
+ finally{
+   if(previousHost===undefined)delete process.env.HOSTELHELP_CLAMD_HOST;
+   else process.env.HOSTELHELP_CLAMD_HOST=previousHost;
  }
 });
 

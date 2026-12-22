@@ -33,6 +33,14 @@ Configure Next.js server variables in `.env.local` (gitignored; never commit sec
   - `EMAIL_FROM`
   - `EMAIL_FROM_NAME`
   - `ADMIN_EMAIL`
+- **Local Upload Security Services (`src/lib/security/scan.ts`):**
+  - `HOSTELHELP_CLAMD_HOST` (e.g., `127.0.0.1`)
+  - `HOSTELHELP_CLAMD_PORT` (e.g., `3310`)
+  - `HOSTELHELP_QPDF_PATH` (absolute path to `qpdf` executable)
+  - `HOSTELHELP_UPLOAD_TEMP` (private restricted scratch directory)
+- **CAPTCHA (Cloudflare Turnstile):**
+  - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (optional in dev; required for live enforcement)
+  - `HOSTELHELP_CAPTCHA_REQUIRED` (`true` to enforce server-side outside production)
 
 For local Supabase Auth SMTP, configure `supabase/.env` (gitignored) with the secret referenced by `supabase/config.jsonc` (`GMAIL_APP_PASSWORD`).
 
@@ -41,6 +49,12 @@ For local Supabase Auth SMTP, configure `supabase/.env` (gitignored) with the se
 ```bash
 # Install dependencies
 npm install
+
+# Start local ClamAV daemon (must be healthy for secure uploads)
+docker start hostelhelp_clamav
+
+# Check local Supabase service readiness
+npm run dev:check
 
 # Start Next.js development server
 npm run dev
@@ -60,8 +74,11 @@ npm run lint
 # Automated unit & integration tests (Node test runner)
 npm test
 
-# Run all test files including search-params tests
-node --import ./tests/register-alias.mjs --test tests/*.test.ts
+# Security & diagnostics test suite (with react-server condition for server-only)
+npm run test:security
+
+# Complete regression + security test run (no duplicates)
+npm run test:all
 
 # Production build check
 npm run build
@@ -69,4 +86,4 @@ npm run build
 
 ## Database Migrations
 
-SQL migrations live in `supabase/migrations/` and are ordered chronologically from `20261202175000_phase_3_2a_database_foundation.sql` through `20261215130000_support_reply_and_inquiry_rate_limits.sql` (including the Contact & Support schema `20261214120000_contact_support_queries.sql`, ticket-creation limit `20261215120000_support_ticket_rate_limit.sql`, and support-reply, message, and inquiry rate-limit guards `20261215130000_support_reply_and_inquiry_rate_limits.sql`). Apply pending migrations to your target Supabase environment carefully before production deployment.
+SQL migrations live in `supabase/migrations/` and are ordered chronologically from `20261202175000_phase_3_2a_database_foundation.sql` through `20261221130000_secure_files_retention.sql` (23 applied migrations in the current local baseline). Apply pending migrations to your target Supabase environment carefully before production deployment.

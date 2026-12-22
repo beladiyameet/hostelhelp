@@ -7,13 +7,15 @@ const nextConfig: NextConfig = {
     const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const origin = endpoint ? new URL(endpoint).origin : "";
     const realtime = origin.replace(/^http/, "ws");
+    const turnstile = "https://challenges.cloudflare.com";
     const policy = [
       "default-src 'self'", "base-uri 'self'", "object-src 'none'",
       "frame-ancestors 'none'", "form-action 'self'",
-      "script-src 'self'" + (dev ? " 'unsafe-eval'" : ""),
+      "script-src 'self' " + turnstile + (dev ? " 'unsafe-eval'" : ""),
       "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
+      "frame-src 'self' " + turnstile,
       "img-src 'self' data: blob: " + origin,
-      "connect-src 'self' " + origin + " " + realtime,
+      "connect-src 'self' " + origin + " " + realtime + " " + turnstile,
       "report-uri /api/csp-report",
     ].join("; ");
     return [{
