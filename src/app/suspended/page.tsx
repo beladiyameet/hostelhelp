@@ -1,55 +1,157 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ShieldAlert, House, LogOut, LifeBuoy } from "lucide-react";
+import { House, LifeBuoy, LogOut, Mail, ShieldAlert } from "lucide-react";
 import { logoutAction } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
+import { CopySupportEmail } from "./CopySupportEmail";
 
 async function AccessNotice() {
   // Only use a designated public contact or the public-facing mail sender.
-  const address = (process.env.SUPPORT_EMAIL || process.env.EMAIL_FROM || "").trim();
-  const support = /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(address)
-    ? "mailto:" + address + "?subject=HostelHelp%20account%20access"
+  const rawAddress = (process.env.SUPPORT_EMAIL || process.env.EMAIL_FROM || "").trim();
+  const validEmail = /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(rawAddress)
+    ? rawAddress
     : null;
+  const supportMailto = validEmail
+    ? `mailto:${validEmail}?subject=${encodeURIComponent("HostelHelp account access")}`
+    : null;
+
   await connection();
   const client = await createClient();
   const { data } = await client.rpc("hh_access_status");
   const suspended = data?.state === "suspended";
   const date = suspended && data.since ? new Date(data.since) : null;
-  return <main className="grid min-h-dvh place-items-center bg-background px-4 py-8">
-    <section aria-labelledby="access-title" className="w-full max-w-lg rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-8 [&_a:focus-visible]:outline-2 [&_button:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-primary">
-      <div className="flex items-center gap-3 font-semibold text-primary">
-        <ShieldAlert aria-hidden className="size-10 rounded-xl bg-secondary p-2" /> HostelHelp
-      </div>
-      {suspended && <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900"><span aria-hidden className="size-1.5 rounded-full bg-amber-600" />Suspended</span>}
-      <h1 id="access-title" className="mt-4 text-2xl font-bold tracking-tight">
-        {suspended ? "Account access paused" : "Account access help"}
-      </h1>
-      {date && Number.isFinite(date.getTime()) && <p className="mt-2 text-sm text-muted-foreground">
-        Suspended on {date.toLocaleDateString("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" })}
-      </p>}
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        {suspended ? "Your dashboard and messages are unavailable. You can still browse public stays." :
-          "Sign in again to check your access. You can browse public stays without signing in."}
-      </p>
-      <div className="my-6 rounded-2xl border border-border bg-muted/50 p-4 text-sm">
-        <p className="leading-relaxed">For help, email us from your registered address. Never send passwords or verification codes.</p>
-        {support ? (
-          <a href={support} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg font-semibold text-primary underline underline-offset-4">
-            <LifeBuoy size={17} aria-hidden />Contact support
-          </a>
-        ) : <p className="mt-2 font-medium">Reply to your latest HostelHelp email to contact support.</p>}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <Link href="/" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground"><House size={17} aria-hidden/>Home</Link>
-        <form action={logoutAction} data-signout="" className="flex-1">
-          <button className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border px-4 font-semibold"><LogOut size={17} aria-hidden/>Sign out</button>
-        </form>
-      </div>
-    </section>
-  </main>;
+
+  return (
+    <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
+      <section
+        aria-labelledby="access-title"
+        className="hh-fade-up w-full max-w-lg rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
+              <ShieldAlert aria-hidden="true" className="size-5" />
+            </span>
+            <div>
+              <p className="text-sm font-bold leading-tight text-foreground">
+                HostelHelp
+              </p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Account Access
+              </p>
+            </div>
+          </div>
+
+          {suspended ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning px-3 py-1 text-xs font-semibold text-warning-foreground">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-warning-foreground"
+              />
+              Suspended
+            </span>
+          ) : null}
+        </div>
+
+        <h1
+          id="access-title"
+          className="mt-6 text-2xl font-bold tracking-tight text-foreground"
+        >
+          {suspended ? "Account access paused" : "Account access help"}
+        </h1>
+
+        {date && Number.isFinite(date.getTime()) ? (
+          <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+            Suspended on{" "}
+            {date.toLocaleDateString("en-IN", {
+              dateStyle: "long",
+              timeZone: "Asia/Kolkata",
+            })}
+          </p>
+        ) : null}
+
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          {suspended
+            ? "Your dashboard and messages are currently unavailable. You can still browse public stays without signing in."
+            : "Sign in again to check your access. You can browse public stays without signing in."}
+        </p>
+
+        <div className="my-6 space-y-3 rounded-2xl border border-border bg-muted/45 p-4 text-sm">
+          <p className="leading-relaxed text-foreground">
+            For help, email us from your registered address. Never send
+            passwords or verification codes.
+          </p>
+
+          {validEmail ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2">
+              <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-foreground sm:text-sm">
+                <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="select-all break-all">{validEmail}</span>
+              </span>
+              <CopySupportEmail email={validEmail} />
+            </div>
+          ) : (
+            <p className="text-xs font-medium text-muted-foreground">
+              Reply to your latest HostelHelp email to contact support.
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {supportMailto ? (
+              <a
+                href={supportMailto}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+                <span>Open email app</span>
+              </a>
+            ) : null}
+            <Link
+              href="/contact"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span>Visit Contact page</span>
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <House size={17} aria-hidden="true" />
+            <span>Home</span>
+          </Link>
+          <form action={logoutAction} data-signout="" className="flex-1">
+            <button
+              type="submit"
+              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogOut size={17} aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export default function SuspendedPage() {
-  return <Suspense fallback={<p role="status" className="p-6">Checking access…</p>}><AccessNotice /></Suspense>;
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          className="grid min-h-dvh place-items-center bg-background px-4"
+        >
+          <div className="hh-skeleton h-80 w-full max-w-lg rounded-3xl" />
+        </div>
+      }
+    >
+      <AccessNotice />
+    </Suspense>
+  );
 }
