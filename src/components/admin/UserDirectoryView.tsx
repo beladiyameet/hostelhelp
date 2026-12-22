@@ -88,12 +88,12 @@ export function UserDirectoryView({
           <form
             method="GET"
             action={basePath}
-            className="grid gap-3 md:grid-cols-12 md:items-end"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,2fr)_minmax(115px,1fr)_minmax(115px,1fr)_minmax(140px,1fr)_auto] lg:items-end"
           >
-            <div className="space-y-1.5 md:col-span-5">
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
               <label
                 htmlFor="user-dir-search"
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                className="block whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground"
               >
                 Search Name, Email, or Organization
               </label>
@@ -114,10 +114,10 @@ export function UserDirectoryView({
               </div>
             </div>
 
-            <div className="space-y-1.5 md:col-span-3">
+            <div className="space-y-1.5">
               <label
                 htmlFor="user-dir-role"
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                className="block whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground"
               >
                 Role
               </label>
@@ -137,12 +137,12 @@ export function UserDirectoryView({
               </select>
             </div>
 
-            <div className="space-y-1.5 md:col-span-2">
+            <div className="space-y-1.5">
               <label
                 htmlFor="user-dir-status"
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                className="block whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground"
               >
-                Account Status
+                Status
               </label>
               <select
                 key={`status:${filters.status}`}
@@ -158,18 +158,19 @@ export function UserDirectoryView({
               </select>
             </div>
 
-            <div className="space-y-1.5 md:col-span-2">
+            <div className="space-y-1.5">
               <label
                 htmlFor="user-dir-owner-verification"
-                className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                className="block whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground"
               >
-                Owner Verification
+                Verification
               </label>
               <select
+                key={`ownerVerified:${filters.ownerVerified}`}
                 id="user-dir-owner-verification"
                 name="ownerVerified"
                 defaultValue={filters.ownerVerified}
-                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="all">All owners</option>
                 <option value="verified">Verified owners</option>
@@ -177,12 +178,12 @@ export function UserDirectoryView({
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 md:col-span-2 md:justify-end">
-              <Button type="submit" size="sm" className="flex-1 md:flex-initial">
+            <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1 lg:justify-end">
+              <Button type="submit" className="h-10 flex-1 whitespace-nowrap px-5 lg:flex-initial">
                 Apply
               </Button>
               {hasActiveFilters ? (
-                <Button asChild type="button" variant="outline" size="sm">
+                <Button asChild type="button" variant="outline" className="h-10 whitespace-nowrap">
                   <Link href={basePath}>Reset</Link>
                 </Button>
               ) : null}
@@ -239,15 +240,15 @@ export function UserDirectoryView({
         </Card>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-card lg:block">
-            <table className="w-full border-collapse text-left text-sm">
+          <div className="hidden overflow-x-auto rounded-2xl border border-border bg-card shadow-card lg:block">
+            <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  <th className="px-4 py-3">Account & Contact</th>
-                  <th className="px-4 py-3">Role & Trust</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3 text-right">Moderation</th>
+                  <th className="min-w-[250px] whitespace-nowrap px-4 py-3">Account &amp; Contact</th>
+                  <th className="whitespace-nowrap px-4 py-3">Role &amp; Trust</th>
+                  <th className="whitespace-nowrap px-4 py-3">Status</th>
+                  <th className="whitespace-nowrap px-4 py-3">Joined</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Moderation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -261,36 +262,36 @@ export function UserDirectoryView({
                       key={item.id}
                       className="transition-colors hover:bg-muted/20"
                     >
-                      <td className="px-4 py-3.5 align-top">
+                      <td className="min-w-[250px] px-4 py-3.5 align-top">
                         <div className="space-y-1">
                           <Link
                             href={detailHref}
-                            className="font-display text-base font-semibold text-foreground hover:text-primary hover:underline"
+                            className="block font-display text-base font-semibold leading-snug text-foreground hover:text-primary hover:underline"
                           >
                             {item.fullName}
                           </Link>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                            <span className="inline-flex items-center gap-1">
-                              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                              {item.email}
+                          <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+                            <span className="inline-flex items-center gap-1.5 break-all">
+                              <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>{item.email}</span>
                             </span>
                             {item.phone ? (
-                              <span className="inline-flex items-center gap-1">
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                                 <Phone
-                                  className="h-3.5 w-3.5"
+                                  className="h-3.5 w-3.5 shrink-0"
                                   aria-hidden="true"
                                 />
-                                {item.phone}
+                                <span>{item.phone}</span>
                               </span>
                             ) : null}
                           </div>
                           {item.organizationName ? (
-                            <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                               <Building2
-                                className="h-3.5 w-3.5"
+                                className="h-3.5 w-3.5 shrink-0"
                                 aria-hidden="true"
                               />
-                              {item.organizationName}
+                              <span>{item.organizationName}</span>
                             </p>
                           ) : null}
                         </div>
@@ -300,36 +301,36 @@ export function UserDirectoryView({
                         <div className="flex flex-wrap gap-1.5">
                           <AdminUserRoleBadge role={item.role} />
                           {item.role === "owner" && item.isVerifiedOwner ? (
-                            <Badge variant="primary" className="gap-1">
+                            <Badge variant="primary" className="gap-1 whitespace-nowrap">
                               <ShieldCheck
-                                className="h-3 w-3"
+                                className="h-3 w-3 shrink-0"
                                 aria-hidden="true"
                               />
                               Verified Owner
                             </Badge>
                           ) : null}
                           {item.userType ? (
-                            <Badge variant="outline">
+                            <Badge variant="outline" className="whitespace-nowrap">
                               {humanizeEnumLabel(item.userType)}
                             </Badge>
                           ) : null}
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top">
+                      <td className="whitespace-nowrap px-4 py-3.5 align-top">
                         <div className="flex flex-wrap gap-1.5">
                           <AdminAccountActiveBadge isActive={item.isActive} />
                           {item.deletedAt ? (
-                            <Badge variant="outline">Soft-Deleted</Badge>
+                            <Badge variant="outline" className="whitespace-nowrap">Soft-Deleted</Badge>
                           ) : null}
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs tabular-nums text-muted-foreground">
                         {formatAdminDate(item.createdAt)}
                       </td>
 
-                      <td className="px-4 py-3.5 text-right align-top">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                         <div className="flex flex-col items-end gap-2">
                           <UserAccountControls
                             userId={item.id}
@@ -342,10 +343,10 @@ export function UserDirectoryView({
                           />
                           <Link
                             href={detailHref}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                            className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary hover:underline"
                           >
                             <span>View Profile Details</span>
-                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                            <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                           </Link>
                         </div>
                       </td>
