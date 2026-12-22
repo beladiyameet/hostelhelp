@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logoutAction } from "@/app/auth/actions";
 import { Challenge } from "./Challenge";
 async function Content({params}:{params:Promise<{next?:string}>}) {
+ await connection();
  const api=await createClient();
  const {data}=await api.auth.mfa.listFactors();
  if(!data?.totp.length)redirect("/login");
