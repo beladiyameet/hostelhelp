@@ -80,7 +80,10 @@ export function DeviceCleanup() {
   useEffect(()=>{
     function clear() {
       select([]);
-      try { localStorage.removeItem(key); } catch { /* Storage blocked */ }
+      try {
+        localStorage.removeItem(key);
+        localStorage.removeItem("hostelhelp.expense-estimates.v1");
+      } catch { /* Storage blocked */ }
       window.dispatchEvent(new Event(event));
     }
     function sync(e:StorageEvent) { if ((e.key===key || e.key===null) && !e.newValue) select([]); }
