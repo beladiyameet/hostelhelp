@@ -1,0 +1,7 @@
+.hh-map-pin span { display:block; width:24px; height:24px; border:3px solid white; border-radius:50%; background:var(--primary); box-shadow:0 2px 8px #18263a66; }
+.hh-price-pin span { display:block; padding:5px 8px; text-align:center; border:1px solid white; border-radius:9999px; background:var(--primary); color:var(--primary-foreground); font:700 13px/18px system-ui,sans-serif; box-shadow:0 2px 6px #18263a44; }
+.hh-price-pin.is-selected span,.hh-price-pin:hover span,.hh-price-pin:focus-visible span { background:var(--brand-strong); outline:3px solid var(--ring); }
+.hh-college-pin { background:transparent; border:0; }
+.hh-college-pin-inner { display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:9999px; border:2px solid #ffffff; background:#3a5572; color:#ffffff; box-shadow:0 3px 10px #18263a4d; transition:transform 140ms ease, background-color 140ms ease; }
+.hh-college-pin.is-selected .hh-college-pin-inner,.hh-college-pin:hover .hh-college-pin-inner,.hh-college-pin:focus-visible .hh-college-pin-inner { background:#20364b; transform:scale(1.12); outline:3px solid #dce6ef; outline-offset:1px; }
+@media (prefers-reduced-motion: reduce) { .hh-college-pin-inner { transition:none; } }
