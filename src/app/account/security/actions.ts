@@ -11,7 +11,10 @@ export async function enroll():Promise<State> {
  const recent=await api.rpc("account_security_recent");
  if(recent.data!==true)return {error:"Sign in again before adding a factor."};
  const {data,error}=await api.auth.mfa.enroll({factorType:"totp",friendlyName:"Authenticator"});
- if(error||!data)return {error:"Could not start enrollment."};
+ if(error||!data){
+   const code=(error as {code?:string}|null)?.code;
+   return {error:code==="mfa_totp_enroll_not_enabled"?"Authenticator enrollment is currently unavailable.":"Could not start enrollment."};
+ }
  return {id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};
 }
 export async function confirmEnrollment(_previous:State,form:FormData):Promise<State> {
