@@ -159,9 +159,17 @@ async function PropertyDetailContent({
 async function Similar({property}:{property:PublicListingDetail}) {
   const stays = await recommendations(property).catch(()=>[]);
   if (!stays.length) return null;
+  const gridCols =
+    stays.length === 1
+      ? "grid gap-4 max-w-md"
+      : stays.length === 2
+        ? "grid gap-4 sm:grid-cols-2 max-w-3xl"
+        : stays.length === 3
+          ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
   return <section aria-label="Similar stays" className="mx-auto max-w-7xl px-4 pb-28 sm:px-6 lg:px-8 lg:pb-8">
     <h2 className="mb-4 text-xl font-bold">Similar stays in {property.cityName}</h2>
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className={gridCols}>
       {stays.map(listing=><PropertyListingCard key={listing.id} listing={listing} variant="search" />)}
     </div>
   </section>;
