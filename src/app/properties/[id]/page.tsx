@@ -9,8 +9,10 @@ import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySe
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
+import { RoomAlertControls } from "@/components/properties/RoomAlertControls";
 import { CompareButton, DeviceTools } from "@/components/discovery/DiscoveryTools";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
+import { getMyRoomAlerts } from "@/lib/alerts/data";
 import { recommendations, type PublicListingDetail, getPublicPropertyDetail } from "@/lib/discovery/data";
 import { getSafePropertySearchReturn } from "@/lib/discovery/property-detail-helpers";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -53,10 +55,23 @@ async function PropertyDetailContent({
   if (!property) notFound();
 
   const user = await getCurrentUser();
-  const activeInquiry =
+  const [activeInquiry, roomAlertsResult] = await Promise.all([
     user?.role === "seeker"
-      ? await getActiveInquiryForPropertyAndSeeker(property.id)
-      : null;
+      ? getActiveInquiryForPropertyAndSeeker(property.id)
+      : Promise.resolve(null),
+    user?.role === "seeker"
+      ? getMyRoomAlerts()
+      : Promise.resolve({ status: "ready" as const, items: [] }),
+  ]);
+  const initialAlertsByRoomId: Record<string, { watchPriceDrop: boolean; watchAvailability: boolean }> = {};
+  for (const alert of roomAlertsResult.items) {
+    if (alert.propertyId === property.id) {
+      initialAlertsByRoomId[alert.roomOptionId] = {
+        watchPriceDrop: alert.watchPriceDrop,
+        watchAvailability: alert.watchAvailability,
+      };
+    }
+  }
 
   const inquiryAction =
     !user
@@ -95,6 +110,14 @@ async function PropertyDetailContent({
             variant="full"
           />
         </Suspense>
+      }
+      alertSlot={
+        <RoomAlertControls
+          propertyId={property.id}
+          viewerRole={!user ? "guest" : user.role}
+          alertsAvailable={roomAlertsResult.status === "ready"}
+          initialAlertsByRoomId={initialAlertsByRoomId}
+        />
       }
       inquirySlot={
         <Suspense

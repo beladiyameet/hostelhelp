@@ -5,6 +5,8 @@ export const NOTIFICATION_TYPES = [
   "listing_rejected",
   "listing_suspended",
   "report_update",
+  "price_drop",
+  "availability_alert",
   "system",
 ] as const;
 
@@ -29,6 +31,8 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   listing_rejected: "Verification Update",
   listing_suspended: "Listing Suspended",
   report_update: "Report Update",
+  price_drop: "Price Drop",
+  availability_alert: "Availability Alert",
   system: "Account Update",
 };
 

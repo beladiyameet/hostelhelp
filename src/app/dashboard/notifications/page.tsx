@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
+import { RoomAlertsPanel } from "@/components/dashboard/RoomAlertsPanel";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { NotificationFeed } from "@/components/notifications/NotificationFeed";
 import { Button } from "@/components/ui/button";
+import { getMyRoomAlerts } from "@/lib/alerts/data";
 import { requireRole } from "@/lib/auth/session";
 import { getUserNotifications } from "@/lib/notifications/data";
 
@@ -20,7 +22,10 @@ async function SeekerNotificationsContent({
   const params = await searchParams;
   const pageParam = typeof params.page === "string" ? Number(params.page) : 1;
 
-  const result = await getUserNotifications({ page: pageParam });
+  const [result, roomAlerts] = await Promise.all([
+    getUserNotifications({ page: pageParam }),
+    getMyRoomAlerts(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -40,6 +45,8 @@ async function SeekerNotificationsContent({
             </Button>
           }
         />
+
+        <RoomAlertsPanel status={roomAlerts.status} initialItems={roomAlerts.items} />
 
         <NotificationFeed
           key={result.page}

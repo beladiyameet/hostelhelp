@@ -143,9 +143,10 @@ export function resolveNotificationHref(
       return "/owner/properties";
     }
 
-    case "report_update": {
+    case "report_update":
+    case "price_drop":
+    case "availability_alert": {
       if (viewerRole !== "seeker") return null;
-      // Reports have no dedicated Seeker detail view and must never link to /admin/*.
       if (entityType === "property" && normalizedEntityId) {
         return `/properties/${normalizedEntityId}`;
       }

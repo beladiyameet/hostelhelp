@@ -19,11 +19,13 @@ import {
   Users,
 } from "lucide-react";
 import { PropertyPhotoGallery } from "@/components/discovery/PropertyPhotoGallery";
+import { ExpenseCalculator } from "@/components/properties/ExpenseCalculator";
 import { PropertyVisitChecklist } from "@/components/properties/PropertyVisitChecklist";
 import {
   PropertyRoomSelectionProvider,
   usePropertyRoomSelection,
 } from "@/components/properties/PropertyRoomSelectionContext";
+import { buildCanonicalPropertyUrl } from "@/lib/discovery/expense";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -48,6 +50,7 @@ interface PropertyDetailExperienceProps {
   favouriteSlot: React.ReactNode;
   inquirySlot: React.ReactNode;
   reportSlot: React.ReactNode;
+  alertSlot?: React.ReactNode;
 }
 
 function groupAmenities(amenities: PublicPropertyAmenityItem[]) {
@@ -110,7 +113,7 @@ function SharePropertyButton({ property }: { property: PublicListingDetail }) {
   const share = async () => {
     setMessage("");
     setFallbackUrl("");
-    const url = `${window.location.origin}/properties/${property.id}`;
+    const url = buildCanonicalPropertyUrl(window.location.origin, property.id);
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({
@@ -279,6 +282,7 @@ function SidebarAndMobileBar({
   favouriteSlot,
   inquirySlot,
   reportSlot,
+  alertSlot,
 }: {
   property: PublicListingDetail;
   tools?: React.ReactNode;
@@ -286,6 +290,7 @@ function SidebarAndMobileBar({
   favouriteSlot: React.ReactNode;
   inquirySlot: React.ReactNode;
   reportSlot: React.ReactNode;
+  alertSlot?: React.ReactNode;
 }) {
   const roomSelection = usePropertyRoomSelection();
   const selectedRoom = roomSelection?.selectedRoom ?? null;
@@ -344,6 +349,7 @@ function SidebarAndMobileBar({
               </div>
             </div>
             {favouriteSlot}
+            {alertSlot}
             {inquirySlot}
             {reportSlot}
             <div className="border-t border-border/80 pt-3 text-center">
@@ -379,7 +385,7 @@ function SidebarAndMobileBar({
 }
 
 export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
-  const { property, searchReturnPath, location, inquiryAction, favouriteSlot, inquirySlot, reportSlot } = props;
+  const { property, searchReturnPath, location, inquiryAction, favouriteSlot, inquirySlot, reportSlot, alertSlot } = props;
   const groupedAmenities = useMemo(() => groupAmenities(property.amenities), [property.amenities]);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const isLongDescription = property.description.length > 320;
@@ -501,6 +507,14 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
 
             <RoomAndPriceContent property={property} />
 
+            <ExpenseCalculator
+              propertyId={property.id}
+              propertyTitle={property.title}
+              locality={property.locality}
+              cityName={property.cityName}
+              startingRentInr={property.startingRentInr}
+            />
+
             {props.tools}
             <Card id="amenities">
               <CardHeader><h2 className="text-lg font-bold tracking-tight text-foreground">Amenities &amp; Facilities</h2></CardHeader>
@@ -570,6 +584,7 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
             property={property}
             inquiryAction={inquiryAction}
             favouriteSlot={favouriteSlot}
+            alertSlot={alertSlot}
             inquirySlot={inquirySlot}
             reportSlot={reportSlot}
           />
