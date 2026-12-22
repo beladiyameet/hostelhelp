@@ -74,3 +74,25 @@
 @container (min-width: 32.25rem) {
   .hh-compare-frame:has(.hh-compare-two) .hh-compare-guide span:last-child { display: none; }
 }
+
+.hh-compare-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .9rem;
+}
+
+.hh-compare-best {
+  display: inline-flex;
+  align-items: center;
+  margin-left: .4rem;
+  border-radius: 9999px;
+  background: var(--success);
+  color: var(--success-foreground);
+  padding: .1rem .45rem;
+  font-size: .6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
