@@ -239,4 +239,48 @@ body {
   .hh-page-subtitle {
     @apply text-operational text-muted-foreground;
   }
+
+  .hh-fade-up {
+    @apply motion-safe:animate-[hhFadeUp_320ms_cubic-bezier(0.22,1,0.36,1)_both];
+  }
+
+  .hh-dropdown-in {
+    @apply motion-safe:animate-[hhDropdownIn_160ms_cubic-bezier(0.22,1,0.36,1)_both];
+  }
+
+  .hh-bar-grow {
+    transform-origin: left center;
+    @apply motion-safe:animate-[hhBarGrow_520ms_cubic-bezier(0.22,1,0.36,1)_both];
+  }
+}
+
+@keyframes hhFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hhDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hhBarGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }

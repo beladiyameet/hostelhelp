@@ -17,6 +17,7 @@ import {
   Menu,
   MessageSquare,
   PlusCircle,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/auth/actions";
@@ -304,7 +305,7 @@ export function PortalNavShell({
               <div
                 id={accountMenuId}
                 aria-label={`${roleLabel} account and support links`}
-                className="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-border bg-card p-2 shadow-lg"
+                className="hh-dropdown-in absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-border bg-card p-2 shadow-lg"
               >
                 <div className="border-b border-border/80 px-3 py-2.5">
                   <p className="truncate text-xs font-bold text-foreground">
@@ -338,7 +339,27 @@ export function PortalNavShell({
                     </Link>
                   </li>
 
-                  <li><Link href="/account/security" className="block rounded-md px-3 py-2 hover:bg-muted">Account security</Link></li><li>
+                  <li>
+                    <Link
+                      href="/account/security"
+                      aria-current={pathname === "/account/security" ? "page" : undefined}
+                      onClick={() => setOpenMenu(null)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        pathname === "/account/security"
+                          ? "bg-secondary font-semibold text-secondary-foreground"
+                          : "text-foreground hover:bg-muted"
+                      )}
+                    >
+                      <ShieldCheck
+                        className="h-4 w-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>Account security</span>
+                    </Link>
+                  </li>
+
+                  <li>
                     <Link
                       href="/contact"
                       onClick={() => setOpenMenu(null)}
@@ -521,6 +542,24 @@ export function PortalNavShell({
                     aria-hidden="true"
                   />
                   <span>My Support Requests</span>
+                </Link>
+
+                <Link
+                  href="/account/security"
+                  aria-current={pathname === "/account/security" ? "page" : undefined}
+                  onClick={() => setOpenMenu(null)}
+                  className={cn(
+                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname === "/account/security"
+                      ? "bg-secondary font-semibold text-secondary-foreground"
+                      : "text-foreground hover:bg-muted"
+                  )}
+                >
+                  <ShieldCheck
+                    className="h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Account security</span>
                 </Link>
 
                 <Link
