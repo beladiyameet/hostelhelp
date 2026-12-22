@@ -11,7 +11,8 @@
     "test": "node --import ./tests/register-alias.mjs --test tests/reports.test.ts tests/catalogs.test.ts tests/property-moderation.test.ts tests/password-reset.test.ts tests/registration.test.ts tests/auth-redirects.test.ts tests/favourites.test.ts tests/seeker-profile.test.ts tests/notifications.test.ts tests/inquiries.test.ts tests/support.test.ts",
     "test:security": "node --conditions=react-server --import ./tests/register-alias.mjs --test tests/security-events.test.ts tests/phase3-master.test.ts tests/runtime-diagnostics.test.ts tests/logout.test.ts",
     "test:maps": "node --import ./tests/register-alias.mjs --test tests/maps-validation.test.ts",
-    "test:all": "npm test && npm run test:security && npm run test:maps"
+    "test:compare": "node --import ./tests/register-alias.mjs --test tests/compare.test.ts",
+    "test:all": "npm test && npm run test:security && npm run test:maps && npm run test:compare"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
