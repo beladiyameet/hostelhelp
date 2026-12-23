@@ -3,6 +3,8 @@ import Link from "next/link";
 import { AlertCircle, Compass } from "lucide-react";
 import { SeekerPortalHeader } from "@/components/dashboard/SeekerPortalHeader";
 import { SavedStaysClient } from "@/components/dashboard/SavedStaysClient";
+import { AccountSavedSearchesPanel } from "@/components/discovery/AccountSavedSearchesPanel";
+import { getMySavedSearches } from "@/app/saved-searches/actions";
 import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +13,10 @@ import { getSeekerFavouritesData } from "@/lib/favourites/data";
 
 async function SeekerFavouritesContent() {
   const user = await requireRole(["seeker"], "/dashboard/favourites");
-  const { items, hasError } = await getSeekerFavouritesData(user.id);
+  const [{ items, hasError }, savedSearches] = await Promise.all([
+    getSeekerFavouritesData(user.id),
+    getMySavedSearches(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -30,6 +35,11 @@ async function SeekerFavouritesContent() {
               </Link>
             </Button>
           }
+        />
+
+        <AccountSavedSearchesPanel
+          status={savedSearches.status}
+          initialItems={savedSearches.items}
         />
 
         {hasError ? (

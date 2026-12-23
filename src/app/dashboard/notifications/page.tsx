@@ -6,6 +6,8 @@ import { RoomAlertsPanel } from "@/components/dashboard/RoomAlertsPanel";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { NotificationFeed } from "@/components/notifications/NotificationFeed";
+import { NotificationPreferencesSection } from "@/components/notifications/NotificationPreferencesSection";
+import { getMyNotificationPreferences } from "@/app/notifications/preference-actions";
 import { Button } from "@/components/ui/button";
 import { getMyRoomAlerts } from "@/lib/alerts/data";
 import { requireRole } from "@/lib/auth/session";
@@ -22,9 +24,10 @@ async function SeekerNotificationsContent({
   const params = await searchParams;
   const pageParam = typeof params.page === "string" ? Number(params.page) : 1;
 
-  const [result, roomAlerts] = await Promise.all([
+  const [result, roomAlerts, prefsResult] = await Promise.all([
     getUserNotifications({ page: pageParam }),
     getMyRoomAlerts(),
+    getMyNotificationPreferences(),
   ]);
 
   return (
@@ -47,6 +50,12 @@ async function SeekerNotificationsContent({
         />
 
         <RoomAlertsPanel status={roomAlerts.status} initialItems={roomAlerts.items} />
+
+        <NotificationPreferencesSection
+          role="seeker"
+          initialPreferences={prefsResult.preferences}
+          schemaAvailable={prefsResult.schemaAvailable}
+        />
 
         <NotificationFeed
           key={result.page}

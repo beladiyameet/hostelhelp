@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { PortalPageHeader } from "@/components/layout/PortalPageHeader";
 import { NotificationFeed } from "@/components/notifications/NotificationFeed";
+import { NotificationPreferencesSection } from "@/components/notifications/NotificationPreferencesSection";
+import { getMyNotificationPreferences } from "@/app/notifications/preference-actions";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
@@ -20,7 +22,10 @@ async function OwnerNotificationsContent({
   const params = await searchParams;
   const pageParam = typeof params.page === "string" ? Number(params.page) : 1;
 
-  const result = await getUserNotifications({ page: pageParam });
+  const [result, prefsResult] = await Promise.all([
+    getUserNotifications({ page: pageParam }),
+    getMyNotificationPreferences(),
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -39,6 +44,12 @@ async function OwnerNotificationsContent({
               </Link>
             </Button>
           }
+        />
+
+        <NotificationPreferencesSection
+          role="owner"
+          initialPreferences={prefsResult.preferences}
+          schemaAvailable={prefsResult.schemaAvailable}
         />
 
         <NotificationFeed
