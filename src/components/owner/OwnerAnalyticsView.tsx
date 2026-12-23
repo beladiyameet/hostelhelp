@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PropertyPerformanceChart } from "@/components/owner/PropertyPerformanceChart";
 import type {
   OwnerAnalyticsPayload,
   OwnerAnalyticsStatus,
@@ -155,14 +156,6 @@ export function OwnerAnalyticsView({
     data.totals.convertedInquiries,
     data.totals.inquiryCohort
   );
-  const maxDailyViews = data.dailyViews.reduce((m, d) => Math.max(m, d.views), 0);
-
-  const labelStep =
-    data.dailyViews.length <= 7
-      ? 1
-      : data.dailyViews.length <= 30
-        ? 5
-        : 15;
 
   return (
     <div className="space-y-6">
@@ -308,87 +301,23 @@ export function OwnerAnalyticsView({
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-xs lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <BarChart3 className="size-5 text-primary" aria-hidden="true" />
-              <h2 className="text-lg font-bold text-foreground">Daily listing views</h2>
+              <h2 className="text-lg font-bold text-foreground">Property Performance</h2>
             </div>
             <span className="text-xs text-muted-foreground">
-              Peak: {maxDailyViews} {maxDailyViews === 1 ? "view" : "views"}/day
+              IST daily series · {selectedDays} days
             </span>
           </div>
 
-          {maxDailyViews === 0 ? (
-            <div className="mt-6 flex h-44 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 px-4 text-center">
-              <p className="text-sm font-medium text-foreground">No listing views recorded in this window</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Views from logged-out seekers and other students are counted once every 30 minutes per session.
-                Owner and administrator previews are excluded.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5">
-              <div
-                role="img"
-                aria-label={`Daily listing views bar chart showing ${data.totals.views} total views over ${selectedDays} days`}
-                className="flex h-44 items-end gap-1 rounded-xl border border-border/60 bg-muted/20 px-2 pb-2 pt-4"
-              >
-                {data.dailyViews.map((point) => {
-                  const pct =
-                    maxDailyViews > 0
-                      ? Math.max(point.views > 0 ? 6 : 0, Math.round((point.views / maxDailyViews) * 100))
-                      : 0;
-                  return (
-                    <div
-                      key={point.date}
-                      title={`${formatShortDate(point.date)}: ${point.views} ${point.views === 1 ? "view" : "views"}`}
-                      className="flex h-full flex-1 flex-col items-center justify-end"
-                    >
-                      <div
-                        className={
-                          point.views > 0
-                            ? "w-full max-w-6 rounded-t-md bg-primary/85 transition-colors hover:bg-primary"
-                            : "h-px w-full bg-border/60"
-                        }
-                        style={point.views > 0 ? { height: `${pct}%` } : undefined}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-2 flex justify-between px-1 text-[11px] text-muted-foreground">
-                {data.dailyViews.map((point, idx) =>
-                  idx % labelStep === 0 || idx === data.dailyViews.length - 1 ? (
-                    <span key={point.date}>{formatShortDate(point.date)}</span>
-                  ) : null
-                )}
-              </div>
-            </div>
-          )}
-
-          <details className="mt-4">
-            <summary className="cursor-pointer text-xs font-semibold text-primary hover:underline">
-              View daily data table
-            </summary>
-            <div className="mt-2 max-h-56 overflow-auto rounded-xl border border-border">
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-muted/80 text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">Date (IST)</th>
-                    <th className="px-3 py-2 text-right font-semibold">Views</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {data.dailyViews.map((point) => (
-                    <tr key={point.date}>
-                      <td className="px-3 py-1.5">{formatShortDate(point.date)}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{point.views}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <PropertyPerformanceChart
+            dailyViews={data.dailyViews}
+            dailyInquiries={data.dailyInquiries}
+            dailyVisits={data.dailyVisits}
+            trackingStartedDate={data.trackingStartedDate}
+            days={selectedDays}
+          />
         </div>
 
         <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-xs lg:col-span-4">

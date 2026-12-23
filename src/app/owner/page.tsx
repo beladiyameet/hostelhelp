@@ -23,6 +23,7 @@ import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
 import { HostBrandForm } from "@/components/owner/HostBrandForm";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
+import { PropertyPerformanceChart } from "@/components/owner/PropertyPerformanceChart";
 import { PropertyStatusBadge } from "@/components/owner/PropertyStatusBadge";
 import { Button } from "@/components/ui/button";
 import { getOwnerAnalytics } from "@/lib/analytics/data";
@@ -230,9 +231,6 @@ async function OwnerDashboardContent() {
   ].filter((task): task is NonNullable<typeof task> => Boolean(task));
 
   const analyticsData = analyticsResult.status === "ready" ? analyticsResult.data : null;
-  const maxRecentViews = analyticsData
-    ? analyticsData.dailyViews.slice(-14).reduce((m, p) => Math.max(m, p.views), 0)
-    : 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -398,42 +396,14 @@ async function OwnerDashboardContent() {
               </dl>
 
               <div className="lg:col-span-7">
-                {maxRecentViews === 0 ? (
-                  <p className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">
-                    No deduplicated listing views recorded yet. Views from prospective students appear here automatically.
-                  </p>
-                ) : (
-                  <div>
-                    <div
-                      role="img"
-                      aria-label={`Recent 14-day view trend, peak ${maxRecentViews} views per day`}
-                      className="flex h-16 items-end gap-1 rounded-xl border border-border/60 bg-muted/20 px-2 py-2"
-                    >
-                      {analyticsData.dailyViews.slice(-14).map((pt) => {
-                        const pct = pt.views > 0 ? Math.max(10, Math.round((pt.views / maxRecentViews) * 100)) : 0;
-                        return (
-                          <div
-                            key={pt.date}
-                            title={`${pt.date}: ${pt.views} ${pt.views === 1 ? "view" : "views"}`}
-                            className="flex h-full flex-1 flex-col items-center justify-end"
-                          >
-                            <div
-                              className={
-                                pt.views > 0
-                                  ? "w-full rounded-t bg-primary/80"
-                                  : "h-px w-full bg-border/60"
-                              }
-                              style={pt.views > 0 ? { height: `${pct}%` } : undefined}
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
-                      14-day view trend · peak {maxRecentViews}/day
-                    </p>
-                  </div>
-                )}
+                <PropertyPerformanceChart
+                  dailyViews={analyticsData.dailyViews}
+                  dailyInquiries={analyticsData.dailyInquiries}
+                  dailyVisits={analyticsData.dailyVisits}
+                  trackingStartedDate={analyticsData.trackingStartedDate}
+                  days={30}
+                  compact
+                />
               </div>
             </div>
           )}

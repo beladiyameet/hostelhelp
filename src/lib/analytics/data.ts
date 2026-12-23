@@ -9,6 +9,11 @@ export interface DailyViewPoint {
   views: number;
 }
 
+export interface DailyCountPoint {
+  date: string;
+  count: number;
+}
+
 export interface OwnerPropertyMetric {
   propertyId: string;
   title: string;
@@ -45,6 +50,10 @@ export interface OwnerAnalyticsPayload {
     inquiryCohort: number;
   };
   dailyViews: DailyViewPoint[];
+  /** Present once Migration 31 is applied; undefined on Migration 30 DBs. */
+  dailyInquiries?: DailyCountPoint[];
+  /** Present once Migration 31 is applied; undefined on Migration 30 DBs. */
+  dailyVisits?: DailyCountPoint[];
   properties: OwnerPropertyMetric[];
 }
 
