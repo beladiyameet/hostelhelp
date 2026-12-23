@@ -34,6 +34,12 @@ import {
 import { PropertyImageWithFallback } from "@/components/discovery/PropertyImageWithFallback";
 import { FormattedTimestamp } from "@/components/inquiries/FormattedTimestamp";
 import { InquiryStatusBadge } from "@/components/inquiries/InquiryStatusBadge";
+import { OwnerQuickRepliesBar } from "@/components/inquiries/OwnerQuickRepliesBar";
+import {
+  clearMessageDraft,
+  loadMessageDraft,
+  saveMessageDraft,
+} from "@/lib/inquiries/drafts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -129,7 +135,29 @@ export function ConversationThreadClient({
     useState<RealtimeConnectionState>("connecting");
 
   const [composerBody, setComposerBody] = useState<string>("");
+  const draftLoadedRef = useRef(false);
   const [sendError, setSendError] = useState<string | null>(null);
+
+  // Restore device-local unsent draft scoped to (currentUserId, conversationId) after hydration.
+  useEffect(() => {
+    if (draftLoadedRef.current) return;
+    draftLoadedRef.current = true;
+    const saved = loadMessageDraft(currentUserId, detail.id);
+    if (!saved) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setComposerBody(saved);
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUserId, detail.id]);
+
+  // Persist unsent draft text on change (cleared only after successful send).
+  useEffect(() => {
+    if (!draftLoadedRef.current) return;
+    saveMessageDraft(currentUserId, detail.id, composerBody);
+  }, [currentUserId, detail.id, composerBody]);
   const sending = useRef(false);
   const [isSending, startSendingTransition] = useTransition();
 
@@ -518,7 +546,8 @@ export function ConversationThreadClient({
           return;
         }
 
-        setComposerBody("");
+        setComposerBody((prev) => (prev === bodyToSend ? "" : prev));
+        clearMessageDraft(currentUserId, detail.id);
         setMessages((prev) => mergeMessageIntoTimeline(prev, res.data.message));
 
         setDetail((prev) => {
@@ -1024,6 +1053,20 @@ export function ConversationThreadClient({
                   <span>{sendError}</span>
                 </div>
               )}
+
+              {detail.viewerRole === "owner" ? (
+                <OwnerQuickRepliesBar
+                  onInsert={(tplBody) => {
+                    if (
+                      composerBody.trim().length > 0 &&
+                      !window.confirm("Replace your current draft with this quick reply?")
+                    ) {
+                      return;
+                    }
+                    setComposerBody(tplBody);
+                  }}
+                />
+              ) : null}
 
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1 space-y-1">

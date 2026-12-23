@@ -37,7 +37,10 @@ export function buildInquiryInboxHref(
   return query ? `${basePath}?${query}` : basePath;
 }
 
-export function filterInquiryInbox<T extends Pick<InquiryListItem, "status" | "unreadCount" | "property" | "initialMessage" | "roomOption">>(
+export function filterInquiryInbox<
+  T extends Pick<InquiryListItem, "status" | "unreadCount" | "property" | "initialMessage" | "roomOption"> &
+    Partial<Pick<InquiryListItem, "counterparty">>
+>(
   items: readonly T[],
   filters: InquiryInboxFilters,
 ): T[] {
@@ -45,8 +48,12 @@ export function filterInquiryInbox<T extends Pick<InquiryListItem, "status" | "u
   return items.filter((item) =>
     (filters.status === "all" || item.status === filters.status) &&
     (!filters.unreadOnly || (Number.isFinite(item.unreadCount) && item.unreadCount > 0)) &&
-    (!search || [item.property?.title, item.initialMessage, item.roomOption?.label]
-      .some((value) => value?.toLowerCase().includes(search))) &&
+    (!search || [
+      item.property?.title,
+      item.initialMessage,
+      item.roomOption?.label,
+      item.counterparty?.displayName,
+    ].some((value) => value?.toLowerCase().includes(search))) &&
     (filters.propertyId === "all" ||
       item.property?.id === filters.propertyId)
   );
