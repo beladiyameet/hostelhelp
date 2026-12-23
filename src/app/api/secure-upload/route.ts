@@ -2,7 +2,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { record } from "@/lib/security/record";
 import { inspectPdfStructure,inspectUpload,scanFile } from "@/lib/security/scan";
-export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store"};
 const failure=(message:string,status:number)=>Response.json({message},{status,headers});
 
