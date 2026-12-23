@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import type { DailyCountPoint, DailyViewPoint } from "@/lib/analytics/data";
+import {
+  computeIntegerYTicks,
+  formatChartAxisDate,
+  formatChartFullDate,
+  selectAxisTickIndices,
+} from "@/lib/analytics/chart-format";
 
 export type PerformanceMetric = "views" | "inquiries" | "visits";
 
@@ -42,22 +48,6 @@ const METRIC_META: Record<
   },
 };
 
-function formatShortDate(isoDate: string): string {
-  const parts = isoDate.split("-");
-  if (parts.length !== 3) return isoDate;
-  const year = Number(parts[0]);
-  const month = Number(parts[1]);
-  const day = Number(parts[2]);
-  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
-    return isoDate;
-  }
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, day)));
-}
-
 function pluralizeUnit(unit: string, count: number): string {
   if (count === 1) return unit;
   if (unit === "inquiry") return "inquiries";
@@ -82,7 +72,7 @@ export function PropertyPerformanceChart({
     (hasViews ? "views" : hasInquiries ? "inquiries" : hasVisits ? "visits" : "views");
 
   const [metric, setMetric] = useState<PerformanceMetric>(initialMetric);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [selection, setSelection] = useState<{ scope: string; index: number } | null>(null);
 
   const series: Array<{ date: string; value: number }> | null =
     metric === "views"
@@ -101,16 +91,25 @@ export function PropertyPerformanceChart({
       ? series.slice(-14)
       : series
     : null;
+
+  // Scope resets stale tooltip state automatically when metric, window, or data range changes.
+  const firstKey = displaySeries?.[0]?.date ?? "";
+  const lastKey = displaySeries?.[displaySeries.length - 1]?.date ?? "";
+  const selectionScope = `${metric}:${days}:${compact ? "c" : "f"}:${firstKey}:${lastKey}`;
+  const activeIndex =
+    selection && selection.scope === selectionScope ? selection.index : null;
+
   const total = displaySeries ? displaySeries.reduce((s, p) => s + p.value, 0) : 0;
   const peak = displaySeries ? displaySeries.reduce((m, p) => Math.max(m, p.value), 0) : 0;
-  const yMax = Math.max(1, peak);
+  const yTicks = computeIntegerYTicks(peak);
+  const yMax = yTicks[yTicks.length - 1] ?? 1;
 
   const width = 640;
-  const height = compact ? 130 : 210;
+  const height = compact ? 148 : 228;
   const padLeft = 36;
-  const padRight = 14;
-  const padTop = 14;
-  const padBottom = 26;
+  const padRight = 22;
+  const padTop = 18;
+  const padBottom = 30;
   const innerW = width - padLeft - padRight;
   const innerH = height - padTop - padBottom;
 
@@ -133,8 +132,22 @@ export function PropertyPerformanceChart({
 
   const activePoint =
     activeIndex !== null && points[activeIndex] ? points[activeIndex] : null;
-  const labelStep =
-    points.length <= 7 ? 1 : points.length <= 14 ? 3 : points.length <= 30 ? 5 : 15;
+
+  const desktopMaxLabels = compact
+    ? Math.min(5, points.length)
+    : points.length <= 7
+      ? 7
+      : 6;
+  const mobileMaxLabels = Math.min(3, points.length);
+  const desktopLabelSet = new Set(selectAxisTickIndices(points.length, desktopMaxLabels));
+  const mobileLabelSet = new Set(selectAxisTickIndices(points.length, mobileMaxLabels));
+
+  const hitColumnWidth =
+    points.length <= 1 ? innerW : innerW / Math.max(1, points.length - 1);
+
+  const tooltipLeftPct = activePoint
+    ? Math.min(82, Math.max(18, (activePoint.x / width) * 100))
+    : 50;
 
   return (
     <div className="space-y-3">
@@ -154,7 +167,7 @@ export function PropertyPerformanceChart({
                 aria-selected={isSelected}
                 onClick={() => {
                   setMetric(key);
-                  setActiveIndex(null);
+                  setSelection(null);
                 }}
                 className={
                   isSelected
@@ -176,19 +189,31 @@ export function PropertyPerformanceChart({
       </div>
 
       {displaySeries === null ? (
-        <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-6 text-center text-xs text-amber-950">
+        <div
+          className={
+            compact
+              ? "flex min-h-[164px] items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-6 text-center text-xs text-amber-950"
+              : "flex min-h-[244px] items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-6 text-center text-xs text-amber-950"
+          }
+        >
           Daily {meta.shortLabel.toLowerCase()} series activates after Migration 31 is applied.
           Listing views and aggregate KPIs remain available.
         </div>
       ) : total === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/25 px-4 py-6 text-center">
+        <div
+          className={
+            compact
+              ? "flex min-h-[164px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-4 py-6 text-center"
+              : "flex min-h-[244px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-4 py-6 text-center"
+          }
+        >
           <p className="text-sm font-medium text-foreground">
             No {meta.shortLabel.toLowerCase()} recorded in this window
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 max-w-md text-xs text-muted-foreground">
             {metric === "views"
               ? trackingStartedDate
-                ? `View tracking active since ${formatShortDate(trackingStartedDate)}. Owner and admin previews are excluded.`
+                ? `View tracking active since ${formatChartFullDate(trackingStartedDate)}. Owner and admin previews are excluded.`
                 : "View tracking has not recorded any eligible public visits yet. No historical views are fabricated."
               : metric === "inquiries"
                 ? `No new inquiries created during the last ${compact ? Math.min(days, 14) : days} days (IST).`
@@ -196,123 +221,184 @@ export function PropertyPerformanceChart({
           </p>
         </div>
       ) : (
-        <div className="relative rounded-xl border border-border/70 bg-muted/15 p-2 sm:p-3">
+        <div
+          className={
+            compact
+              ? "relative min-h-[164px] rounded-xl border border-border/70 bg-muted/15 px-2 pb-2 pt-3 sm:px-3"
+              : "relative min-h-[244px] rounded-xl border border-border/70 bg-muted/15 px-2 pb-2 pt-3 sm:px-3"
+          }
+          onMouseLeave={() => setSelection(null)}
+        >
           {activePoint ? (
             <div
               role="status"
               aria-live="polite"
-              className="mb-1.5 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 text-xs shadow-xs"
+              style={{ left: `${tooltipLeftPct}%` }}
+              className="pointer-events-none absolute top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-card px-2.5 py-1 text-xs shadow-sm"
             >
               <span className="font-semibold text-foreground">
-                {formatShortDate(activePoint.date)}
+                {formatChartFullDate(activePoint.date)}
               </span>
-              <span className="tabular-nums text-muted-foreground">
+              <span className="mx-1.5 text-muted-foreground">·</span>
+              <span className="tabular-nums text-foreground">
                 {activePoint.value} {pluralizeUnit(meta.unit, activePoint.value)}
               </span>
             </div>
           ) : (
-            <div className="mb-1.5 text-[11px] text-muted-foreground">
-              Hover, focus, or tap a data point to inspect daily values.
+            <div className="mb-1 text-[11px] text-muted-foreground">
+              Hover, focus, or tap any day to inspect values.
             </div>
           )}
 
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            role="img"
-            aria-label={`Property Performance line graph for ${meta.label}: ${total} total over ${displaySeries.length} days`}
-            className="h-auto w-full overflow-visible"
-          >
-            {/* Horizontal gridlines */}
-            {[0, 0.5, 1].map((ratio) => {
-              const y = padTop + innerH - ratio * innerH;
-              const val = Math.round(ratio * yMax);
-              return (
-                <g key={ratio}>
-                  <line
-                    x1={padLeft}
-                    y1={y}
-                    x2={width - padRight}
-                    y2={y}
-                    stroke="currentColor"
-                    strokeOpacity={0.12}
-                    strokeDasharray={ratio === 0 ? undefined : "3 3"}
+          <div className={activePoint ? "pt-6" : ""}>
+            <svg
+              viewBox={`0 0 ${width} ${height}`}
+              role="img"
+              aria-label={`Property Performance line graph for ${meta.label}: ${total} total over ${displaySeries.length} days`}
+              className="h-auto w-full select-none overflow-visible"
+            >
+              {/* Horizontal gridlines & unique integer Y-axis ticks */}
+              {yTicks.map((val) => {
+                const y = padTop + innerH - (val / yMax) * innerH;
+                return (
+                  <g key={val}>
+                    <line
+                      x1={padLeft}
+                      y1={y}
+                      x2={width - padRight}
+                      y2={y}
+                      stroke="currentColor"
+                      strokeOpacity={val === 0 ? 0.2 : 0.1}
+                      strokeDasharray={val === 0 ? undefined : "3 3"}
+                    />
+                    <text
+                      x={padLeft - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      fontSize={10.5}
+                      fill="currentColor"
+                      fillOpacity={0.68}
+                    >
+                      {val}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Area fill & line */}
+              {areaPath ? <path d={areaPath} fill={meta.fill} /> : null}
+              {linePath ? (
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke={meta.stroke}
+                  strokeWidth={2.25}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              ) : null}
+
+              {/* Vertical guide line on active point */}
+              {activePoint ? (
+                <line
+                  x1={activePoint.x}
+                  y1={padTop}
+                  x2={activePoint.x}
+                  y2={padTop + innerH}
+                  stroke={meta.stroke}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.25}
+                  strokeDasharray="3 3"
+                />
+              ) : null}
+
+              {/* Full-height invisible pointer hit strips (works on zero-count days too) */}
+              {points.map((pt) => {
+                const rectX = Math.max(padLeft, pt.x - hitColumnWidth / 2);
+                const rectW = Math.min(width - padRight - rectX, hitColumnWidth);
+                return (
+                  <rect
+                    key={`hit-${pt.date}`}
+                    x={rectX}
+                    y={padTop}
+                    width={Math.max(4, rectW)}
+                    height={innerH}
+                    fill="transparent"
+                    className="cursor-pointer"
+                    onMouseEnter={() => setSelection({ scope: selectionScope, index: pt.idx })}
+                    onClick={() =>
+                      setSelection(
+                        activeIndex === pt.idx ? null : { scope: selectionScope, index: pt.idx }
+                      )
+                    }
                   />
-                  <text
-                    x={padLeft - 6}
-                    y={y + 4}
-                    textAnchor="end"
-                    fontSize={10}
-                    fill="currentColor"
-                    fillOpacity={0.65}
-                  >
-                    {val}
-                  </text>
-                </g>
-              );
-            })}
+                );
+              })}
 
-            {/* Area fill & line */}
-            {areaPath ? <path d={areaPath} fill={meta.fill} /> : null}
-            {linePath ? (
-              <path
-                d={linePath}
-                fill="none"
-                stroke={meta.stroke}
-                strokeWidth={2.25}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            ) : null}
-
-            {/* Interactive data points */}
-            {points.map((pt) => {
-              const isActive = activeIndex === pt.idx;
-              return (
-                <g key={pt.date}>
+              {/* Visible & keyboard-focusable data points */}
+              {points.map((pt) => {
+                const isActive = activeIndex === pt.idx;
+                return (
                   <circle
+                    key={pt.date}
                     cx={pt.x}
                     cy={pt.y}
-                    r={isActive ? 5 : pt.value > 0 ? 3.25 : 2}
+                    r={isActive ? 5.25 : pt.value > 0 ? 3.25 : 2}
                     fill={isActive || pt.value > 0 ? meta.stroke : "#ffffff"}
                     stroke={meta.stroke}
-                    strokeWidth={1.5}
+                    strokeWidth={isActive ? 2 : 1.5}
                     tabIndex={0}
                     role="button"
-                    aria-label={`${formatShortDate(pt.date)}: ${pt.value} ${pluralizeUnit(meta.unit, pt.value)}`}
-                    onMouseEnter={() => setActiveIndex(pt.idx)}
-                    onMouseLeave={() => setActiveIndex(null)}
-                    onFocus={() => setActiveIndex(pt.idx)}
-                    onBlur={() => setActiveIndex(null)}
-                    onClick={() => setActiveIndex(isActive ? null : pt.idx)}
+                    aria-label={`${formatChartFullDate(pt.date)}: ${pt.value} ${pluralizeUnit(meta.unit, pt.value)}`}
+                    onMouseEnter={() => setSelection({ scope: selectionScope, index: pt.idx })}
+                    onFocus={() => setSelection({ scope: selectionScope, index: pt.idx })}
+                    onBlur={() => setSelection(null)}
+                    onClick={() =>
+                      setSelection(
+                        activeIndex === pt.idx ? null : { scope: selectionScope, index: pt.idx }
+                      )
+                    }
                     className="cursor-pointer outline-none motion-safe:transition-[r]"
                   />
-                </g>
-              );
-            })}
+                );
+              })}
 
-            {/* X-axis date labels */}
-            {points.map((pt) =>
-              pt.idx % labelStep === 0 || pt.idx === points.length - 1 ? (
-                <text
-                  key={`lbl-${pt.date}`}
-                  x={pt.x}
-                  y={height - 6}
-                  textAnchor={
-                    pt.idx === 0
+              {/* Responsive X-axis labels (desktop vs mobile density, never overlapping) */}
+              {points.map((pt) => {
+                const showDesktop = desktopLabelSet.has(pt.idx);
+                const showMobile = mobileLabelSet.has(pt.idx);
+                if (!showDesktop && !showMobile) return null;
+                const visibilityClass =
+                  showMobile && showDesktop
+                    ? ""
+                    : showDesktop
+                      ? "hidden sm:inline"
+                      : "sm:hidden";
+                const anchor =
+                  points.length <= 1
+                    ? "middle"
+                    : pt.idx === 0
                       ? "start"
                       : pt.idx === points.length - 1
                         ? "end"
-                        : "middle"
-                  }
-                  fontSize={10}
-                  fill="currentColor"
-                  fillOpacity={0.65}
-                >
-                  {formatShortDate(pt.date)}
-                </text>
-              ) : null
-            )}
-          </svg>
+                        : "middle";
+                return (
+                  <text
+                    key={`lbl-${pt.date}`}
+                    x={pt.x}
+                    y={height - 8}
+                    textAnchor={anchor}
+                    fontSize={10.5}
+                    fill="currentColor"
+                    fillOpacity={0.7}
+                    className={visibilityClass}
+                  >
+                    {formatChartAxisDate(pt.date)}
+                  </text>
+                );
+              })}
+            </svg>
+          </div>
         </div>
       )}
 
@@ -323,7 +409,7 @@ export function PropertyPerformanceChart({
           </summary>
           <div className="mt-2 max-h-56 overflow-auto rounded-xl border border-border">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-muted/80 text-muted-foreground">
+              <thead className="sticky top-0 bg-muted/90 text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Date (IST)</th>
                   <th className="px-3 py-2 text-right font-semibold">{meta.label}</th>
@@ -332,7 +418,9 @@ export function PropertyPerformanceChart({
               <tbody className="divide-y divide-border">
                 {displaySeries.map((pt) => (
                   <tr key={pt.date}>
-                    <td className="px-3 py-1.5">{formatShortDate(pt.date)}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap">
+                      {formatChartFullDate(pt.date)}
+                    </td>
                     <td className="px-3 py-1.5 text-right tabular-nums">{pt.value}</td>
                   </tr>
                 ))}

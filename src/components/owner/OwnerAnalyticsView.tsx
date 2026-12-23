@@ -299,7 +299,7 @@ export function OwnerAnalyticsView({
         </article>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-xs lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
