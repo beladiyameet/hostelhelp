@@ -184,7 +184,7 @@ export function PropertyPerformanceChart({
         <span className="text-xs text-muted-foreground tabular-nums">
           {displaySeries === null
             ? "Migration 31 pending"
-            : `${total} ${pluralizeUnit(meta.unit, total)} · peak ${peak}/day`}
+            : `${compact ? `Last ${displaySeries.length}d · ` : ""}${total} ${pluralizeUnit(meta.unit, total)} · peak ${peak}/day`}
         </span>
       </div>
 
