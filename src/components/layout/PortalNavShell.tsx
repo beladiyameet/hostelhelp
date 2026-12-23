@@ -4,611 +4,322 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowUpRight,
-  Bell,
-  Building2,
-  CalendarClock,
-  ChevronDown,
-  Compass,
-  Heart,
-  LayoutDashboard,
-  LifeBuoy,
-  LogOut,
-  Mail,
-  Menu,
-  MessageSquare,
-  PlusCircle,
-  ShieldCheck,
-  X,
+  ArrowUpRight, Bell, Building2, CalendarClock, ChevronDown, Compass,
+  Heart, Layers2, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, MessageSquare,
+  PlusCircle, ShieldCheck, Star, X,
 } from "lucide-react";
 import { logoutAction } from "@/app/auth/actions";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { cn } from "@/lib/utils";
 
-export type PortalNavIconKey =
-  | "dashboard"
-  | "explore"
-  | "favourites"
-  | "inquiries"
-  | "visits"
-  | "properties"
-  | "add-property";
+const ICONS = {
+  dashboard: LayoutDashboard,
+  explore: Compass,
+  favourites: Heart,
+  inquiries: MessageSquare,
+  visits: CalendarClock,
+  reviews: Star,
+  properties: Building2,
+  "add-property": PlusCircle,
+};
 
 export interface PortalPrimaryNavItem {
   key: string;
   href: string;
   label: string;
-  icon: PortalNavIconKey;
+  icon: keyof typeof ICONS;
   badgeSlot?: React.ReactNode;
   matchPrefixes?: readonly string[];
   excludePrefixes?: readonly string[];
 }
 
+export interface PortalActivityItem extends PortalPrimaryNavItem {
+  description: string;
+}
+
 interface PortalNavShellProps {
-  role: "seeker" | "owner";
   roleLabel: string;
   displayName: string;
   email: string;
   activeTab: string;
   navAriaLabel: string;
   primaryItems: PortalPrimaryNavItem[];
+  activityItems: PortalActivityItem[];
+  primaryAction: PortalPrimaryNavItem;
+  activityBadgeSlot?: React.ReactNode;
   notificationsHref: "/dashboard/notifications" | "/owner/notifications";
   supportHref: "/dashboard/support" | "/owner/support";
   notificationBadgeSlot?: React.ReactNode;
   realtimeListenerSlot?: React.ReactNode;
 }
 
-const ICON_MAP: Record<PortalNavIconKey, typeof LayoutDashboard> = {
-  dashboard: LayoutDashboard,
-  explore: Compass,
-  favourites: Heart,
-  inquiries: MessageSquare,
-  visits: CalendarClock,
-  properties: Building2,
-  "add-property": PlusCircle,
-};
+const control = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg motion-safe:transition-colors focus-visible:hh-keyboard-focus";
+const navLink = cn(control, "relative whitespace-nowrap px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground xl:px-3.5");
+const navActive = "font-semibold text-primary after:absolute after:inset-x-2.5 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-primary forced-colors:after:bg-[LinkText]";
+const button = cn(control, "min-w-11 cursor-pointer border border-input bg-card text-foreground hover:bg-muted");
+const selected = "border-primary/40 bg-secondary text-secondary-foreground";
+const action = cn(control, "whitespace-nowrap bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover");
+const itemLink = "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium motion-safe:transition-colors focus-visible:hh-keyboard-focus";
+const panel = "hh-dropdown-in absolute z-10 top-full mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 shadow-lg shadow-brand-strong/8";
 
-function isRouteActive(
-  item: PortalPrimaryNavItem,
-  activeTab: string,
-  pathname: string | null
-): boolean {
-  if (item.key === activeTab) return true;
-  if (!pathname) return false;
-  if (
-    item.excludePrefixes?.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-    )
-  ) {
-    return false;
-  }
-  if (item.matchPrefixes) {
-    return item.matchPrefixes.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-    );
-  }
-  return pathname === item.href;
-}
-
-/**
- * Shared accessible sticky navigation shell for Seeker and Owner portals.
- * Keeps top-level navigation focused (4 primary links + direct notifications +
- * grouped account/support menu) and replaces mobile horizontal scrolling with a
- * clean grouped drawer.
- */
 export function PortalNavShell({
-  role,
   roleLabel,
   displayName,
   email,
   activeTab,
   navAriaLabel,
   primaryItems,
+  activityItems,
+  primaryAction,
+  activityBadgeSlot,
   notificationsHref,
   supportHref,
   notificationBadgeSlot,
   realtimeListenerSlot,
 }: PortalNavShellProps) {
   const pathname = usePathname();
-  const isOwner = role === "owner";
   const [openMenu, setOpenMenu] = useState<{
-    kind: "account" | "mobile";
+    kind: "activity" | "account" | "mobile";
     path: string | null;
   } | null>(null);
+  const openKind = openMenu?.path === pathname ? openMenu.kind : null;
+  const activityId = useId();
+  const accountId = useId();
+  const mobileId = useId();
+  const activityTrigger = useRef<HTMLButtonElement>(null);
+  const accountTrigger = useRef<HTMLButtonElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  const activityPanel = useRef<HTMLUListElement>(null);
+  const accountPanel = useRef<HTMLDivElement>(null);
+  const mobilePanel = useRef<HTMLElement>(null);
 
-  const accountMenuOpen =
-    openMenu?.kind === "account" && openMenu.path === pathname;
-  const mobileMenuOpen =
-    openMenu?.kind === "mobile" && openMenu.path === pathname;
+  function toggle(kind: NonNullable<typeof openMenu>["kind"]) {
+    setOpenMenu(openKind === kind ? null : { kind, path: pathname });
+  }
 
-  const accountMenuId = useId();
-  const mobileDrawerId = useId();
-  const accountContainerRef = useRef<HTMLDivElement | null>(null);
-  const accountTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
-
-  const isNotificationsActive =
-    activeTab === "notifications" ||
-    pathname === notificationsHref ||
-    Boolean(pathname?.startsWith(`${notificationsHref}/`));
-
-  const isSupportActive =
-    activeTab === "support" ||
-    pathname === supportHref ||
-    Boolean(pathname?.startsWith(`${supportHref}/`));
+  function close() {
+    setOpenMenu(null);
+  }
 
   useEffect(() => {
-    if (!accountMenuOpen) return;
+    if (!openKind) return;
 
-    const handlePointerDown = (event: MouseEvent) => {
-      if (
-        accountContainerRef.current &&
-        !accountContainerRef.current.contains(event.target as Node)
-      ) {
+    const trigger = { activity: activityTrigger, account: accountTrigger, mobile: mobileTrigger }[openKind];
+    const menu = { activity: activityPanel, account: accountPanel, mobile: mobilePanel }[openKind];
+    const dismissOutside = (event: PointerEvent | FocusEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !menu.current?.contains(target) && !trigger.current?.contains(target)) {
         setOpenMenu(null);
       }
     };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && trigger.current?.getClientRects().length) {
         event.preventDefault();
         setOpenMenu(null);
-        accountTriggerRef.current?.focus();
+        trigger.current.focus();
       }
     };
 
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    const desktop = window.matchMedia("(min-width: 70rem)");
+    const dismissOnResize = () => {
+      if (openKind !== "account") setOpenMenu(null);
+    };
+    desktop.addEventListener("change", dismissOnResize);
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      desktop.removeEventListener("change", dismissOnResize);
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
     };
-  }, [accountMenuOpen]);
+  }, [openKind]);
 
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
+  function matches(prefix: string) {
+    return pathname === prefix || Boolean(pathname?.startsWith(prefix + "/"));
+  }
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpenMenu(null);
-        mobileToggleRef.current?.focus();
-      }
-    };
+  function isActive(item: PortalPrimaryNavItem) {
+    if (item.excludePrefixes?.some(matches)) return false;
+    return activeTab === item.key || pathname === item.href || Boolean(item.matchPrefixes?.some(matches));
+  }
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [mobileMenuOpen]);
+  function renderLink(item: PortalPrimaryNavItem, className: string) {
+    const Icon = ICONS[item.icon];
+    const active = isActive(item);
+    return (
+      <Link href={item.href} aria-current={active ? "page" : undefined} onClick={close} className={className}>
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span>{item.label}</span>
+      </Link>
+    );
+  }
 
-  const initialLetter = displayName.trim().slice(0, 1).toUpperCase() || "H";
+  function renderActivityItems() {
+    return activityItems.map((item) => {
+      const Icon = ICONS[item.icon];
+      const active = isActive(item);
+      return (
+        <li key={item.key} className="not-first:border-t not-first:border-border/70 not-first:pt-1 [&:not(:last-child)]:pb-1">
+          <Link
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            onClick={close}
+            className={cn(itemLink, "items-start", active ? "bg-secondary text-secondary-foreground" : "text-foreground hover:bg-decorative-accent")}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-decorative-accent text-primary">
+              <Icon className="size-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 space-y-0.5">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">{item.label}{item.badgeSlot}</span>
+              <span className="block text-xs leading-4 font-normal text-muted-foreground">{item.description}</span>
+            </span>
+          </Link>
+        </li>
+      );
+    });
+  }
+
+  const accountLinks = [
+    { href: supportHref, label: "My Support Requests", icon: LifeBuoy, active: activeTab === "support" || matches(supportHref) },
+    { href: "/account/security", label: "Account security", icon: ShieldCheck, active: matches("/account/security") },
+    { href: "/contact", label: "Contact HostelHelp", icon: Mail },
+    { href: "/", label: "Public Site", icon: Compass },
+  ];
+  const notificationsActive = activeTab === "notifications" || matches(notificationsHref);
+  const actionClass = cn(action, isActive(primaryAction) && "bg-primary-pressed");
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-card">
       {realtimeListenerSlot}
+      <div className="hh-shell-container flex h-16 items-center justify-between gap-2 min-[70rem]:grid min-[70rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[70rem]:gap-3">
+        <BrandLogo className="shrink-0 justify-self-start" onClick={close} />
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Left: Brand + 4 Prioritized Primary Links */}
-        <div className={cn("flex min-w-0 items-center gap-5", isOwner ? "min-[1100px]:gap-4 xl:gap-7" : "lg:gap-7")}>
-          <BrandLogo onClick={() => setOpenMenu(null)} />
+        <nav aria-label={navAriaLabel} className="hidden items-center gap-0.5 min-[70rem]:flex xl:gap-1.5">
+          {primaryItems.map((item) => (
+            <div key={item.key}>
+              {renderLink(item, cn(navLink, isActive(item) && navActive))}
+            </div>
+          ))}
+          <div className="relative">
+            <button
+              ref={activityTrigger}
+              type="button"
+              aria-expanded={openKind === "activity"}
+              aria-controls={openKind === "activity" ? activityId : undefined}
+              onClick={() => toggle("activity")}
+              className={cn(navLink, "cursor-pointer", activityItems.some(isActive) && navActive, openKind === "activity" && "bg-decorative-accent text-brand-strong")}
+            >
+              <Layers2 className="size-4 shrink-0" aria-hidden="true" />
+              Activity
+              <ChevronDown aria-hidden="true" className={cn("size-3.5 shrink-0 motion-safe:transition-transform", openKind === "activity" && "rotate-180")} />
+              {activityBadgeSlot && (
+                <span className={cn("absolute -top-1 -end-1", openKind === "activity" && "hidden")}>
+                  {activityBadgeSlot}
+                </span>
+              )}
+            </button>
+            {openKind === "activity" && (
+              <ul ref={activityPanel} id={activityId} className={cn(panel, "left-0 w-72")}>
+                {renderActivityItems()}
+              </ul>
+            )}
+          </div>
+        </nav>
 
-          <nav
-            aria-label={navAriaLabel}
-            className={cn("hidden items-center gap-1", isOwner ? "min-[1100px]:flex" : "lg:flex")}
-          >
-            {primaryItems.map((item) => {
-              const Icon = ICON_MAP[item.icon];
-              const isActive = isRouteActive(item, activeTab, pathname);
-              const isCtaItem = item.icon === "add-property";
-
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isOwner ? "px-2 xl:px-3" : "px-3",
-                    isCtaItem
-                      ? isActive
-                        ? "bg-primary-pressed text-primary-foreground shadow-2xs"
-                        : "bg-primary text-primary-foreground shadow-2xs hover:bg-primary-hover"
-                      : isActive
-                        ? "bg-secondary font-semibold text-secondary-foreground"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      isCtaItem ? "text-primary-foreground" : "text-primary"
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span>{item.label}</span>
-                  {item.badgeSlot}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Right: Direct Notifications Bell + Grouped Account & Support Menu */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center justify-self-end gap-1.5 sm:gap-2">
+          <div className="hidden min-[70rem]:block">{renderLink(primaryAction, actionClass)}</div>
           <Link
             href={notificationsHref}
-            aria-label="Notifications"
-            aria-current={isNotificationsActive ? "page" : undefined}
-            className={cn(
-              "relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-3",
-              isOwner ? "min-[1100px]:h-10" : "lg:h-10",
-              isNotificationsActive
-                ? "border-primary/40 bg-secondary text-secondary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted"
-            )}
+            aria-current={notificationsActive ? "page" : undefined}
+            onClick={close}
+            className={cn(button, "relative px-2.5", notificationsActive && selected)}
           >
-            <Bell className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className={cn("sr-only text-xs font-semibold", isOwner ? "xl:not-sr-only" : "lg:not-sr-only")}>
-              Notifications
-            </span>
-            {notificationBadgeSlot}
+            <Bell className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="sr-only">Notifications</span>
+            <span className="empty:hidden absolute -top-1 -end-1">{notificationBadgeSlot}</span>
           </Link>
 
-          {/* Desktop Grouped Account & Support Disclosure */}
-          <div
-            ref={accountContainerRef}
-            className={cn("relative hidden", isOwner ? "min-[1100px]:block" : "lg:block")}
-            onBlur={(event) => {
-              if (
-                !event.currentTarget.contains(event.relatedTarget as Node | null)
-              ) {
-                setOpenMenu((prev) =>
-                  prev?.kind === "account" ? null : prev
-                );
-              }
-            }}
-          >
+          <div className="relative">
             <button
-              ref={accountTriggerRef}
+              ref={accountTrigger}
               type="button"
-              aria-label={isOwner ? displayName + " account and support" : undefined}
-              aria-expanded={accountMenuOpen}
-              aria-controls={accountMenuId}
-              onClick={() =>
-                setOpenMenu((prev) =>
-                  prev?.kind === "account" && prev.path === pathname
-                    ? null
-                    : { kind: "account", path: pathname }
-                )
-              }
-              className={cn(
-                "inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                accountMenuOpen || isSupportActive
-                  ? "border-primary/40 bg-secondary text-secondary-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted"
-              )}
+              aria-label={displayName + " account and support"}
+              aria-expanded={openKind === "account"}
+              aria-controls={openKind === "account" ? accountId : undefined}
+              onClick={() => toggle("account")}
+              className={cn(button, "px-2 min-[70rem]:px-2.5", (openKind === "account" || accountLinks[0].active) && selected)}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                {initialLetter}
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground" aria-hidden="true">
+                {displayName.trim().slice(0, 1).toUpperCase() || "H"}
               </span>
-              <span className={cn("max-w-[130px] truncate text-xs font-semibold", isOwner && "hidden xl:block")}>
-                {displayName}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "h-3.5 w-3.5 text-muted-foreground transition-transform",
-                  accountMenuOpen && "rotate-180"
-                )}
-                aria-hidden="true"
-              />
+              <ChevronDown aria-hidden="true" className={cn("hidden size-3.5 shrink-0 motion-safe:transition-transform min-[70rem]:block", openKind === "account" && "rotate-180")} />
             </button>
-
-            {accountMenuOpen ? (
-              <div
-                id={accountMenuId}
-                aria-label={`${roleLabel} account and support links`}
-                className="hh-dropdown-in absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-border bg-card p-2 shadow-lg"
-              >
+            {openKind === "account" && (
+              <div ref={accountPanel} id={accountId} className={cn(panel, "-right-12 w-64 max-w-[calc(100vw-2rem)] origin-top-right min-[70rem]:right-0")}>
                 <div className="border-b border-border/80 px-3 py-2.5">
-                  <p className="truncate text-xs font-bold text-foreground">
-                    {displayName}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                    {roleLabel} · {email}
-                  </p>
+                  <p className="break-words text-sm font-semibold text-foreground">{displayName}</p>
+                  <p className="mt-0.5 break-all text-xs text-muted-foreground">{roleLabel} · {email}</p>
                 </div>
-
-                <ul className="space-y-0.5 py-1.5">
-                  <li>
-                    <Link
-                      href={supportHref}
-                      aria-current={isSupportActive ? "page" : undefined}
-                      onClick={() => setOpenMenu(null)}
-                      className={cn(
-                        "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        isSupportActive
-                          ? "bg-secondary font-semibold text-secondary-foreground"
-                          : "text-foreground hover:bg-muted"
-                      )}
-                    >
-                      <span className="flex items-center gap-2">
-                        <LifeBuoy
-                          className="h-4 w-4 text-primary"
-                          aria-hidden="true"
-                        />
-                        <span>My Support Requests</span>
-                      </span>
-                    </Link>
-                  </li>
-
-                  <li>
-                    <Link
-                      href="/account/security"
-                      aria-current={pathname === "/account/security" ? "page" : undefined}
-                      onClick={() => setOpenMenu(null)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        pathname === "/account/security"
-                          ? "bg-secondary font-semibold text-secondary-foreground"
-                          : "text-foreground hover:bg-muted"
-                      )}
-                    >
-                      <ShieldCheck
-                        className="h-4 w-4 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      <span>Account security</span>
-                    </Link>
-                  </li>
-
-                  <li>
-                    <Link
-                      href="/contact"
-                      onClick={() => setOpenMenu(null)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span>Contact HostelHelp</span>
-                    </Link>
-                  </li>
-
-                  <li>
-                    <Link
-                      href="/"
-                      onClick={() => setOpenMenu(null)}
-                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Compass
-                          className="h-4 w-4 text-primary"
-                          aria-hidden="true"
-                        />
-                        <span>Public Site</span>
-                      </span>
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
+                <ul className="py-1">
+                  {accountLinks.map(({ href, label, icon: Icon, active }) => (
+                    <li key={href}>
+                      <Link href={href} aria-current={active ? "page" : undefined} onClick={close} className={cn(itemLink, active ? "bg-secondary text-secondary-foreground" : "hover:bg-muted")}>
+                        <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                        <span>{label}</span>
+                        {href === "/" && <ArrowUpRight className="ms-auto size-3.5 text-muted-foreground" aria-hidden="true" />}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
-
-                <div className="border-t border-border/80 pt-1.5">
-                  <form data-signout="" action={logoutAction}>
-                    <button
-                      type="submit"
-                      className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      <span>Sign Out</span>
-                    </button>
-                  </form>
-                </div>
+                <form data-signout="" action={logoutAction} className="border-t border-border/80 pt-1">
+                  <button type="submit" className={cn(itemLink, "w-full cursor-pointer text-left hover:bg-red-50 hover:text-red-700")}>
+                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                    Sign Out
+                  </button>
+                </form>
               </div>
-            ) : null}
+            )}
           </div>
 
-          {/* Mobile & Tablet Menu Toggle (no horizontal scrolling) */}
           <button
-            ref={mobileToggleRef}
+            ref={mobileTrigger}
             type="button"
-            aria-expanded={mobileMenuOpen}
-            aria-controls={mobileDrawerId}
-            aria-label={
-              mobileMenuOpen
-                ? `Close ${roleLabel} menu`
-                : `Open ${roleLabel} menu`
-            }
-            onClick={() =>
-              setOpenMenu((prev) =>
-                prev?.kind === "mobile" && prev.path === pathname
-                  ? null
-                  : { kind: "mobile", path: pathname }
-              )
-            }
-            className={cn(
-              "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isOwner ? "min-[1100px]:hidden" : "lg:hidden"
-            )}
+            aria-expanded={openKind === "mobile"}
+            aria-controls={openKind === "mobile" ? mobileId : undefined}
+            aria-label={openKind === "mobile" ? "Close navigation" : "Open navigation"}
+            onClick={() => toggle("mobile")}
+            className={cn(button, "min-[70rem]:hidden")}
           >
-            {mobileMenuOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            )}
+            {openKind === "mobile" ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      {/* Grouped Vertical Mobile & Tablet Navigation Drawer */}
-      {mobileMenuOpen ? (
-        <div
-          id={mobileDrawerId}
-          className={cn(
-            "max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card px-4 py-4 shadow-md",
-            isOwner ? "min-[1100px]:hidden" : "lg:hidden"
-          )}
+      {openKind === "mobile" && (
+        <nav
+          ref={mobilePanel}
+          id={mobileId}
+          aria-label={navAriaLabel}
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card shadow-md min-[70rem]:hidden"
         >
-          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/40 px-3 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-foreground">
-                {displayName}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {roleLabel} · {email}
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-              {roleLabel}
-            </span>
-          </div>
-
-          <nav
-            aria-label={`${navAriaLabel} (Mobile)`}
-            className="space-y-4"
-          >
-            <div>
-              <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Workspace
-              </p>
-              <div className="flex flex-col gap-1">
-                {primaryItems.map((item) => {
-                  const Icon = ICON_MAP[item.icon];
-                  const isActive = isRouteActive(item, activeTab, pathname);
-                  return (
-                    <Link
-                      key={item.key}
-                      href={item.href}
-                      aria-current={isActive ? "page" : undefined}
-                      onClick={() => setOpenMenu(null)}
-                      className={cn(
-                        "flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        isActive
-                          ? "bg-secondary font-semibold text-secondary-foreground"
-                          : "text-foreground hover:bg-muted"
-                      )}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon
-                          className="h-4 w-4 shrink-0 text-primary"
-                          aria-hidden="true"
-                        />
-                        <span>{item.label}</span>
-                      </span>
-                      {item.badgeSlot}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
+          <div className="hh-shell-container space-y-3 py-4">
+            <ul className="space-y-1">
+              {primaryItems.map((item) => (
+                <li key={item.key}>
+                  {renderLink(item, cn(itemLink, isActive(item) ? "bg-secondary text-secondary-foreground" : "hover:bg-muted"))}
+                </li>
+              ))}
+            </ul>
             <div className="border-t border-border/80 pt-3">
-              <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Support &amp; Account
-              </p>
-              <div className="flex flex-col gap-1">
-                <Link
-                  href={notificationsHref}
-                  aria-current={isNotificationsActive ? "page" : undefined}
-                  onClick={() => setOpenMenu(null)}
-                  className={cn(
-                    "flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isNotificationsActive
-                      ? "bg-secondary font-semibold text-secondary-foreground"
-                      : "text-foreground hover:bg-muted"
-                  )}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Bell
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <span>Notifications</span>
-                  </span>
-                  {notificationBadgeSlot}
-                </Link>
-
-                <Link
-                  href={supportHref}
-                  aria-current={isSupportActive ? "page" : undefined}
-                  onClick={() => setOpenMenu(null)}
-                  className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isSupportActive
-                      ? "bg-secondary font-semibold text-secondary-foreground"
-                      : "text-foreground hover:bg-muted"
-                  )}
-                >
-                  <LifeBuoy
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>My Support Requests</span>
-                </Link>
-
-                <Link
-                  href="/account/security"
-                  aria-current={pathname === "/account/security" ? "page" : undefined}
-                  onClick={() => setOpenMenu(null)}
-                  className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    pathname === "/account/security"
-                      ? "bg-secondary font-semibold text-secondary-foreground"
-                      : "text-foreground hover:bg-muted"
-                  )}
-                >
-                  <ShieldCheck
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>Account security</span>
-                </Link>
-
-                <Link
-                  href="/contact"
-                  onClick={() => setOpenMenu(null)}
-                  className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Mail
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>Contact HostelHelp</span>
-                </Link>
-
-                <Link
-                  href="/"
-                  onClick={() => setOpenMenu(null)}
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Compass
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <span>Public Site</span>
-                  </span>
-                  <ArrowUpRight
-                    className="h-3.5 w-3.5 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </Link>
-
-                <form data-signout="" action={logoutAction} className="pt-1">
-                  <button
-                    type="submit"
-                    className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Sign Out</span>
-                  </button>
-                </form>
-              </div>
+              <p className="mb-1 px-3 text-xs font-semibold text-muted-foreground">Activity</p>
+              <ul>{renderActivityItems()}</ul>
             </div>
-          </nav>
-        </div>
-      ) : null}
+            {renderLink(primaryAction, cn(actionClass, "w-full"))}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

@@ -1,120 +1,136 @@
+import { Suspense } from 'react';
+import { connection } from 'next/server';
 import Link from "next/link";
-import { ArrowUpRight, Mail, MapPin } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Camera, Mail, MapPin, Play, Users } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 
-const FOOTER_LINK_CLASS =
-  "inline-flex min-w-0 items-center gap-1.5 rounded-sm text-sm leading-6 text-secondary motion-safe:transition-colors motion-safe:duration-200 motion-reduce:transition-none hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-strong";
+const links = [
+  { label: "Home", href: "/" },
+  { label: "Explore Stays", href: "/search" },
+  { label: "About Us", href: "/#why-hostelhelp" },
+  { label: "Contact Us", href: "/contact" },
+  { label: "List Your Property", href: "/owner/properties/new" },
+];
 
-/**
- * Site footer with HostelHelp branding, platform navigation, support links, and copyright.
- */
-export function Footer() {
+const cities = [
+  { label: "Surat", slug: "surat" },
+  { label: "Ahmedabad", slug: "ahmedabad" },
+  { label: "Vadodara", slug: "vadodara" },
+  { label: "Rajkot", slug: "rajkot" },
+  { label: "Gandhinagar", slug: "gandhinagar" },
+];
+
+const socialProfiles = [
+  { label: "Instagram", url: process.env.HOSTELHELP_INSTAGRAM_URL, hosts: ["instagram.com"], icon: Camera },
+  { label: "LinkedIn", url: process.env.HOSTELHELP_LINKEDIN_URL, hosts: ["linkedin.com"], icon: BriefcaseBusiness },
+  { label: "Facebook", url: process.env.HOSTELHELP_FACEBOOK_URL, hosts: ["facebook.com"], icon: Users },
+  { label: "YouTube", url: process.env.HOSTELHELP_YOUTUBE_URL, hosts: ["youtube.com"], icon: Play },
+];
+
+function getProfileUrl(value: string | undefined, hosts: string[]) {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, "");
+    if (url.protocol === "https:" && hosts.includes(host) && !url.port && !url.username && !url.password && url.pathname !== "/") {
+      return url.href;
+    }
+  } catch {
+    // An invalid configuration leaves the link hidden.
+  }
+
+  return null;
+}
+
+const supportEmail = "hostelhelp.support@gmail.com";
+const focusClass = "motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-strong";
+const linkClass = "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-sm py-1 text-sm leading-5 text-secondary hover:text-white " + focusClass;
+
+async function Copyright() {
+  await connection();
+  return <p>© {new Date().getUTCFullYear()} HostelHelp. All rights reserved.</p>;
+}
+
+export function Footer({ discovery = false }: { discovery?: boolean }) {
+  const configuredProfiles = socialProfiles.flatMap((profile) => {
+    const href = getProfileUrl(profile.url, profile.hosts);
+    return href ? [{ ...profile, href }] : [];
+  });
+
   return (
     <footer className="border-t border-brand-secondary bg-brand-strong text-secondary">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-9">
-        <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:gap-x-7 sm:gap-y-7 lg:grid-cols-12 lg:gap-8">
-          {/* A. Brand column */}
-          <div className="col-span-2 min-w-0 space-y-3 lg:col-span-5">
+      <div className="hh-shell-container py-7 sm:py-9">
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-8 xl:gap-12">
+          <div className="min-w-0 space-y-3">
             <BrandLogo invert />
-            <p className="max-w-sm text-sm leading-6 text-secondary">
-              Find a hostel that feels like home. Helping students and working
-              professionals discover hostels, PGs, and rental rooms across
-              Gujarat.
+            <p className="text-sm font-semibold text-white">Find your stay. Focus on your future.</p>
+            <p className="max-w-sm text-sm leading-6">
+              {discovery
+                ? "Verified student hostels, PGs, and rooms across Gujarat with transparent monthly rent, room options, and campus proximity."
+                : "Find a hostel that feels like home. Helping students and working professionals discover hostels, PGs, and rental rooms across Gujarat."}
             </p>
-            <div className="inline-flex max-w-full items-start gap-2 rounded-lg bg-white/8 px-3 py-1.5 text-xs font-medium leading-snug text-secondary sm:items-center">
-              <MapPin
-                className="h-3.5 w-3.5 shrink-0 text-secondary"
-                aria-hidden="true"
-              />
-              <span className="min-w-0">
-                Launching in Surat · Expanding across Gujarat
-              </span>
+            <div className="inline-flex max-w-full items-center gap-2 rounded-lg bg-white/8 px-3 py-1.5 text-xs font-medium">
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Launching in Surat · Expanding across Gujarat</span>
             </div>
           </div>
 
-          {/* B. Platform */}
-          <div className="min-w-0 lg:col-span-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
-              Platform
-            </h2>
-            <ul className="mt-3 space-y-1.5">
-              <li>
-                <Link href="/" className={FOOTER_LINK_CLASS}>
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link href="/search" className={FOOTER_LINK_CLASS}>
-                  Explore Stays
-                </Link>
-              </li>
-              <li>
-                <Link href="/#why-hostelhelp" className={FOOTER_LINK_CLASS}>
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/owner/properties/new"
-                  className={FOOTER_LINK_CLASS}
-                >
-                  List Your Property
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* C. Support */}
-          <div className="min-w-0 lg:col-span-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
-              Support
-            </h2>
-            <ul className="mt-3 space-y-1.5">
-              <li>
-                <Link href="/contact" className={FOOTER_LINK_CLASS}>
-                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Contact Us</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className={FOOTER_LINK_CLASS}>
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className={FOOTER_LINK_CLASS}>
-                  Privacy Policy
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* D. Community */}
-          <div className="col-span-2 min-w-0 lg:col-span-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
-              Community
-            </h2>
-            <p className="mt-3 text-[13px] leading-5 text-secondary">
-              Serving student corridors across Surat, Ahmedabad, Vadodara,
-              Rajkot, and Gandhinagar.
-            </p>
-            <div className="mt-4">
-              <Link
-                href="/#popular-cities"
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-sm font-medium text-white motion-safe:transition-colors motion-safe:duration-200 motion-reduce:transition-none hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-strong"
-              >
-                <span className="min-w-0">Explore Gujarat cities</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          <nav aria-label="Explore HostelHelp" className="grid min-w-0 grid-cols-2 gap-x-4 sm:gap-x-6">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white">Explore HostelHelp</h2>
+              <ul className="mt-1.5">
+                {links.map(({ href, label }) => (
+                  <li key={href}><Link href={href} className={linkClass}>{label}</Link></li>
+                ))}
+              </ul>
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white">Popular Cities</h2>
+              <ul className="mt-1.5">
+                {cities.map(({ label, slug }) => (
+                  <li key={slug}><Link href={"/search?city=" + slug} className={linkClass}>{label}</Link></li>
+                ))}
+              </ul>
+              <Link href="/#popular-cities" className={linkClass}>
+                <span>Explore Gujarat cities</span>
+                <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </div>
+          </nav>
+
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-white">Support &amp; Connect</h2>
+            <a href={"mailto:" + supportEmail} className={"mt-1.5 " + linkClass}>
+              <Mail className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere">{supportEmail}</span>
+            </a>
+            {configuredProfiles.length > 0 && (
+              <div className="mt-4">
+                <h3 className="text-sm font-semibold text-white">Follow Us</h3>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {configuredProfiles.map(({ label, href, icon: Icon }) => (
+                    <li key={label}>
+                      <a href={href} aria-label={label} title={label} className={"inline-flex size-11 items-center justify-center rounded-lg border border-white/20 hover:bg-white/10 hover:text-white " + focusClass}>
+                        <Icon className="size-4" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col items-start justify-between gap-2 border-t border-brand-secondary/75 pt-4 text-[11px] leading-5 text-secondary sm:flex-row sm:items-center sm:gap-4">
-          <p>© 2026 HostelHelp. All rights reserved.</p>
-          <p className="max-w-full sm:text-right">
-            Verified hostels, PGs, and student rentals across Gujarat.
-          </p>
+        <div className="mt-6 flex flex-col gap-2 border-t border-brand-secondary/75 pt-4 text-xs leading-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div>
+            <Suspense fallback={<p>© HostelHelp. All rights reserved.</p>}><Copyright /></Suspense>
+            <p>{discovery ? "HostelHelp Gujarat · Verified student accommodation discovery" : "Verified hostels, PGs, and student rentals across Gujarat."}</p>
+          </div>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-4">
+            <Link href="/terms" className={linkClass}>Terms and Conditions</Link>
+            <Link href="/privacy" className={linkClass}>Privacy Policy</Link>
+          </nav>
         </div>
       </div>
     </footer>

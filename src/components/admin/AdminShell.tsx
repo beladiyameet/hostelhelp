@@ -45,7 +45,7 @@ export function AdminShell({
 }: AdminShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const account = useRef<HTMLDetailsElement>(null);
-  const section = { overview: "Overview", properties: "Properties", queue: "Verification queue", users: "Users", reports: "Reports", support: "Support tickets", catalogs: "Catalogs", profile: "Admin profile", security: "Security Center" }[activeNav];
+  const section = { overview: "Overview", properties: "Properties", queue: "Verification queue", users: "Users", reports: "Reports", reviews: "Reviews & Trust", support: "Support tickets", catalogs: "Catalogs", profile: "Admin profile", security: "Security Center" }[activeNav];
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {

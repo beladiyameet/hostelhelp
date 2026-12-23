@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   DEFAULT_NOTIFICATIONS_PAGE_SIZE,
+  getNotificationTypeLabel,
   type NotificationEntityType,
   type NotificationType,
 } from "@/lib/notifications/constants";
@@ -19,6 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 export interface NotificationFeedItem {
   id: string;
   type: NotificationType;
+  typeLabel: string;
   title: string;
   body: string;
   entityType: NotificationEntityType | null;
@@ -264,6 +266,7 @@ export async function getUserNotifications(options?: {
 
     return {
       id: row.id,
+      typeLabel: getNotificationTypeLabel(safeType),
       type: safeType,
       title: row.title,
       body: row.body,

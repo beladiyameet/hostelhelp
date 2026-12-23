@@ -158,6 +158,16 @@ export function resolveNotificationHref(
       return viewerRole === "owner" ? "/owner/visits" : "/dashboard/visits";
     }
 
+    case "review_pending":
+      return null;
+    case "review_decision":
+    case "review_reply_published":
+      return viewerRole === "seeker" ? "/dashboard/reviews" : null;
+    case "review_published":
+      return viewerRole === "owner" ? "/owner/reviews" : null;
+    case "review_report_resolved":
+      return null;
+
     case "system": {
       if (viewerRole === "owner") {
         if (entityType === "support_ticket" && normalizedEntityId) {

@@ -20,7 +20,6 @@ import {
 import { FormattedTimestamp } from "@/components/inquiries/FormattedTimestamp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { NOTIFICATION_TYPE_LABELS } from "@/lib/notifications/constants";
 import type { NotificationFeedItem } from "@/lib/notifications/data";
 import { cn } from "@/lib/utils";
 
@@ -280,7 +279,6 @@ export function NotificationFeed({
         <ul className="space-y-3" aria-label="Notifications feed">
           {visibleItems.map((item) => {
             const isItemPending = pendingId === item.id;
-            const typeLabel = NOTIFICATION_TYPE_LABELS[item.type] ?? "Update";
 
             return (
               <li key={item.id}>
@@ -310,7 +308,7 @@ export function NotificationFeed({
                         )}
 
                         <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
-                          {typeLabel}
+                          {item.typeLabel}
                         </span>
 
                         <FormattedTimestamp

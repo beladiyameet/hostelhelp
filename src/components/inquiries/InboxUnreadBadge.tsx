@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 interface InboxUnreadBadgeProps {
   className?: string;
+  unreadOnly?: boolean;
 }
 
 /**
@@ -10,16 +11,16 @@ interface InboxUnreadBadgeProps {
  * alongside distinct Owner inquiries awaiting a first response (status = open).
  * Intended to be rendered inside a <Suspense fallback={null}> boundary.
  */
-export async function InboxUnreadBadge({ className }: InboxUnreadBadgeProps) {
+export async function InboxUnreadBadge({ className, unreadOnly = false }: InboxUnreadBadgeProps) {
   const { totalUnread, pendingResponseCount } = await getUnreadInboxCounts();
 
-  if (totalUnread <= 0 && pendingResponseCount <= 0) {
+  if (totalUnread <= 0 && (unreadOnly || pendingResponseCount <= 0)) {
     return null;
   }
 
   return (
     <span className={cn("inline-flex items-center gap-1", className)}>
-      {pendingResponseCount > 0 && (
+      {!unreadOnly && pendingResponseCount > 0 && (
         <span
           data-testid="inbox-pending-badge"
           title={`${pendingResponseCount} ${

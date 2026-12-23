@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ClipboardCheck,
   Flag,
+  Star,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -27,6 +28,7 @@ export type AdminNavKey =
   | "overview"
   | "properties"
   | "users"
+  | "reviews"
   | "reports"
   | "support"
   | "catalogs"
@@ -83,6 +85,7 @@ const ADMIN_NAV_GROUPS: {
         label: "Properties",
         icon: Building2,
       },
+      { key: "reviews", href: "/admin/reviews", label: "Reviews & Trust", icon: Star },
       {
         key: "reports",
         href: "/admin/reports",

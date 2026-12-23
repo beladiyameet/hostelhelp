@@ -30,7 +30,7 @@ export function diagnose(stage: Stage, start: number, error?: unknown, status?: 
   const result = classify(error, status);
   if (ms < 1000 && result === "ok" && !attempt) return;
   console.warn("[runtime]", {
-    time: new Date().toISOString(), stage, ms,
+    stage, ms,
     outcome: result === "ok" && empty ? "empty" : result,
     status: Number.isInteger(status) ? status : undefined,
     method: method && ["GET", "HEAD", "POST", "OPTIONS"].includes(method) ? method : undefined,

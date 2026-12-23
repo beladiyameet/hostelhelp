@@ -9,6 +9,11 @@ export const NOTIFICATION_TYPES = [
   "availability_alert",
   "visit_update",
   "visit_reminder",
+  "review_pending",
+  "review_decision",
+  "review_published",
+  "review_reply_published",
+  "review_report_resolved",
   "system",
 ] as const;
 
@@ -37,8 +42,17 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   availability_alert: "Availability Alert",
   visit_update: "Visit Update",
   visit_reminder: "Visit Reminder",
+  review_pending: "Review Moderation",
+  review_decision: "Review Update",
+  review_published: "New Property Review",
+  review_reply_published: "Owner Review Reply",
+  review_report_resolved: "Review Report Update",
   system: "Account Update",
 };
+
+export function getNotificationTypeLabel(type: NotificationType): string {
+  return NOTIFICATION_TYPE_LABELS[type];
+}
 
 export const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 20;
 export const MAX_NOTIFICATIONS_PAGE_SIZE = 50;
