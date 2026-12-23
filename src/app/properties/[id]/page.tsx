@@ -8,6 +8,7 @@ import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot
 import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySection";
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
+import { PropertyViewTracker } from "@/components/properties/PropertyViewTracker";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
 import { RoomAlertControls } from "@/components/properties/RoomAlertControls";
 import { ListingRating, PropertyReviews } from "@/components/reviews/PropertyReviews";
@@ -104,6 +105,7 @@ async function PropertyDetailContent({
 
   return (
     <>
+    <PropertyViewTracker propertyId={property.id} />
     <PropertyDetailExperience
       location={await publicLocation(property.id,new URL(safeSearchReturn,"http://localhost").searchParams.get("college"))}
       property={property}
