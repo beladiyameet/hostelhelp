@@ -123,6 +123,7 @@ export interface ConversationMessageItem {
   conversationId: string;
   senderId: string;
   body: string;
+  replyToMessageId?: string | null;
   isRead: boolean;
   readAt: string | null;
   createdAt: string;
@@ -804,7 +805,7 @@ export async function getConversationMessages(
 
   let query = supabase
     .from("messages")
-    .select("id, conversation_id, sender_id, body, is_read, read_at, created_at")
+    .select("id, conversation_id, sender_id, body, reply_to_message_id, is_read, read_at, created_at")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -831,6 +832,7 @@ export async function getConversationMessages(
     conversationId: row.conversation_id,
     senderId: row.sender_id,
     body: row.body,
+    replyToMessageId: (row as { reply_to_message_id?: string | null }).reply_to_message_id ?? null,
     isRead: row.is_read,
     readAt: row.read_at,
     createdAt: row.created_at,

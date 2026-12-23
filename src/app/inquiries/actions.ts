@@ -282,7 +282,7 @@ export async function createInquiryAction(
  * threads, and automatically transitions open -> responded on an Owner's first reply.
  */
 export async function sendMessageAction(
-  input: SendMessageInput | FormData
+  input: (SendMessageInput & { replyToMessageId?: string | null }) | FormData
 ): Promise<InquiryActionResult<SendMessageResult>> {
   const user = await getCurrentUser();
   if (!user) {
@@ -318,12 +318,27 @@ export async function sendMessageAction(
   }
 
   const { conversationId, body } = validation.data;
+  const rawReplyId =
+    input instanceof FormData
+      ? input.get("replyToMessageId")
+      : (input as { replyToMessageId?: unknown }).replyToMessageId;
+  const replyToMessageId =
+    typeof rawReplyId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawReplyId.trim())
+      ? rawReplyId.trim().toLowerCase()
+      : null;
+
   const supabase = await createClient();
 
-  const { data, error } = await supabase.rpc("send_conversation_message", {
-    p_conversation_id: conversationId,
-    p_body: body,
-  });
+  const { data, error } = replyToMessageId
+    ? await supabase.rpc("send_conversation_message_v2", {
+        p_conversation_id: conversationId,
+        p_body: body,
+        p_reply_to_message_id: replyToMessageId,
+      })
+    : await supabase.rpc("send_conversation_message", {
+        p_conversation_id: conversationId,
+        p_body: body,
+      });
 
   if (error) {
     return {
@@ -365,6 +380,7 @@ export async function sendMessageAction(
         conversationId: row.conversation_id,
         senderId: row.sender_id,
         body: row.body,
+        replyToMessageId: row.reply_to_message_id ?? replyToMessageId,
         isRead: Boolean(row.is_read),
         readAt: row.read_at ?? null,
         createdAt: row.created_at,

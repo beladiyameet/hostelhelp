@@ -21,9 +21,11 @@ import {
   ExternalLink,
   Loader2,
   MapPin,
+  Reply,
   Send,
   ShieldCheck,
   Users,
+  X,
 } from "lucide-react";
 import {
   loadOlderMessagesAction,
@@ -37,6 +39,7 @@ import { InquiryStatusBadge } from "@/components/inquiries/InquiryStatusBadge";
 import { OwnerQuickRepliesBar } from "@/components/inquiries/OwnerQuickRepliesBar";
 import {
   clearMessageDraft,
+  formatReplyExcerpt,
   loadMessageDraft,
   saveMessageDraft,
 } from "@/lib/inquiries/drafts";
@@ -135,6 +138,7 @@ export function ConversationThreadClient({
     useState<RealtimeConnectionState>("connecting");
 
   const [composerBody, setComposerBody] = useState<string>("");
+  const [replyTarget, setReplyTarget] = useState<ConversationMessageItem | null>(null);
   const draftLoadedRef = useRef(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -533,12 +537,14 @@ export function ConversationThreadClient({
     }
 
     const bodyToSend = check.data.body;
+    const replyIdToSend = replyTarget?.id ?? null;
     sending.current = true;
     startSendingTransition(async () => {
       try {
         const res = await sendMessageAction({
           conversationId: detail.id,
           body: bodyToSend,
+          replyToMessageId: replyIdToSend,
         });
 
         if (!res.ok) {
@@ -547,6 +553,7 @@ export function ConversationThreadClient({
         }
 
         setComposerBody((prev) => (prev === bodyToSend ? "" : prev));
+        setReplyTarget((prev) => (prev?.id === replyIdToSend ? null : prev));
         clearMessageDraft(currentUserId, detail.id);
         setMessages((prev) => mergeMessageIntoTimeline(prev, res.data.message));
 
@@ -959,6 +966,10 @@ export function ConversationThreadClient({
                       "Owner"
                     : detail.seekerProfile?.displayName ?? "Seeker";
 
+                const quotedMsg = msg.replyToMessageId
+                  ? messages.find((m) => m.id === msg.replyToMessageId) ?? null
+                  : null;
+
                 return (
                   <div
                     key={msg.id}
@@ -977,9 +988,34 @@ export function ConversationThreadClient({
                           : "rounded-bl-sm border border-border bg-card text-foreground"
                       )}
                     >
-                      <div className="mb-1 flex items-center gap-2 text-[11px] font-semibold opacity-85">
+                      <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold opacity-85">
                         <span>{senderLabel}</span>
+                        {detail.canSendMessages ? (
+                          <button
+                            type="button"
+                            onClick={() => setReplyTarget(msg)}
+                            aria-label={`Reply to ${senderLabel}`}
+                            className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] opacity-80 hover:opacity-100 cursor-pointer"
+                          >
+                            <Reply className="h-3 w-3" aria-hidden="true" />
+                            <span>Reply</span>
+                          </button>
+                        ) : null}
                       </div>
+                      {msg.replyToMessageId ? (
+                        <div
+                          className={cn(
+                            "mb-1.5 rounded-lg border-l-2 px-2.5 py-1 text-[11px]",
+                            isOwn
+                              ? "border-primary-foreground/60 bg-primary-foreground/10 text-primary-foreground/90"
+                              : "border-primary/50 bg-muted/60 text-muted-foreground"
+                          )}
+                        >
+                          {quotedMsg
+                            ? formatReplyExcerpt(quotedMsg.body)
+                            : "Quoted message unavailable"}
+                        </div>
+                      ) : null}
                       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                         {msg.body}
                       </p>
@@ -1053,6 +1089,35 @@ export function ConversationThreadClient({
                   <span>{sendError}</span>
                 </div>
               )}
+
+              {replyTarget ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-primary">
+                      Replying to{" "}
+                      {replyTarget.senderId === currentUserId
+                        ? "yourself"
+                        : replyTarget.senderId === detail.ownerId
+                          ? detail.ownerProfile?.hostDisplayName ??
+                            detail.ownerProfile?.displayName ??
+                            "Owner"
+                          : detail.seekerProfile?.displayName ?? "Seeker"}
+                      :
+                    </span>{" "}
+                    <span className="text-muted-foreground">
+                      {formatReplyExcerpt(replyTarget.body)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Cancel reply"
+                    onClick={() => setReplyTarget(null)}
+                    className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
 
               {detail.viewerRole === "owner" ? (
                 <OwnerQuickRepliesBar
