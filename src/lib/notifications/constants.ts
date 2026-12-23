@@ -14,6 +14,7 @@ export const NOTIFICATION_TYPES = [
   "review_published",
   "review_reply_published",
   "review_report_resolved",
+  "low_availability",
   "system",
 ] as const;
 
@@ -47,6 +48,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   review_published: "New Property Review",
   review_reply_published: "Owner Review Reply",
   review_report_resolved: "Review Report Update",
+  low_availability: "Low Availability",
   system: "Account Update",
 };
 

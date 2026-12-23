@@ -168,6 +168,14 @@ export function resolveNotificationHref(
     case "review_report_resolved":
       return null;
 
+    case "low_availability": {
+      if (viewerRole !== "owner") return null;
+      if (entityType === "property" && normalizedEntityId) {
+        return `/owner/properties/${normalizedEntityId}`;
+      }
+      return "/owner/analytics";
+    }
+
     case "system": {
       if (viewerRole === "owner") {
         if (entityType === "support_ticket" && normalizedEntityId) {
