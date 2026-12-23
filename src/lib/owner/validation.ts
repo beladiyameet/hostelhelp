@@ -83,7 +83,7 @@ export const PROPERTY_STATUS_META: Record<
     label: "Approved",
     toneClass: "border-emerald-200 bg-emerald-50 text-emerald-900",
     description:
-      "Verified and eligible to appear publicly. Availability and bed counts remain editable; material edits require moving back to Draft.",
+      "Verified and eligible to appear publicly. Total and available bed inventory remain editable live; material edits require moving back to Draft.",
   },
   rejected: {
     label: "Rejected",

@@ -13,11 +13,17 @@ import {
 import {
   deleteRoomOptionAction,
   saveRoomOptionAction,
+  updateRoomBedInventoryAction,
   type OwnerActionState,
 } from "@/app/owner/actions";
 import { Button } from "@/components/ui/button";
 import { formatInr } from "@/lib/utils";
 import type { OwnerRoomOption } from "@/lib/owner/data";
+import {
+  computeAdjustedAvailableBeds,
+  evaluateBedInventoryChange,
+  MAX_ROOM_TOTAL_BEDS,
+} from "@/lib/owner/inventory";
 import {
   getRoomTypeLabel,
   ROOM_TYPE_OPTIONS,
@@ -63,6 +69,22 @@ export function RoomOptionsManager({
     INITIAL_STATE
   );
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [inventoryRoom, setInventoryRoom] = useState<OwnerRoomOption | null>(null);
+  const [invTotal, setInvTotal] = useState("2");
+  const [invAvailable, setInvAvailable] = useState("2");
+  const [invIsAvailable, setInvIsAvailable] = useState(true);
+  const [makeAddedAvailable, setMakeAddedAvailable] = useState(true);
+  const [invState, invFormAction, isSavingInventory] = useActionState(
+    async (previous: OwnerActionState, form: FormData) => {
+      const result = await updateRoomBedInventoryAction(previous, form);
+      if (result.status === "success") {
+        setInventoryRoom(null);
+        notify(result.message || "Bed inventory updated");
+      }
+      return result;
+    },
+    INITIAL_STATE
+  );
   const [deleteFeedback, setDeleteFeedback] = useState<OwnerActionState>({
     status: "idle",
   });
@@ -156,6 +178,70 @@ export function RoomOptionsManager({
     }
   };
 
+  const openInventoryForm = (room: OwnerRoomOption) => {
+    if (submitting.current || isSaving || isSavingInventory) return;
+    setShowAddForm(false);
+    setEditingRoom(null);
+    setInventoryRoom(room);
+    setInvTotal(String(room.total_beds));
+    setInvAvailable(String(room.available_beds));
+    setInvIsAvailable(room.is_available);
+    setMakeAddedAvailable(true);
+  };
+
+  const handleInvTotalChange = (nextRaw: string) => {
+    setInvTotal(nextRaw);
+    if (!inventoryRoom) return;
+    const parsed = Number.parseInt(nextRaw, 10);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= MAX_ROOM_TOTAL_BEDS) {
+      const suggested = computeAdjustedAvailableBeds(
+        {
+          totalBeds: inventoryRoom.total_beds,
+          availableBeds: inventoryRoom.available_beds,
+          isAvailable: inventoryRoom.is_available,
+        },
+        parsed,
+        makeAddedAvailable
+      );
+      setInvAvailable(String(suggested));
+      setInvIsAvailable(suggested > 0);
+    }
+  };
+
+  const handleToggleAddedAvailable = (checked: boolean) => {
+    setMakeAddedAvailable(checked);
+    if (!inventoryRoom) return;
+    const parsed = Number.parseInt(invTotal, 10);
+    if (Number.isInteger(parsed) && parsed > inventoryRoom.total_beds) {
+      const suggested = computeAdjustedAvailableBeds(
+        {
+          totalBeds: inventoryRoom.total_beds,
+          availableBeds: inventoryRoom.available_beds,
+          isAvailable: inventoryRoom.is_available,
+        },
+        parsed,
+        checked
+      );
+      setInvAvailable(String(suggested));
+      setInvIsAvailable(suggested > 0);
+    }
+  };
+
+  const invPreview = inventoryRoom
+    ? evaluateBedInventoryChange(
+        {
+          totalBeds: inventoryRoom.total_beds,
+          availableBeds: inventoryRoom.available_beds,
+          isAvailable: inventoryRoom.is_available,
+        },
+        {
+          newTotalBeds: Number.parseInt(invTotal, 10),
+          newAvailableBeds: Number.parseInt(invAvailable, 10),
+          newIsAvailable: invIsAvailable,
+        }
+      )
+    : null;
+
   const handleConfirmDelete = (roomId: string) => {
     startDeleteTransition(async () => {
       const res = await deleteRoomOptionAction(propertyId, roomId);
@@ -190,17 +276,202 @@ export function RoomOptionsManager({
 
       {hasPendingVerification ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
-          Pending verification: new rooms and material room changes are locked,
-          but you may still adjust <strong>available beds</strong> and{" "}
-          <strong>availability</strong>.
+          Pending verification: new rooms and material room changes (including{" "}
+          <strong>total beds</strong>) are locked, but you may still adjust{" "}
+          <strong>available beds</strong> and <strong>availability</strong>.
         </div>
       ) : propertyStatus === "approved" ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-950">
-          Approved listing: you can update <strong>available beds</strong>,{" "}
-          <strong>availability</strong>, and display order live. Adding new
-          rooms or changing rent/room types requires moving the listing back to
-          Draft.
+          Approved listing: manage <strong>total and available bed inventory</strong>{" "}
+          live without losing approval. Adding new rooms or changing rent,
+          deposit, room type, or sharing capacity still requires moving the
+          listing back to Draft.
         </div>
+      ) : null}
+
+      {inventoryRoom ? (
+        <form
+          action={invFormAction}
+          className="space-y-4 rounded-2xl border border-primary/35 bg-card p-5 shadow-xs"
+        >
+          <input type="hidden" name="propertyId" value={propertyId} />
+          <input type="hidden" name="roomId" value={inventoryRoom.id} />
+          <input
+            type="hidden"
+            name="expectedTotalBeds"
+            value={String(inventoryRoom.total_beds)}
+          />
+          <input
+            type="hidden"
+            name="expectedAvailableBeds"
+            value={String(inventoryRoom.available_beds)}
+          />
+          <input
+            type="hidden"
+            name="expectedIsAvailable"
+            value={inventoryRoom.is_available ? "true" : "false"}
+          />
+          <input
+            type="hidden"
+            name="newIsAvailable"
+            value={invIsAvailable ? "true" : "false"}
+          />
+
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-bold text-foreground">
+                Manage Bed Inventory · {inventoryRoom.label}
+              </h4>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Sharing capacity ({inventoryRoom.sharing_capacity} bed/room) and
+                verified room specs remain locked. Unavailable beds are not
+                necessarily proven occupied.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isSavingInventory}
+              onClick={() => setInventoryRoom(null)}
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <dl className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-3 text-center text-xs">
+            <div>
+              <dt className="text-muted-foreground">Current total</dt>
+              <dd className="mt-0.5 text-base font-bold tabular-nums">
+                {inventoryRoom.total_beds}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Current available</dt>
+              <dd className="mt-0.5 text-base font-bold tabular-nums text-[#286050]">
+                {inventoryRoom.available_beds}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Marked unavailable</dt>
+              <dd className="mt-0.5 text-base font-bold tabular-nums">
+                {Math.max(0, inventoryRoom.total_beds - inventoryRoom.available_beds)}
+              </dd>
+            </div>
+          </dl>
+
+          {invState.status === "error" && invState.message ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{invState.message}</span>
+            </div>
+          ) : null}
+
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="inv-total-beds"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                New Total Beds (1–{MAX_ROOM_TOTAL_BEDS}) *
+              </label>
+              <input
+                id="inv-total-beds"
+                name="newTotalBeds"
+                type="number"
+                min={1}
+                max={MAX_ROOM_TOTAL_BEDS}
+                required
+                value={invTotal}
+                onChange={(e) => handleInvTotalChange(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="inv-available-beds"
+                className="mb-1 block text-xs font-semibold uppercase text-muted-foreground"
+              >
+                New Available Beds *
+              </label>
+              <input
+                id="inv-available-beds"
+                name="newAvailableBeds"
+                type="number"
+                min={0}
+                max={Number.parseInt(invTotal, 10) || undefined}
+                required
+                value={invAvailable}
+                onChange={(e) => setInvAvailable(e.target.value)}
+                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm tabular-nums"
+              />
+            </div>
+          </div>
+
+          {Number.parseInt(invTotal, 10) > inventoryRoom.total_beds ? (
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground">
+              <input
+                type="checkbox"
+                checked={makeAddedAvailable}
+                onChange={(e) => handleToggleAddedAvailable(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Make newly added beds available immediately</span>
+            </label>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={invIsAvailable}
+                onChange={(e) => setInvIsAvailable(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Available for Booking</span>
+            </label>
+
+            {invPreview && invPreview.valid ? (
+              <p className="text-xs font-semibold text-foreground tabular-nums">
+                Preview: {invPreview.newAvailableBeds}/{invPreview.newTotalBeds} available ·{" "}
+                {invPreview.newUnavailableBeds} unavailable
+              </p>
+            ) : invPreview && !invPreview.valid ? (
+              <p className="text-xs font-medium text-red-700">
+                {invPreview.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-border pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSavingInventory}
+              onClick={() => setInventoryRoom(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSavingInventory || Boolean(invPreview && !invPreview.valid)}
+            >
+              {isSavingInventory ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <span>Save Inventory</span>
+              )}
+            </Button>
+          </div>
+        </form>
       ) : null}
 
       {deleteFeedback.status === "error" && deleteFeedback.message ? (
@@ -595,17 +866,30 @@ export function RoomOptionsManager({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {!isArchived && propertyStatus !== "suspended" ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEditForm(room)}
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      <span>
-                        {materialLocked ? "Update Beds" : "Edit Room"}
-                      </span>
-                    </Button>
+                    <>
+                      {propertyStatus === "approved" && !hasPendingVerification && !isArchived && room.archived_at === null ? (
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={() => openInventoryForm(room)}
+                        >
+                          <BedDouble className="h-3.5 w-3.5" />
+                          <span>Manage Bed Inventory</span>
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEditForm(room)}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>
+                          {materialLocked ? "Update Beds" : "Edit Room"}
+                        </span>
+                      </Button>
+                    </>
                   ) : null}
 
                   {canDeleteThisRoom ? (

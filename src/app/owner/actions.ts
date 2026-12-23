@@ -16,6 +16,7 @@ import {
   type DbRoomType,
 } from "@/lib/owner/validation";
 import { sendPropertySubmittedEmails } from "@/lib/email/events";
+import { evaluateBedInventoryChange } from "@/lib/owner/inventory";
 
 export interface OwnerActionState {
   status: "idle" | "error" | "success";
@@ -551,6 +552,128 @@ export async function deleteDraftPropertyAction(
 
   revalidateOwnerPaths();
   redirect("/owner/properties?deleted=1");
+}
+
+/**
+ * Atomically updates total & available bed inventory on an existing room option
+ * via public.update_room_bed_inventory() (Migration 31). Preserves approval and
+ * all protected material room specifications.
+ */
+export async function updateRoomBedInventoryAction(
+  _prevState: OwnerActionState,
+  formData: FormData
+): Promise<OwnerActionState> {
+  const user = await requireRole(["owner"]);
+  const propertyId = String(formData.get("propertyId") ?? "").trim();
+  const roomId = String(formData.get("roomId") ?? "").trim();
+
+  const owned = await getOwnedPropertyRecord(propertyId, user.id);
+  if (!owned) {
+    return { status: "error", message: "Property not found." };
+  }
+  if (owned.archived_at !== null || owned.status === "suspended") {
+    return {
+      status: "error",
+      message: "Cannot modify bed inventory on an archived or suspended property.",
+    };
+  }
+  if (owned.status !== "approved" || owned.hasPendingVerification) {
+    return {
+      status: "error",
+      message:
+        "Live total-bed capacity updates are available for approved properties without pending verification. Use Edit Room or Update Beds instead.",
+    };
+  }
+  if (!isValidUuid(roomId)) {
+    return { status: "error", message: "Invalid room option identifier." };
+  }
+
+  const newTotalBeds = Number.parseInt(
+    String(formData.get("newTotalBeds") ?? ""),
+    10
+  );
+  const newAvailableBeds = Number.parseInt(
+    String(formData.get("newAvailableBeds") ?? ""),
+    10
+  );
+  const newIsAvailable = formData.get("newIsAvailable") === "true";
+
+  const expectedTotalBeds = Number.parseInt(
+    String(formData.get("expectedTotalBeds") ?? ""),
+    10
+  );
+  const expectedAvailableBeds = Number.parseInt(
+    String(formData.get("expectedAvailableBeds") ?? ""),
+    10
+  );
+  const expectedIsAvailable = formData.get("expectedIsAvailable") === "true";
+
+  if (
+    !Number.isInteger(expectedTotalBeds) ||
+    expectedTotalBeds < 1 ||
+    !Number.isInteger(expectedAvailableBeds) ||
+    expectedAvailableBeds < 0
+  ) {
+    return {
+      status: "error",
+      message: "Current inventory snapshot is missing. Refresh and try again.",
+    };
+  }
+
+  const check = evaluateBedInventoryChange(
+    {
+      totalBeds: expectedTotalBeds,
+      availableBeds: expectedAvailableBeds,
+      isAvailable: expectedIsAvailable,
+    },
+    {
+      newTotalBeds,
+      newAvailableBeds,
+      newIsAvailable,
+    }
+  );
+  if (!check.valid) {
+    return { status: "error", message: check.message };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_room_bed_inventory", {
+    p_property_id: propertyId,
+    p_room_option_id: roomId,
+    p_new_total_beds: check.newTotalBeds,
+    p_new_available_beds: check.newAvailableBeds,
+    p_new_is_available: check.newIsAvailable,
+    p_expected_total_beds: expectedTotalBeds,
+    p_expected_available_beds: expectedAvailableBeds,
+    p_expected_is_available: expectedIsAvailable,
+  });
+
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883" || error.code === "42P01") {
+      return {
+        status: "error",
+        message:
+          "Live total-bed capacity updates require Migration 31. You can still update available beds using the standard Update Beds form.",
+      };
+    }
+    if (error.code === "40001") {
+      return {
+        status: "error",
+        message:
+          "Bed inventory was updated in another session. Refresh the page and try again.",
+      };
+    }
+    return { status: "error", message: mapDbError(error.message) };
+  }
+
+  revalidateOwnerPaths(propertyId);
+  revalidatePath("/owner/analytics");
+  revalidatePath(`/properties/${propertyId}`);
+  revalidatePath("/search");
+  return {
+    status: "success",
+    message: `Bed inventory updated to ${check.newAvailableBeds}/${check.newTotalBeds} beds available.`,
+  };
 }
 
 /**
