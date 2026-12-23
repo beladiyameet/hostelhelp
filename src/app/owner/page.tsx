@@ -3,9 +3,12 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   BedDouble,
   Building2,
+  CalendarCheck,
   Clock,
+  Eye,
   ImageOff,
   MessageSquare,
   PlusCircle,
@@ -22,6 +25,7 @@ import { HostBrandForm } from "@/components/owner/HostBrandForm";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { PropertyStatusBadge } from "@/components/owner/PropertyStatusBadge";
 import { Button } from "@/components/ui/button";
+import { getOwnerAnalytics } from "@/lib/analytics/data";
 import { requireRole } from "@/lib/auth/session";
 import {
   getOwnerInquiryListResult,
@@ -29,14 +33,31 @@ import {
 } from "@/lib/inquiries/data";
 import { getOwnerDashboardOverview } from "@/lib/owner/data";
 import { getPropertyTypeLabel } from "@/lib/owner/validation";
+import { getMyPropertyVisits, type PropertyVisitItem } from "@/lib/visits/data";
+
+function summarizeOwnerVisits(items: PropertyVisitItem[], ownerId: string) {
+  const nowMs = Date.now();
+  const upcomingConfirmed = items.filter(
+    (v) => v.status === "confirmed" && new Date(v.scheduledEnd).getTime() >= nowMs
+  ).length;
+  const actionableRequests = items.filter(
+    (v) =>
+      v.status === "requested" ||
+      (v.status === "alternative_proposed" && v.proposedBy !== ownerId)
+  ).length;
+  return { upcomingConfirmed, actionableRequests };
+}
 
 async function OwnerDashboardContent() {
   const user = await requireRole(["owner"], "/owner");
-  const [overview, unreadCounts, recentInquiries] = await Promise.all([
-    getOwnerDashboardOverview(user.id),
-    getUnreadInboxCounts(),
-    getOwnerInquiryListResult({ limit: 5 }),
-  ]);
+  const [overview, unreadCounts, recentInquiries, visitsResult, analyticsResult] =
+    await Promise.all([
+      getOwnerDashboardOverview(user.id),
+      getUnreadInboxCounts(),
+      getOwnerInquiryListResult({ limit: 5 }),
+      getMyPropertyVisits(50),
+      getOwnerAnalytics(30, null),
+    ]);
   const { counts, properties } = overview;
   const operationalBeds = properties.reduce(
     (total, property) => total + property.operationalAvailableBeds,
@@ -49,17 +70,37 @@ async function OwnerDashboardContent() {
   const drafts = counts?.draft ?? 0;
   const rejected = counts?.rejected ?? 0;
   const pending = counts?.pending ?? 0;
+  const noAvailability = properties.filter(
+    (property) =>
+      property.status === "approved" &&
+      !property.archived_at &&
+      property.inventoryKnown &&
+      property.publicAvailableBeds === 0
+  ).length;
   const lowAvailability = properties.filter(
     (property) =>
-      property.inventoryKnown && property.publicAvailableBeds > 0 &&
+      property.inventoryKnown &&
+      property.publicAvailableBeds > 0 &&
       property.publicAvailableBeds <= 2
   ).length;
+  const incompleteListings = properties.filter(
+    (property) => !property.archived_at && property.completionMissing.length > 0
+  ).length;
 
-  const statCards = [
+  const visitsReady = visitsResult.status === "ready";
+  const visitSummary = visitsReady
+    ? summarizeOwnerVisits(visitsResult.items, user.id)
+    : null;
+  const upcomingConfirmedVisits = visitSummary?.upcomingConfirmed ?? null;
+  const actionableVisitRequests = visitSummary?.actionableRequests ?? null;
+
+  const primaryStats = [
     {
       label: "Properties",
       value: counts ? counts.total : null,
-      detail: counts ? `${counts.approved} approved${overview.portfolioComplete ? "" : " in loaded listings"}` : "Unavailable",
+      detail: counts
+        ? `${counts.approved} approved${overview.portfolioComplete ? "" : " in loaded listings"}`
+        : "Unavailable",
       href: "/owner/properties",
       icon: Building2,
       tint: "bg-[#eaf0f7] text-[#345570]",
@@ -67,7 +108,9 @@ async function OwnerDashboardContent() {
     {
       label: "Available beds",
       value: overview.inventoryComplete ? publicBeds : null,
-      detail: overview.inventoryComplete ? `${operationalBeds} in active inventory` : "Inventory unavailable",
+      detail: overview.inventoryComplete
+        ? `${operationalBeds} in active inventory`
+        : "Inventory unavailable",
       href: "/owner/properties?availability=available",
       icon: BedDouble,
       tint: "bg-[#e6f1ed] text-[#286050]",
@@ -82,10 +125,29 @@ async function OwnerDashboardContent() {
       icon: MessageSquare,
       tint: "bg-[#eeedf8] text-[#51447c]",
     },
+  ];
+
+  const secondaryStats = [
+    {
+      label: "Upcoming visits",
+      value: visitsReady ? upcomingConfirmedVisits : null,
+      detail: !visitsReady
+        ? "Visits unavailable"
+        : actionableVisitRequests && actionableVisitRequests > 0
+          ? `${actionableVisitRequests} awaiting response`
+          : "No pending requests",
+      href: "/owner/visits",
+      icon: CalendarCheck,
+      tint: "bg-[#e6f1ed] text-[#286050]",
+    },
     {
       label: "Pending review",
       value: counts ? counts.pending : null,
-      detail: counts ? overview.portfolioComplete ? "Awaiting admin review" : "In loaded listings" : "Unavailable",
+      detail: counts
+        ? overview.portfolioComplete
+          ? "Awaiting admin review"
+          : "In loaded listings"
+        : "Unavailable",
       href: "/owner/properties?status=pending",
       icon: Clock,
       tint: "bg-[#fbf1de] text-[#80560d]",
@@ -99,6 +161,38 @@ async function OwnerDashboardContent() {
           detail: "Required before a property can be submitted for verification.",
           href: "#owner-brand",
           label: "Set brand",
+        }
+      : null,
+    noAvailability > 0
+      ? {
+          title: `${noAvailability} approved ${noAvailability === 1 ? "listing has" : "listings have"} no available beds`,
+          detail: "Update room availability so students can discover and book visits.",
+          href: "/owner/properties?availability=unavailable",
+          label: "Update beds",
+        }
+      : null,
+    lowAvailability > 0
+      ? {
+          title: `${lowAvailability} ${lowAvailability === 1 ? "listing has" : "listings have"} low public availability`,
+          detail: "Only 1–2 eligible beds remain publicly available.",
+          href: "/owner/properties?availability=low",
+          label: "Check beds",
+        }
+      : null,
+    !unreadCounts.hasError && unreadCounts.totalUnread > 0
+      ? {
+          title: `${unreadCounts.totalUnread} unread ${unreadCounts.totalUnread === 1 ? "message" : "messages"}`,
+          detail: `Across ${unreadCounts.conversationsWithUnread} seeker ${unreadCounts.conversationsWithUnread === 1 ? "conversation" : "conversations"}.`,
+          href: "/owner/inquiries?unread=1",
+          label: "Open inbox",
+        }
+      : null,
+    visitsReady && actionableVisitRequests && actionableVisitRequests > 0
+      ? {
+          title: `${actionableVisitRequests} visit ${actionableVisitRequests === 1 ? "request" : "requests"} awaiting action`,
+          detail: "Accept, decline, or propose an alternative time slot.",
+          href: "/owner/visits",
+          label: "Review visits",
         }
       : null,
     drafts > 0
@@ -117,15 +211,28 @@ async function OwnerDashboardContent() {
           label: "Review",
         }
       : null,
-    lowAvailability > 0
+    pending > 0
       ? {
-          title: `${lowAvailability} ${lowAvailability === 1 ? "listing has" : "listings have"} low public availability`,
-          detail: "Only 1–2 eligible beds remain publicly available.",
-          href: "/owner/properties?availability=low",
-          label: "Check beds",
+          title: `${pending} ${pending === 1 ? "listing is" : "listings are"} pending verification`,
+          detail: "Material edits remain frozen until admin review completes.",
+          href: "/owner/properties?status=pending",
+          label: "View status",
+        }
+      : null,
+    incompleteListings > 0
+      ? {
+          title: `${incompleteListings} ${incompleteListings === 1 ? "listing has" : "listings have"} incomplete details`,
+          detail: "Complete missing descriptions, photos, amenities or location details.",
+          href: "/owner/analytics",
+          label: "View checklist",
         }
       : null,
   ].filter((task): task is NonNullable<typeof task> => Boolean(task));
+
+  const analyticsData = analyticsResult.status === "ready" ? analyticsResult.data : null;
+  const maxRecentViews = analyticsData
+    ? analyticsData.dailyViews.slice(-14).reduce((m, p) => Math.max(m, p.views), 0)
+    : 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -140,6 +247,7 @@ async function OwnerDashboardContent() {
               <p className="mt-2 text-sm text-foreground/75">Manage listings, beds, inquiries and verification.</p>
             </div>
             <div className="grid min-w-0 gap-2 sm:flex sm:flex-wrap lg:shrink-0">
+              <Button asChild variant="outline"><Link href="/owner/analytics"><BarChart3 className="size-4" aria-hidden="true" />View Performance</Link></Button>
               <Button asChild variant="outline"><Link href="/owner/properties">Manage properties</Link></Button>
               <Button asChild><Link href="/owner/properties/new"><PlusCircle className="size-4" aria-hidden="true" />Add property</Link></Button>
             </div>
@@ -161,28 +269,174 @@ async function OwnerDashboardContent() {
 
         <section
           aria-label="Owner dashboard statistics"
-          className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="space-y-3"
         >
-          {statCards.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Link
-                key={stat.label}
-                href={stat.href}
-                className="group grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5 rounded-2xl border border-border bg-card p-3 shadow-xs transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-2.5 sm:p-4"
-              >
-                <span className={"flex size-9 items-center justify-center rounded-xl " + stat.tint}>
-                  <Icon className="size-[18px]" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 text-sm font-semibold leading-tight">{stat.label}</span>
-                <span className="text-[28px] leading-none font-bold tabular-nums sm:col-span-3 sm:row-start-2 sm:mt-1">
-                  {stat.value ?? <span aria-label="Unavailable">—</span>}
-                </span>
-                <ArrowRight className="size-4 text-muted-foreground group-hover:text-primary sm:col-start-3 sm:row-start-1" aria-hidden="true" />
-                <span className="col-start-2 col-end-5 text-xs text-muted-foreground sm:col-span-3">{stat.detail}</span>
-              </Link>
-            );
-          })}
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {primaryStats.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className="group grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5 rounded-2xl border border-border bg-card p-3 shadow-xs transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-2.5 sm:p-4"
+                >
+                  <span className={"flex size-9 items-center justify-center rounded-xl " + stat.tint}>
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 text-sm font-semibold leading-tight">{stat.label}</span>
+                  <span className="text-[28px] leading-none font-bold tabular-nums sm:col-span-3 sm:row-start-2 sm:mt-1">
+                    {stat.value ?? <span aria-label="Unavailable">—</span>}
+                  </span>
+                  <ArrowRight className="size-4 text-muted-foreground group-hover:text-primary sm:col-start-3 sm:row-start-1" aria-hidden="true" />
+                  <span className="col-start-2 col-end-5 text-xs text-muted-foreground sm:col-span-3">{stat.detail}</span>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            {secondaryStats.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-xs transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={"flex size-9 shrink-0 items-center justify-center rounded-xl " + stat.tint}>
+                      <Icon className="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold leading-tight">{stat.label}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{stat.detail}</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="text-2xl font-bold leading-none tabular-nums">
+                      {stat.value ?? <span aria-label="Unavailable">—</span>}
+                    </span>
+                    <ArrowRight className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          aria-label="Performance overview"
+          className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="size-5 text-primary" aria-hidden="true" />
+              <div>
+                <h2 className="text-lg font-bold text-foreground">Performance overview</h2>
+                <p className="text-xs text-muted-foreground">Last 30 days (IST) across your listings</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg border border-border bg-background p-0.5 text-xs font-semibold">
+                {[7, 30, 90].map((d) => (
+                  <Link
+                    key={d}
+                    href={`/owner/analytics?days=${d}`}
+                    className={
+                      d === 30
+                        ? "rounded-md bg-primary/10 px-2.5 py-1 text-primary"
+                        : "rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"
+                    }
+                  >
+                    {d}d
+                  </Link>
+                ))}
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/owner/analytics">
+                  View Performance
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          {analyticsResult.status === "unavailable" ? (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Performance analytics will activate once the Phase 4.6 database migration is applied.
+              </span>
+            </div>
+          ) : analyticsResult.status === "error" || !analyticsData ? (
+            <p className="mt-4 text-xs text-muted-foreground">
+              Performance metrics could not be loaded right now. Open View Performance to retry.
+            </p>
+          ) : (
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
+              <dl className="grid grid-cols-3 gap-2.5 lg:col-span-5">
+                <div className="rounded-xl bg-muted/40 p-3">
+                  <dt className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                    <Eye className="size-3.5" aria-hidden="true" />
+                    Views
+                  </dt>
+                  <dd className="mt-1 text-xl font-bold tabular-nums">{analyticsData.totals.views}</dd>
+                </div>
+                <div className="rounded-xl bg-muted/40 p-3">
+                  <dt className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                    <MessageSquare className="size-3.5" aria-hidden="true" />
+                    Inquiries
+                  </dt>
+                  <dd className="mt-1 text-xl font-bold tabular-nums">{analyticsData.totals.inquiries}</dd>
+                </div>
+                <div className="rounded-xl bg-muted/40 p-3">
+                  <dt className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                    <CalendarCheck className="size-3.5" aria-hidden="true" />
+                    Visits
+                  </dt>
+                  <dd className="mt-1 text-xl font-bold tabular-nums">{analyticsData.totals.visits}</dd>
+                </div>
+              </dl>
+
+              <div className="lg:col-span-7">
+                {maxRecentViews === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">
+                    No deduplicated listing views recorded yet. Views from prospective students appear here automatically.
+                  </p>
+                ) : (
+                  <div>
+                    <div
+                      role="img"
+                      aria-label={`Recent 14-day view trend, peak ${maxRecentViews} views per day`}
+                      className="flex h-16 items-end gap-1 rounded-xl border border-border/60 bg-muted/20 px-2 py-2"
+                    >
+                      {analyticsData.dailyViews.slice(-14).map((pt) => {
+                        const pct = pt.views > 0 ? Math.max(10, Math.round((pt.views / maxRecentViews) * 100)) : 0;
+                        return (
+                          <div
+                            key={pt.date}
+                            title={`${pt.date}: ${pt.views} ${pt.views === 1 ? "view" : "views"}`}
+                            className="flex h-full flex-1 flex-col items-center justify-end"
+                          >
+                            <div
+                              className={
+                                pt.views > 0
+                                  ? "w-full rounded-t bg-primary/80"
+                                  : "h-px w-full bg-border/60"
+                              }
+                              style={pt.views > 0 ? { height: `${pct}%` } : undefined}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
+                      14-day view trend · peak {maxRecentViews}/day
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         {attentionTasks.length > 0 ? (
@@ -193,7 +447,7 @@ async function OwnerDashboardContent() {
                 Needs your attention
               </h2>
             </div>
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            <div className={attentionTasks.length === 1 ? "mt-4 grid gap-3 grid-cols-1" : "mt-4 grid gap-3 lg:grid-cols-2"}>
               {attentionTasks.map((task) => (
                 <Link
                   key={task.title}
