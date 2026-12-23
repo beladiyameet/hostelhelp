@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Columns2, History, X } from "lucide-react";
+import { Bookmark, Columns2, History, X } from "lucide-react";
+import { createSavedSearchAction } from "@/app/saved-searches/actions";
+import { sanitizeSavedSearchFilters } from "@/lib/discovery/saved-searches";
 import { validateRecent } from "@/app/search/recent";
 import { readDevice, recordVisit } from "@/lib/discovery/tools";
 import { buildDiscoverySearchUrl, parseDiscoverySearchParams } from "@/lib/discovery/search-params";
@@ -83,6 +85,12 @@ export function DeviceCleanup() {
       try {
         localStorage.removeItem(key);
         localStorage.removeItem("hostelhelp.expense-estimates.v1");
+        const draftKeys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("hh.msg-draft.v1:")) draftKeys.push(k);
+        }
+        for (const k of draftKeys) localStorage.removeItem(k);
       } catch { /* Storage blocked */ }
       window.dispatchEvent(new Event(event));
     }
@@ -193,6 +201,17 @@ export function DeviceTools({propertyId,search}:{propertyId?:string;search?:stri
             <button type="button" className={action} onClick={()=>change(s=>{s.history=!s.history;s.searches=s.history && current!=="/search"?[current]:[];})}>{state.history?"Disable & clear searches":"Remember applied filters"}</button>
             {state.searches.length>0 && <button className={action} type="button" onClick={()=>change(s=>{s.searches=[];})}>Clear searches</button>}
             {current!=="/search" && <button className={action} type="button" onClick={()=>change(s=>{s.saved=current;})}>Save current filters</button>}
+            {current!=="/search" && <button className={action} type="button" onClick={async ()=>{
+              const name = window.prompt("Name this saved search (max 60 characters):");
+              if (!name?.trim()) return;
+              const raw = Object.fromEntries(new URLSearchParams(current.split("?")[1] ?? ""));
+              const filters = sanitizeSavedSearchFilters({
+                ...raw,
+                amenities: raw.amenities ? raw.amenities.split(",") : undefined,
+              });
+              const res = await createSavedSearchAction({ name, filters: filters ?? {} });
+              notify(res.message);
+            }}><Bookmark size={14} aria-hidden />Save to account</button>}
           </div>
           {[state.saved,...state.searches].map((url,i)=>url && <div className="flex items-center justify-between gap-2" key={i+url}>
             <Link href={url} className="min-w-0 py-2 capitalize text-primary underline">{i?"Recent":"Saved"} · {label(url)}</Link>
