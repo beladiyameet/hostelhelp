@@ -135,6 +135,32 @@ export async function renameSavedSearchAction(
   return { ok: true, message: "Saved search renamed." };
 }
 
+export async function updateSavedSearchFiltersAction(
+  id: string,
+  filters: unknown
+): Promise<{ ok: boolean; message: string }> {
+  const user = await getCurrentUser();
+  if (!user || !user.isActive || user.role !== "seeker") {
+    return { ok: false, message: "Unauthorized." };
+  }
+  if (!isValidUuid(id)) return { ok: false, message: "Invalid saved search ID." };
+
+  const cleanFilters = sanitizeSavedSearchFilters(filters);
+  if (!cleanFilters) return { ok: false, message: "Invalid search filters." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("saved_searches")
+    .update({ filters: cleanFilters, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+
+  if (error) return { ok: false, message: "Could not update saved search filters." };
+
+  revalidatePath("/dashboard/favourites");
+  return { ok: true, message: "Saved search filters updated." };
+}
+
 export async function deleteSavedSearchAction(
   id: string
 ): Promise<{ ok: boolean; message: string }> {
