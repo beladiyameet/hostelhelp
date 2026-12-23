@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Building2, PlusCircle, ShieldCheck } from "lucide-react";
 import { HomeFeaturedPropertyCard } from "@/components/home/HomeFeaturedPropertyCard";
+import { ListingRating } from "@/components/reviews/PropertyReviews";
+import { getListingRatings } from "@/lib/reviews/data";
 import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
 import { Button } from "@/components/ui/button";
 import type { PublicListingSummary } from "@/lib/discovery/data";
@@ -16,11 +18,12 @@ interface FeaturedPropertiesSectionProps {
  * Displays live publicly eligible property listings fetched from
  * public_property_listings using existing discovery cards and /properties/[id] links.
  */
-export function FeaturedPropertiesSection({
+export async function FeaturedPropertiesSection({
   listings,
   totalCount,
   hasError = false,
 }: FeaturedPropertiesSectionProps) {
+  const ratings = hasError ? null : await getListingRatings(listings.map(({ id }) => id));
   return (
     <section
       id="featured-properties"
@@ -89,6 +92,7 @@ export function FeaturedPropertiesSection({
               <HomeFeaturedPropertyCard
                 key={listing.id}
                 listing={listing}
+                ratingSlot={<ListingRating summary={ratings ? ratings.get(listing.id) ?? null : undefined} />}
                 favouriteSlot={
                   <Suspense fallback={null}>
                     <FavouriteButtonSlot

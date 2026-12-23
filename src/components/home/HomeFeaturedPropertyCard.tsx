@@ -8,11 +8,13 @@ import { cn, formatInr } from "@/lib/utils";
 interface HomeFeaturedPropertyCardProps {
   listing: PublicListingSummary;
   favouriteSlot?: React.ReactNode;
+  ratingSlot?: React.ReactNode;
 }
 
 export function HomeFeaturedPropertyCard({
   listing,
   favouriteSlot,
+  ratingSlot,
 }: HomeFeaturedPropertyCardProps) {
   const galleryImages = listing.galleryImages ?? [];
   const visibleAmenities = listing.amenities.slice(0, 3);
@@ -61,6 +63,7 @@ export function HomeFeaturedPropertyCard({
           )}
         </div>
 
+        {ratingSlot}
         <div className="flex min-w-0 items-end justify-between gap-2">
           <div className="min-w-0">
             <p className="font-sans text-[22px] font-bold leading-tight tabular-nums text-foreground">

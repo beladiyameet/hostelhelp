@@ -10,6 +10,9 @@ import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
 import { RoomAlertControls } from "@/components/properties/RoomAlertControls";
+import { ListingRating, PropertyReviews } from "@/components/reviews/PropertyReviews";
+import { getListingRatings } from "@/lib/reviews/data";
+import { readReviewPage } from "@/lib/reviews/validation";
 import { ScheduleVisitCard } from "@/components/properties/ScheduleVisitCard";
 import { CompareButton, DeviceTools } from "@/components/discovery/DiscoveryTools";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
@@ -28,7 +31,7 @@ export const metadata: Metadata = {
 
 interface PropertyDetailPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; reviewPage?: string | string[] }>;
 }
 
 function PropertyDetailSkeleton() {
@@ -151,6 +154,9 @@ async function PropertyDetailContent({
         </Suspense>
       }
     />
+    <Suspense fallback={null}>
+      <PropertyReviews propertyId={property.id} page={readReviewPage(rawSearchParams.reviewPage)} returnPath={safeSearchReturn} canReport={Boolean(user?.isActive)} />
+    </Suspense>
     <Suspense fallback={null}><Similar property={property} /></Suspense>
     </>
   );
@@ -159,6 +165,7 @@ async function PropertyDetailContent({
 async function Similar({property}:{property:PublicListingDetail}) {
   const stays = await recommendations(property).catch(()=>[]);
   if (!stays.length) return null;
+  const ratings = await getListingRatings(stays.map(({ id }) => id));
   const gridCols =
     stays.length === 1
       ? "grid gap-4 max-w-md"
@@ -170,7 +177,7 @@ async function Similar({property}:{property:PublicListingDetail}) {
   return <section aria-label="Similar stays" className="mx-auto max-w-7xl px-4 pb-28 sm:px-6 lg:px-8 lg:pb-8">
     <h2 className="mb-4 text-xl font-bold">Similar stays in {property.cityName}</h2>
     <div className={gridCols}>
-      {stays.map(listing=><PropertyListingCard key={listing.id} listing={listing} variant="search" />)}
+      {stays.map(listing=><PropertyListingCard key={listing.id} listing={listing} variant="search" ratingSlot={<ListingRating summary={ratings ? ratings.get(listing.id) ?? null : undefined} />} />)}
     </div>
   </section>;
 }

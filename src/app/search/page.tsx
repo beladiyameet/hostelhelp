@@ -7,6 +7,8 @@ import { DiscoveryFooter } from "@/components/discovery/DiscoveryFooter";
 import { DiscoveryNavbar } from "@/components/discovery/DiscoveryNavbar";
 import { PaginationControls } from "@/components/discovery/PaginationControls";
 import { PropertyListingCard } from "@/components/discovery/PropertyListingCard";
+import { ListingRating } from "@/components/reviews/PropertyReviews";
+import { getListingRatings } from "@/lib/reviews/data";
 import { SearchFiltersPanel } from "@/components/discovery/SearchFiltersPanel";
 import { SearchPageSkeleton } from "@/components/discovery/SearchPageSkeleton";
 import { FavouriteButtonSlot } from "@/components/favourites/FavouriteButtonSlot";
@@ -40,6 +42,7 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
   const results = await searchPublicListings(filters, catalogs, {
     includeGalleryImages: true,
   });
+  const ratings = await getListingRatings(results.listings.map(({ id }) => id));
   const isOutOfRangePage = isSearchPageOutOfRange(
     filters.page,
     results.totalPages,
@@ -110,6 +113,7 @@ async function SearchResultsContent({ searchParams }: SearchPageProps) {
           <PropertyListingCard
             listing={listing}
             variant="explore"
+            ratingSlot={<ListingRating summary={ratings ? ratings.get(listing.id) ?? null : undefined} />}
             returnPath={searchReturnPath}
             favouriteSlot={
               <Suspense fallback={null}>

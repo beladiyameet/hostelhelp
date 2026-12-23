@@ -30,6 +30,9 @@ async function SeekerVisitsContent() {
             </Button>
           }
         />
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboard/reviews">Review a past visit</Link>
+        </Button>
         <VisitsDashboardView
           role="seeker"
           currentUserId={user.id}

@@ -25,12 +25,14 @@ import { cn, formatInr } from "@/lib/utils";
 interface PropertyListingCardProps {
   listing: PublicListingSummary;
   favouriteSlot?: React.ReactNode;
+  ratingSlot?: React.ReactNode;
   variant?: "discovery" | "home" | "search" | "explore";
   returnPath?: string;
 }
 
 function SearchPropertyCard({
   listing,
+  ratingSlot,
   favouriteSlot,
   returnPath,
   variant,
@@ -136,6 +138,7 @@ function SearchPropertyCard({
             )}
         </div>
 
+        {ratingSlot}
         <div className={cn("flex min-w-0 flex-wrap justify-between gap-x-3 border-y border-border/70 py-2", compact ? "mt-2 items-center gap-y-1" : "mt-3 items-baseline gap-y-1")}>
           <p className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap">
             <span className="text-xs font-medium text-muted-foreground">
@@ -244,6 +247,7 @@ function SearchPropertyCard({
  */
 export function PropertyListingCard({
   listing,
+  ratingSlot,
   favouriteSlot,
   variant = "discovery",
   returnPath,
@@ -254,6 +258,7 @@ export function PropertyListingCard({
         variant={variant}
         listing={listing}
         favouriteSlot={favouriteSlot}
+        ratingSlot={ratingSlot}
         returnPath={returnPath}
       />
     );
