@@ -9,6 +9,8 @@ import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySe
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
 import { PropertyViewTracker } from "@/components/properties/PropertyViewTracker";
+import { LocationIntelligenceCard } from "@/components/properties/LocationIntelligenceCard";
+import { isLocationIntelProviderEnabled } from "@/lib/maps/location-intel";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
 import { RoomAlertControls } from "@/components/properties/RoomAlertControls";
 import { ListingRating, PropertyReviews } from "@/components/reviews/PropertyReviews";
@@ -102,12 +104,16 @@ async function PropertyDetailContent({
   const safeSearchReturn =
     getSafePropertySearchReturn(rawSearchParams.from) ??
     (property.citySlug ? `/search?city=${encodeURIComponent(property.citySlug)}` : "/search");
+  const resolvedLocation = await publicLocation(
+    property.id,
+    new URL(safeSearchReturn, "http://localhost").searchParams.get("college")
+  );
 
   return (
     <>
     <PropertyViewTracker propertyId={property.id} />
     <PropertyDetailExperience
-      location={await publicLocation(property.id,new URL(safeSearchReturn,"http://localhost").searchParams.get("college"))}
+      location={resolvedLocation}
       property={property}
       searchReturnPath={safeSearchReturn}
       inquiryAction={inquiryAction}
@@ -156,6 +162,12 @@ async function PropertyDetailContent({
         </Suspense>
       }
     />
+    <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+      <LocationIntelligenceCard
+        hasPublicPin={Boolean(resolvedLocation?.links)}
+        providerEnabled={isLocationIntelProviderEnabled()}
+      />
+    </div>
     <Suspense fallback={null}>
       <PropertyReviews propertyId={property.id} page={readReviewPage(rawSearchParams.reviewPage)} returnPath={safeSearchReturn} canReport={Boolean(user?.isActive)} />
     </Suspense>
