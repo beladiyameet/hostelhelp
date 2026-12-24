@@ -18,7 +18,7 @@ import {
   updatePropertyImageAction,
 } from "@/app/owner/actions";
 import { Button } from "@/components/ui/button";
-import { uploadScannedFile } from "@/lib/security/upload-client";
+import { SECURE_UPLOADS_UNAVAILABLE, uploadScannedFile } from "@/lib/security/upload-client";
 import type { OwnerPropertyImage } from "@/lib/owner/data";
 import {
   ALLOWED_PROPERTY_IMAGE_MIME_TYPES,
@@ -32,6 +32,7 @@ interface PropertyImagesManagerProps {
   propertyStatus: DbPropertyStatus;
   hasPendingVerification: boolean;
   canUploadImages: boolean;
+  uploadsEnabled: boolean;
   images: OwnerPropertyImage[];
 }
 
@@ -53,6 +54,7 @@ export function PropertyImagesManager({
   propertyStatus,
   hasPendingVerification,
   canUploadImages,
+  uploadsEnabled,
   images,
 }: PropertyImagesManagerProps) {
   const router = useRouter();
@@ -78,6 +80,7 @@ export function PropertyImagesManager({
   const [isMutating, startMutation] = useTransition();
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!uploadsEnabled || !canUploadImages) return;
     setErrorMsg(null);
     setSuccessMsg(null);
     const files = Array.from(event.target.files ?? []);
@@ -129,7 +132,7 @@ export function PropertyImagesManager({
   };
 
   const handleUploadAll = async () => {
-    if (isUploading || queued.length === 0 || !canUploadImages) return;
+    if (isUploading || queued.length === 0 || !canUploadImages || !uploadsEnabled) return;
     setIsUploading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -250,13 +253,19 @@ export function PropertyImagesManager({
           </p>
         </div>
 
+        {!uploadsEnabled && (
+          <p role="status" className="rounded-xl border border-border bg-muted px-4 py-3 text-sm">
+            {SECURE_UPLOADS_UNAVAILABLE} Existing photos are still available.
+          </p>
+        )}
+
         {!canUploadImages ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             Uploading or removing photos is locked while this listing is{" "}
             <strong>{propertyStatus}</strong>. Move an approved listing back to
             Draft to upload replacement photos.
           </div>
-        ) : (
+        ) : uploadsEnabled ? (
           <div className="space-y-4">
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/30 p-6 text-center transition-colors hover:border-primary/60 hover:bg-secondary/30">
               <ImagePlus className="h-7 w-7 text-primary" />
@@ -367,7 +376,7 @@ export function PropertyImagesManager({
               </div>
             ) : null}
           </div>
-        )}
+        ) : null}
 
         {errorMsg ? (
           <div

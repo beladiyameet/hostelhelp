@@ -1,6 +1,6 @@
 "use client";
 
-import { uploadScannedFile } from "@/lib/security/upload-client";
+import { SECURE_UPLOADS_UNAVAILABLE, uploadScannedFile } from "@/lib/security/upload-client";
 import { useActionState, useState, useTransition } from "react";
 import {
   AlertCircle,
@@ -33,6 +33,7 @@ const INITIAL_STATE: OwnerActionState = { status: "idle" };
 
 interface PropertyVerificationPanelProps {
   property: OwnerPropertyDetail;
+  uploadsEnabled: boolean;
   ownerId: string;
   initialHostDisplayName: string | null;
   onNavigate?: (section: "rooms" | "photos" | "brand") => void;
@@ -44,6 +45,7 @@ interface PropertyVerificationPanelProps {
  */
 export function PropertyVerificationPanel({
   property,
+  uploadsEnabled,
   initialHostDisplayName,
   onNavigate,
 }: PropertyVerificationPanelProps) {
@@ -72,6 +74,7 @@ export function PropertyVerificationPanel({
   const handleEvidenceSelect = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
+    if (!uploadsEnabled || isSubmitting || isUploadingEvidence) return;
     const files = Array.from(event.target.files ?? []);
     if (files.length === 0) return;
 
@@ -270,26 +273,32 @@ export function PropertyVerificationPanel({
               Supporting Ownership / Registration Proof (Optional · JPEG, PNG,
               or PDF, max 10 MB)
             </span>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted">
-              {isUploadingEvidence ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="h-4 w-4 text-primary" />
-              )}
-              <span>
-                {isUploadingEvidence
-                  ? "Uploading Proof..."
-                  : "Upload Verification Document"}
-              </span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,application/pdf"
-                multiple
-                disabled={isUploadingEvidence || isSubmitting}
-                onChange={handleEvidenceSelect}
-                className="sr-only"
-              />
-            </label>
+            {uploadsEnabled ? (
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted">
+                {isUploadingEvidence ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="h-4 w-4 text-primary" />
+                )}
+                <span>
+                  {isUploadingEvidence
+                    ? "Uploading Proof..."
+                    : "Upload Verification Document"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,application/pdf"
+                  multiple
+                  disabled={isUploadingEvidence || isSubmitting}
+                  onChange={handleEvidenceSelect}
+                  className="sr-only"
+                />
+              </label>
+            ) : (
+              <p role="status" className="rounded-xl border border-border bg-muted px-4 py-3 text-sm">
+                {SECURE_UPLOADS_UNAVAILABLE} You can still submit a listing that already meets the verification checklist.
+              </p>
+            )}
 
             {evidenceUploadError ? (
               <p className="text-xs font-medium text-red-700">

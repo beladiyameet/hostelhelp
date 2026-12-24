@@ -32,6 +32,7 @@ import { PROPERTY_STATUS_META } from "@/lib/owner/validation";
 
 interface OwnerPropertyWorkspaceProps {
   property: OwnerPropertyDetail;
+  uploadsEnabled: boolean;
   cities: CatalogCity[];
   colleges: CatalogCollege[];
   amenitiesCatalog: CatalogAmenity[];
@@ -49,6 +50,7 @@ type WorkspaceTab = "details" | "rooms" | "amenities" | "photos" | "submit";
  */
 export function OwnerPropertyWorkspace({
   property,
+  uploadsEnabled,
   cities,
   colleges,
   amenitiesCatalog,
@@ -264,6 +266,7 @@ export function OwnerPropertyWorkspace({
             propertyStatus={property.status}
             hasPendingVerification={property.hasPendingVerification}
             canUploadImages={property.permissions.canUploadImages}
+            uploadsEnabled={uploadsEnabled}
             images={property.images}
           />
 </div>
@@ -271,6 +274,7 @@ export function OwnerPropertyWorkspace({
         <div id="owner-workspace-panel-submit" role="tabpanel" aria-labelledby="owner-workspace-tab-submit" tabIndex={0} hidden={activeTab !== "submit"}>
           <PropertyVerificationPanel
             property={property}
+            uploadsEnabled={uploadsEnabled}
             ownerId={ownerId}
             initialHostDisplayName={initialHostDisplayName}
             onNavigate={(section) => {

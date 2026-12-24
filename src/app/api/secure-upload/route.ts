@@ -1,11 +1,14 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { secureUploadsEnabled } from "@/lib/security/upload-availability";
+import { SECURE_UPLOADS_UNAVAILABLE } from "@/lib/security/upload-client";
 import { record } from "@/lib/security/record";
 import { inspectPdfStructure,inspectUpload,scanFile } from "@/lib/security/scan";
 const headers={"Cache-Control":"private, no-store"};
 const failure=(message:string,status:number)=>Response.json({message},{status,headers});
 
 export async function POST(request:Request) {
+ if (!secureUploadsEnabled()) return failure(SECURE_UPLOADS_UNAVAILABLE, 503);
  const url=new URL(request.url);
  if(request.headers.get("origin")!==url.origin)return failure("Forbidden",403);
  const property=url.searchParams.get("property")??"";
