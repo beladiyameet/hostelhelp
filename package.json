@@ -2,6 +2,7 @@
   "name": "hostelhelp",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": "24.x" },
   "scripts": {
     "dev": "next dev",
     "dev:check": "node scripts/dev-check.mjs",
@@ -19,7 +20,9 @@
     "test:phase47": "node --import ./tests/register-alias.mjs --test tests/phase47.test.ts",
     "test:seo": "node --import ./tests/register-alias.mjs --test tests/sitemap.test.ts",
     "test:phase60": "node --import ./tests/register-alias.mjs --test tests/phase60.test.ts",
-    "test:all": "npm test && npm run test:security && npm run test:maps && npm run test:compare && npm run test:decision && npm run test:visits && npm run test:reviews && npm run test:analytics && npm run test:phase47 && npm run test:seo && npm run test:phase60"
+    "test:upload": "node --conditions=react-server --experimental-test-module-mocks --import ./tests/register-alias.mjs --test tests/upload-availability.test.ts",
+    "test:email": "node --conditions=react-server --experimental-test-module-mocks --import ./tests/register-alias.mjs --test tests/email-readiness.test.ts",
+    "test:all": "npm test && npm run test:security && npm run test:maps && npm run test:compare && npm run test:decision && npm run test:visits && npm run test:reviews && npm run test:analytics && npm run test:phase47 && npm run test:seo && npm run test:phase60 && npm run test:upload && npm run test:email"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
