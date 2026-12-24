@@ -3,39 +3,47 @@ import { InfoPageShell } from "@/components/layout/InfoPageShell";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | HostelHelp",
+  title: "Privacy Policy",
   description:
-    "Initial draft overview of how HostelHelp collects, stores, and restricts access to account, listing, inquiry, and document data.",
+    "Informational overview of how HostelHelp handles account, listing, location, visit, review, messaging, analytics, and security data.",
 };
 
 const PRIVACY_SECTIONS = [
   {
     title: "1. Draft Notice",
-    body: "This page is an initial informational summary of the application's actual data flows during development and pre-launch testing. It is not a formally audited legal privacy notice and should be reviewed legally before public production launch.",
+    body: "This page is an informational summary of HostelHelp's implemented data flows prior to public launch. It is not a formally audited legal privacy notice and requires formal legal review before public production launch.",
   },
   {
-    title: "2. Account Information",
-    body: "When you register or sign in, HostelHelp stores authentication credentials through Supabase Auth along with profile details such as full name, email address, role (Stay Seeker or Property Owner), phone number (required during new account registration; optional when updating legacy profiles), host display name, and active status in PostgreSQL tables.",
+    title: "2. Account Information & Avatars",
+    body: "When you register or sign in, HostelHelp stores authentication credentials and optional TOTP MFA factors through Supabase Auth, along with profile details (full name, email address, role, phone number, host display name, active status, and optional profile avatar stored in the avatars bucket) in PostgreSQL.",
   },
   {
-    title: "3. Property Listing Information",
-    body: "Property Owners provide property descriptions, city and locality details, room pricing, bed availability, and selected amenities. Only approved, available, non-archived property details are exposed publicly in search and listing views.",
+    title: "3. Property Listings & Location Consent",
+    body: "Property Owners provide descriptions, city and locality details, room pricing, bed inventory, amenities, and property coordinates with explicit consent. Only approved, verified, non-archived property details are exposed publicly; raw private coordinates and owner-only records remain restricted.",
   },
   {
-    title: "4. Inquiries & Messages",
-    body: "When a Stay Seeker initiates an inquiry, inquiry details (preferred move-in date, occupant count, and initial message) and conversation messages are stored in PostgreSQL and restricted by Row Level Security to the participating Seeker, Property Owner, and authorized Administrators.",
+    title: "4. Saved Searches, Alerts & Notification Preferences",
+    body: "Stay Seekers may save discovery filters to their account and subscribe to room price-drop or availability alerts. Optional notification preference flags (price-drop alerts, room availability alerts, low-availability alerts, visit reminders, and review updates) are private to each account. Mandatory security and transactional notifications remain enabled.",
   },
   {
-    title: "5. Uploaded Images & Verification Documents",
-    body: "Property photographs uploaded by Owners are stored in Supabase Storage and streamed only when associated with an approved, publicly eligible listing (or while being managed by the Owner/Admin). Verification evidence files uploaded during review are stored in a private Supabase Storage bucket and accessed exclusively by the submitting Owner and Administrators using short-lived signed URLs.",
+    title: "5. Visit Requests, Inquiries & Messaging",
+    body: "Preferred move-in dates, occupant counts, visit scheduling requests, conversation threads, quoted replies, and owner quick-reply templates are stored in PostgreSQL and restricted by Row Level Security, active-session checks, and MFA assurance rules to participating users and authorized Administrators.",
   },
   {
-    title: "6. Listing Reports & Moderation Records",
-    body: "Reports submitted by Stay Seekers (reason category, description, and moderation notes) are stored in PostgreSQL and visible only to the reporting Seeker (for their own reports) and platform Administrators.",
+    title: "6. Reviews, Reports & Support Tickets",
+    body: "Post-visit reviews, owner replies, review reports, listing reports, and support tickets are stored in PostgreSQL with moderation states. Only approved public reviews and replies appear on listing pages; reports and support tickets remain visible only to their submitting user and Administrators.",
   },
   {
-    title: "7. Infrastructure & Access Control",
-    body: "HostelHelp relies on Supabase Authentication, PostgreSQL Row Level Security (RLS), and Supabase Storage for backend data processing and role-based access enforcement. No independent security certifications or statutory compliance guarantees are claimed in this draft notice.",
+    title: "7. Uploaded Images & Verification Documents",
+    body: "Uploaded files undergo MIME/magic-byte inspection, image decoding/sanitization, antivirus scanning (ClamAV), and PDF structural checks (qpdf) before storage. Both property-images and verification-evidence buckets are private: property photos are served through an authorized application endpoint, and verification documents are restricted to the submitting Owner and Administrators via short-lived signed URLs.",
+  },
+  {
+    title: "8. View Analytics & Security Audit Events",
+    body: "Public property visits record deduplicated daily view counts using a session-scoped browser token (excluding owners and administrators) without storing full browsing histories across external sites. Security audit events record sanitized authentication, upload, and moderation signals to protect accounts and support administrative review.",
+  },
+  {
+    title: "9. Infrastructure, Retention & Support Requests",
+    body: "HostelHelp relies on Supabase Auth, PostgreSQL Row Level Security, Storage, and Realtime. Retention controls and automated cleanup routines apply to temporary upload/audit artifacts where implemented; formal retention schedules and account-deletion workflows will be finalized during legal review. For privacy or account-related requests, contact hostelhelp.support@gmail.com.",
   },
 ] as const;
 
@@ -44,7 +52,7 @@ export default function PrivacyPage() {
     <InfoPageShell
       badge="Informational Draft"
       title="Privacy Policy"
-      subtitle="Overview of the account, listing, messaging, and document data handled by HostelHelp. Subject to formal review prior to public launch."
+      subtitle="Overview of the account, listing, location, messaging, analytics, and security data handled by HostelHelp. Subject to formal legal review prior to public launch."
     >
       <div className="space-y-4">
         {PRIVACY_SECTIONS.map((section) => (
