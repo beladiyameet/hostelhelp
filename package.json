@@ -18,7 +18,8 @@
     "test:analytics": "node --import ./tests/register-alias.mjs --test tests/analytics.test.ts tests/bed-inventory.test.ts tests/chart-formatting.test.ts",
     "test:phase47": "node --import ./tests/register-alias.mjs --test tests/phase47.test.ts",
     "test:seo": "node --import ./tests/register-alias.mjs --test tests/sitemap.test.ts",
-    "test:all": "npm test && npm run test:security && npm run test:maps && npm run test:compare && npm run test:decision && npm run test:visits && npm run test:reviews && npm run test:analytics && npm run test:phase47 && npm run test:seo"
+    "test:phase60": "node --import ./tests/register-alias.mjs --test tests/phase60.test.ts",
+    "test:all": "npm test && npm run test:security && npm run test:maps && npm run test:compare && npm run test:decision && npm run test:visits && npm run test:reviews && npm run test:analytics && npm run test:phase47 && npm run test:seo && npm run test:phase60"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
