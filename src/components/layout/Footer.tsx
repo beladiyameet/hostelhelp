@@ -1,8 +1,13 @@
-import { Suspense } from 'react';
-import { connection } from 'next/server';
+import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
-import { ArrowUpRight, BriefcaseBusiness, Camera, Mail, MapPin, Play, Users } from "lucide-react";
+import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import {
+  getSocialSectionCopy,
+  resolveFooterSocialProfiles,
+  type SocialPlatform,
+} from "@/lib/social-links";
 
 const links = [
   { label: "Home", href: "/" },
@@ -20,27 +25,38 @@ const cities = [
   { label: "Gandhinagar", slug: "gandhinagar" },
 ];
 
-const socialProfiles = [
-  { label: "Instagram", url: process.env.HOSTELHELP_INSTAGRAM_URL, hosts: ["instagram.com"], icon: Camera },
-  { label: "LinkedIn", url: process.env.HOSTELHELP_LINKEDIN_URL, hosts: ["linkedin.com"], icon: BriefcaseBusiness },
-  { label: "Facebook", url: process.env.HOSTELHELP_FACEBOOK_URL, hosts: ["facebook.com"], icon: Users },
-  { label: "YouTube", url: process.env.HOSTELHELP_YOUTUBE_URL, hosts: ["youtube.com"], icon: Play },
-];
-
-function getProfileUrl(value: string | undefined, hosts: string[]) {
-  if (!value) return null;
-
-  try {
-    const url = new URL(value);
-    const host = url.hostname.replace(/^www\./, "");
-    if (url.protocol === "https:" && hosts.includes(host) && !url.port && !url.username && !url.password && url.pathname !== "/") {
-      return url.href;
-    }
-  } catch {
-    // An invalid configuration leaves the link hidden.
+function SocialIcon({ platform }: { platform: SocialPlatform }) {
+  switch (platform) {
+    case "instagram":
+      return (
+        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
+          <rect width="4" height="12" x="2" y="9" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+      );
+    case "facebook":
+      return (
+        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+        </svg>
+      );
+    case "youtube":
+      return (
+        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect width="20" height="14" x="2" y="5" rx="4" />
+          <polygon points="10 9.5 15.5 12 10 14.5 10 9.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
   }
-
-  return null;
 }
 
 const supportEmail = "hostelhelp.support@gmail.com";
@@ -53,10 +69,8 @@ async function Copyright() {
 }
 
 export function Footer({ discovery = false }: { discovery?: boolean }) {
-  const configuredProfiles = socialProfiles.flatMap((profile) => {
-    const href = getProfileUrl(profile.url, profile.hosts);
-    return href ? [{ ...profile, href }] : [];
-  });
+  const profiles = resolveFooterSocialProfiles();
+  const socialCopy = getSocialSectionCopy(profiles);
 
   return (
     <footer className="border-t border-brand-secondary bg-brand-strong text-secondary">
@@ -105,20 +119,36 @@ export function Footer({ discovery = false }: { discovery?: boolean }) {
               <Mail className="size-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 wrap-anywhere">{supportEmail}</span>
             </a>
-            {configuredProfiles.length > 0 && (
-              <div className="mt-4">
-                <h3 className="text-sm font-semibold text-white">Follow Us</h3>
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {configuredProfiles.map(({ label, href, icon: Icon }) => (
-                    <li key={label}>
-                      <a href={href} aria-label={label} title={label} className={"inline-flex size-11 items-center justify-center rounded-lg border border-white/20 hover:bg-white/10 hover:text-white " + focusClass}>
-                        <Icon className="size-4" aria-hidden="true" />
+            <div className="mt-4">
+              <h3 className="text-sm font-semibold text-white">{socialCopy.heading}</h3>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {profiles.map(({ platform, label, href, isOfficial }) => {
+                  const accessibleLabel = isOfficial
+                    ? `Follow HostelHelp on ${label}`
+                    : `Visit ${label} (official HostelHelp profile coming soon)`;
+                  return (
+                    <li key={platform}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={accessibleLabel}
+                        title={accessibleLabel}
+                        className={
+                          "inline-flex size-10 items-center justify-center rounded-lg border border-white/20 text-secondary hover:bg-white/10 hover:text-white active:scale-95 active:bg-white/15 motion-safe:transition " +
+                          focusClass
+                        }
+                      >
+                        <SocialIcon platform={platform} />
                       </a>
                     </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                  );
+                })}
+              </ul>
+              {socialCopy.note && (
+                <p className="mt-2 text-xs leading-5 text-secondary/80">{socialCopy.note}</p>
+              )}
+            </div>
           </div>
         </div>
 
