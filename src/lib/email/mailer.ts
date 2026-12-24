@@ -52,6 +52,21 @@ function formatSafeErrorMessage(err: unknown): string {
   return err instanceof Error && err.name === "TimeoutError" ? "Delivery timeout" : "Mail service unavailable";
 }
 
+async function finalizeDispatch(
+  client: ReturnType<typeof createAdminClient>,
+  id: string,
+  eventType: string,
+  values: { status: "sent"; sent_at: string; error_message: null } | { status: "failed"; error_message: string },
+): Promise<void> {
+  try {
+    const { error } = await client.from("email_dispatch_logs").update(values).eq("id", id);
+    if (!error) return;
+  } catch {
+    // Preserve the actual SMTP outcome even if the dispatch ledger is unavailable.
+  }
+  console.error("[email] Unable to finalize email dispatch", { eventType, status: values.status });
+}
+
 /**
  * Claims an idempotency key in public.email_dispatch_logs, dispatches a branded
  * HTML + plain-text email over Gmail SMTP, and records sent/failed status cleanly.
@@ -76,8 +91,8 @@ export async function sendIdempotentEmail(params: {
     return { sent: false, status: "skipped_unconfigured" };
   }
 
-  let logId: string | null = null;
-  let adminClient: ReturnType<typeof createAdminClient> | null = null;
+  let logId: string;
+  let adminClient: ReturnType<typeof createAdminClient>;
 
   try {
     adminClient = createAdminClient();
@@ -104,7 +119,11 @@ export async function sendIdempotentEmail(params: {
       return { sent: false, status: "failed" };
     }
 
-    logId = claimed?.id ?? null;
+    if (!claimed?.id) {
+      console.error("[email] Email dispatch claim returned no identifier", { eventType: params.eventType });
+      return { sent: false, status: "failed" };
+    }
+    logId = claimed.id;
   } catch (err) {
     console.error("[email] Email dispatch ledger unavailable", {
       eventType: params.eventType,
@@ -123,16 +142,11 @@ export async function sendIdempotentEmail(params: {
       html: params.template.html,
     });
 
-    if (adminClient && logId) {
-      await adminClient
-        .from("email_dispatch_logs")
-        .update({
-          status: "sent",
-          sent_at: new Date().toISOString(),
-          error_message: null,
-        })
-        .eq("id", logId);
-    }
+    await finalizeDispatch(adminClient, logId, params.eventType, {
+      status: "sent",
+      sent_at: new Date().toISOString(),
+      error_message: null,
+    });
 
     return { sent: true, status: "sent" };
   } catch (err) {
@@ -142,15 +156,10 @@ export async function sendIdempotentEmail(params: {
       error: safeError,
     });
 
-    if (adminClient && logId) {
-      await adminClient
-        .from("email_dispatch_logs")
-        .update({
-          status: "failed",
-          error_message: safeError,
-        })
-        .eq("id", logId);
-    }
+    await finalizeDispatch(adminClient, logId, params.eventType, {
+      status: "failed",
+      error_message: safeError,
+    });
 
     return { sent: false, status: "failed" };
   }

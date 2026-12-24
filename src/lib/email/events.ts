@@ -31,11 +31,8 @@ async function safeExecuteEmailTask(
 ): Promise<void> {
   try {
     await fn();
-  } catch (err) {
-    console.error("[email] Unexpected error preparing email task", {
-      taskName,
-      error: err instanceof Error ? err.message : "unknown_error",
-    });
+  } catch {
+    console.error("[email] Unable to prepare email task", { taskName });
   }
 }
 
