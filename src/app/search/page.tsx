@@ -26,7 +26,7 @@ import {
 } from "@/lib/discovery/search-params";
 
 export const metadata: Metadata = {
-  title: "Search Student Hostels & PGs across Gujarat | HostelHelp",
+  title: "Explore Stays",
   description:
     "Browse admin-approved hostels, PGs, private rooms and shared rooms near Gujarat colleges. Filter by city, college, rent budget, room type and amenities.",
 };

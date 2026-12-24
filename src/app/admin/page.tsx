@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import { timed } from "@/lib/runtime-diagnostics";
+
+export const metadata: Metadata = {
+  title: "Admin Console",
+};
 import { CircleCheck } from "lucide-react";
 import { formatAdminWaitingTime } from "@/lib/admin/format";
 import Link from "next/link";

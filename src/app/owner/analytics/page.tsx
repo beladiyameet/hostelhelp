@@ -8,7 +8,7 @@ import { parseAnalyticsDays } from "@/lib/analytics/validation";
 import { requireRole } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
-  title: "Property Performance | HostelHelp Owner Portal",
+  title: "Property Performance",
   description:
     "View deduplicated listing views, inquiry trends, confirmed visits, bed capacity, and completeness recommendations for your properties.",
 };

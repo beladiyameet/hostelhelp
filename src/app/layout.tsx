@@ -15,7 +15,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HostelHelp — Find your stay. Focus on your future.",
+  title: {
+    default: "HostelHelp · Find Your Stay",
+    template: "%s · HostelHelp",
+  },
   description:
     "Discover comfortable and affordable hostels, PGs, private rooms, and shared rentals near your college or workplace in Surat and across Gujarat.",
 };

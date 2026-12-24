@@ -30,7 +30,7 @@ import {
 } from "@/lib/support/constants";
 
 export const metadata: Metadata = {
-  title: "Contact & Support | HostelHelp",
+  title: "Contact & Support",
   description:
     "Submit support queries to HostelHelp Support, track admin responses in your portal, and access role-specific support workflows.",
 };
