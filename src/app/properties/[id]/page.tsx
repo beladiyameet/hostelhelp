@@ -9,8 +9,6 @@ import { PropertyInquirySection } from "@/components/inquiries/PropertyInquirySe
 import { NavbarAuth } from "@/components/layout/NavbarAuth";
 import { PropertyDetailExperience } from "@/components/properties/PropertyDetailExperience";
 import { PropertyViewTracker } from "@/components/properties/PropertyViewTracker";
-import { LocationIntelligenceCard } from "@/components/properties/LocationIntelligenceCard";
-import { isLocationIntelProviderEnabled } from "@/lib/maps/location-intel";
 import { PropertyReportSection } from "@/components/reports/PropertyReportSection";
 import { RoomAlertControls } from "@/components/properties/RoomAlertControls";
 import { ListingRating, PropertyReviews } from "@/components/reviews/PropertyReviews";
@@ -27,7 +25,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getActiveInquiryForPropertyAndSeeker } from "@/lib/inquiries/data";
 
 export const metadata: Metadata = {
-  title: "Property Details | HostelHelp",
+  title: "Property Details",
   description:
     "View room options, monthly rent, security deposit, amenities and college proximity for student accommodation on HostelHelp.",
 };
@@ -162,12 +160,6 @@ async function PropertyDetailContent({
         </Suspense>
       }
     />
-    <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
-      <LocationIntelligenceCard
-        hasPublicPin={Boolean(resolvedLocation?.links)}
-        providerEnabled={isLocationIntelProviderEnabled()}
-      />
-    </div>
     <Suspense fallback={null}>
       <PropertyReviews propertyId={property.id} page={readReviewPage(rawSearchParams.reviewPage)} returnPath={safeSearchReturn} canReport={Boolean(user?.isActive)} />
     </Suspense>
