@@ -6,7 +6,7 @@ Target Vercel Hobby, Supabase Free, Gmail SMTP, Cloudflare Turnstile and Geoapif
 
 - Select Next.js, Node.js **24.x**, and the approved GitHub branch. The repository pins Node 24 and the existing verification workflow is manual.
 - Before connecting or enabling automatic production deploys, prepare the hosted database, authentication, and variables below. Keep preview environments isolated from production data and redirect allowlists.
-- Set **`HOSTELHELP_SECURE_UPLOADS_ENABLED=false`** in each showcase environment. Leave the flag unset for any environment that has not completed scanner verification. Both settings return HTTP 503 before the app reads the file or reserves capacity.
+- Keep uploads disabled until the selected mode is approved. For this educational release enable both server-side settings as described under [Upload mode, hosting limits and rollback](#upload-mode-hosting-limits-and-rollback).
 - Keep the existing report-only CSP until authenticated browser acceptance. Do not enable Geoapify Places or Routing for the showcase.
 
 | Vercel variable | Value or purpose |
@@ -65,9 +65,42 @@ Confirm optional in-app price, availability, visit reminder and review-update pr
 ## Synthetic listings and hosted smoke tests
 
 - Create fresh synthetic seeker, owner and administrator accounts with approved inboxes. Seed fictional listings and rooms, use properly licensed or project-owned demonstration photographs, and label the records as demo data. Use non-sensitive locations and omit private evidence files. Transfer no development accounts, visits, messages, backups, documents or secrets.
-- With uploads disabled on Vercel, prepare demonstration assets through the existing secure workflow on a compatible isolated local setup. For the later hosted seed, an authorized operator can transfer only the checked, scan-approved asset bytes into the hosted private bucket under that synthetic owner's listing path, match asset checksums, register metadata and use the normal verification workflow. Do not loosen buckets, change RLS, reuse dev identities or manually mark unverified real content as approved.
-- Verify owner photo and evidence notices and HTTP 503 from the disabled endpoint, existing image delivery, public listing visibility, map tiles and geocoding limits, search, notifications, Realtime, MFA, role access and signed-out handling. Verify the CSP report-only behavior during the later browser pass.
+- Use synthetic listing assets with the normal authenticated educational upload and moderation workflow. Do not loosen bucket policies, reuse development identities or manually mark unverified real content as approved.
+- Verify owner photo uploads and PDF page evidence, HTTP 503 when uploads are disabled, existing image delivery, public listing visibility, map tiles and geocoding limits, search, notifications, Realtime, MFA, role access and signed-out handling. Verify the CSP report-only behavior during the later browser pass.
 
-## Opt in on compatible local development
+## Upload mode, hosting limits and rollback
 
-Set `HOSTELHELP_SECURE_UPLOADS_ENABLED=true` explicitly in the local server environment and restart the local Next.js process only after checking ClamAV connectivity via `HOSTELHELP_CLAMD_HOST` and `HOSTELHELP_CLAMD_PORT`, the `HOSTELHELP_QPDF_PATH` binary and `HOSTELHELP_UPLOAD_TEMP` scratch location, and installed Sharp support. Remove the flag or set it to `false` to close uploads again. The enabled route still requires every existing validation, scanner and authorization check. No unscanned upload is supported.
+- **Educational on Vercel Hobby.** Set server-side `HOSTELHELP_SECURE_UPLOADS_ENABLED=true` and `HOSTELHELP_UPLOAD_MODE=educational`. Eligible owners can upload photos and private supporting evidence. Sharp validates and re-encodes images. ClamAV and qpdf are skipped, so these images are never represented as malware-scanned. The storage filename carries an `educational-` prefix for identification. Existing assets and signed URLs remain usable. This deployment is for fictional or redacted demonstration material. Avoid real identity, license or financial documents.
+- **Limits.** Allow 4 MiB per request on Vercel and in educational mode, subject to any lower feature limit. Photo formats are JPEG, PNG and WebP. Evidence accepts JPEG and PNG, plus a locally rendered PDF of at most 4 MiB and five pages. Each PDF page is previewed, submitted as a separate validated JPEG under the existing private evidence path, and attached only after the full document has uploaded. Page copies do not preserve the PDF signature. Educational mode rejects raw PDF requests.
+- **Strict on a compatible host.** Set `HOSTELHELP_SECURE_UPLOADS_ENABLED=true` and `HOSTELHELP_UPLOAD_MODE=strict`. An unset mode with exact `true` also selects strict for legacy local compatibility. Verify ClamAV via `HOSTELHELP_CLAMD_HOST` and `HOSTELHELP_CLAMD_PORT`, qpdf via `HOSTELHELP_QPDF_PATH`, scratch storage via `HOSTELHELP_UPLOAD_TEMP`, and the native Sharp module. Keep raw and normalized malware checks, plus PDF structure checks. Scanner outages fail closed, and strict file limits outside Vercel remain 5 MiB for photos and 10 MiB for evidence.
+- **Rollback.** Set `HOSTELHELP_SECURE_UPLOADS_ENABLED=false` and redeploy to block uploads. An unset master switch, malformed flag or unrecognized mode also blocks uploads. A mode does not override the master switch. Previously saved assets still display.
+- **Industrial migration.** Move upload processing to scanner-compatible infrastructure, validate ClamAV, qpdf and Sharp on harmless fixtures, then switch to strict. Review the existing `educational-` assets and reprocess or retire them under approved procedures before representing them as scanned. Keep Storage policies, review prerequisites and private buckets intact. This release contains no avatar uploader, so it makes no avatar Storage changes.
+
+### Abandoned upload maintenance
+
+Use this procedure only after separate maintenance approval. Retain upload objects for **at least seven days** after creation or their most recent update, whichever is later. The grace period allows owners to retry a discard, finish a draft or resume a PDF upload. Investigate newer objects without deleting them.
+
+1. **Dry run.** Confirm the project and collect a private candidate list from the Storage catalog using this read-only query. It protects every registered photo and every evidence path attached to any verification record, regardless of status. Investigate unexpected paths separately. Keep bucket names, object keys and counts in a restricted operator record, and exclude file contents and credentials.
+
+   ```sql
+   SELECT o.bucket_id, o.name, o.created_at, o.updated_at
+   FROM storage.objects AS o
+   WHERE o.bucket_id IN ('property-images', 'verification-evidence')
+     AND o.name ~* '^[0-9a-f-]{36}/[0-9a-f-]{36}/(educational-)?[0-9a-f-]{36}\.(jpeg|png|webp|pdf)$'
+     AND greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < now() - interval '7 days'
+     AND (
+       (o.bucket_id = 'property-images' AND NOT EXISTS (
+         SELECT 1 FROM public.property_images AS p WHERE p.storage_path = o.name
+       ))
+       OR
+       (o.bucket_id = 'verification-evidence' AND NOT EXISTS (
+         SELECT 1 FROM public.verification_records AS v WHERE o.name = ANY(v.evidence_storage_paths)
+       ))
+     )
+   ORDER BY o.bucket_id, o.name;
+   ```
+
+2. **Review and recheck.** Approve exact keys and counts with the operator. Use a maintenance window that pauses uploads, photo registration and evidence submission, then allow in-flight work to finish. The upload flag alone does not pause photo registration or verification submissions. If the affected writes cannot be paused, leave the candidates for a later window. Immediately rerun the dry run and remove any key that is no longer eligible.
+3. **Delete and verify.** From an authorized admin session using the existing Storage policies, delete only the approved exact keys, in small batches by bucket, through the Supabase Storage API. Keep every attached or registered object and avoid SQL deletes from `storage.objects`. Compare returned names with the approved keys. Recheck unconfirmed keys before retrying, record confirmed removals and exceptions, and verify retained attachments are still accessible. [Supabase Storage deletion guidance](https://supabase.com/docs/guides/storage/management/delete-objects)
+
+The Security Center records successful educational uploads as `upload.accepted`, which means Storage accepted the validated file. The event contains the upload operation. It does not attest to malware scanning. Use the `educational-` object-name prefix to identify those uploads during maintenance.
