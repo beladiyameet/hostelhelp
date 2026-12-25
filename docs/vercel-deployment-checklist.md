@@ -12,8 +12,8 @@ Target Vercel Hobby, Supabase Free, Gmail SMTP, Cloudflare Turnstile and Geoapif
 | Vercel variable | Value or purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Fresh hosted Supabase project URL. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-facing anon credential for that project. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Private server-only service credential for trusted application operations and email dispatch tracking. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-facing Supabase publishable key for that project (`sb_publishable_` prefix). |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase secret key (`sb_secret_` prefix), restricted to server-side operations such as private Storage and email dispatch tracking. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical production HTTPS origin, with no path. Set explicitly for email, redirects and canonical links. |
 | `NEXT_PUBLIC_APP_URL` | Optional legacy site URL fallback. Leave unset or set to the same canonical origin. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production public widget key for the deployed hostname. |
@@ -31,6 +31,8 @@ Target Vercel Hobby, Supabase Free, Gmail SMTP, Cloudflare Turnstile and Geoapif
 
 Vercel supplies `VERCEL_URL` automatically. Production links should still use the explicit canonical origin. `TURNSTILE_SECRET_KEY` belongs in Supabase Auth CAPTCHA configuration for the hosted service. It is referenced by local Supabase configuration and does not belong in the Vercel browser environment. Any Gmail App Password used by hosted Supabase is also entered privately in Supabase's custom SMTP settings. Local Supabase's `GMAIL_APP_PASSWORD` name does not replace `SMTP_PASS` in Vercel.
 
+Keep the existing environment variable names when replacing legacy keys. Set the publishable key in `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the secret key in `SUPABASE_SERVICE_ROLE_KEY`. Keep the secret key out of client bundles, logs and source control. Configure a stable, independent `RECOVERY_SIGNING_KEY` before switching the server key so subsequent credential rotation can leave recovery signing intact. If recovery previously used the service-key fallback, setting the dedicated key invalidates outstanding proofs signed with that fallback. After redeployment, verify anonymous access, authenticated sessions, private image delivery, recovery and the email dispatch ledger before retiring legacy keys. [Supabase key migration guide](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)
+
 ## Supabase database and authentication
 
 1. Verify the hosted project identifier and empty migration ledger. Review a CLI migration dry run and apply the **35 checked-in migrations** in timestamp order, from `20261202175000` through `20270101110000`. Confirm all 35 versions, PostGIS, application grants, and RLS. Verify that application roles lack the unnecessary maintenance and structural privileges revoked by Migration 35. Avoid copying development rows or local configuration credentials.
@@ -38,6 +40,8 @@ Vercel supplies `VERCEL_URL` automatically. Production links should still use th
 3. Set Auth Site URL to the canonical HTTPS origin. Allow the production `/auth/callback` and `/reset-password` paths and verify callback query parameters, intended role redirects and recovery state. Avoid broad wildcard redirect rules.
 4. Enable email confirmations and configure hosted custom SMTP on `smtp.gmail.com:587`. Use the authorized sender account and Google App Password. Install the checked-in [confirmation](../supabase/templates/confirmation.html) and [recovery](../supabase/templates/recovery.html) templates, which build token-hash links from the Auth Site URL. Preserve auth rate limits and enable TOTP enrollment and verification.
 5. Configure production Turnstile in Supabase Auth with its private secret and deployed hostname. Check registration, resend, login and recovery from the canonical origin. Retain least-privilege role guards and private storage access.
+
+6. Set the hosted Auth minimum password length to 15 alongside this release. Registration and recovery count Unicode code points and reject passwords longer than 72 UTF-8 bytes to stay within bcrypt’s input limit. Verify supported password boundaries and that existing users can still sign in with their current passwords.
 
 ## Email acceptance
 
