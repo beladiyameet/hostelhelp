@@ -65,7 +65,7 @@ export function CategoriesSection() {
             <Link
               key={category.id}
               href={categoryHref}
-              className="group flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card text-left motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card text-left motion-safe:transition-[transform,translate,border-color,box-shadow] motion-safe:duration-200 motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div>
                 {/* Category visual preview */}
@@ -75,7 +75,7 @@ export function CategoriesSection() {
                     alt={category.imageAlt}
                     fill
                     sizes="(max-width: 479px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                    className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
+                    className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]"
                   />
                   <span
                     className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-card/95 text-primary shadow-sm transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:left-2.5 sm:top-2.5"
@@ -103,7 +103,7 @@ export function CategoriesSection() {
                 <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-primary">
                   <span>Browse</span>
                   <ArrowRight
-                    className="h-3.5 w-3.5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-0.5"
+                    className="h-3.5 w-3.5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-focus-visible:translate-x-0.5"
                     aria-hidden="true"
                   />
                 </span>

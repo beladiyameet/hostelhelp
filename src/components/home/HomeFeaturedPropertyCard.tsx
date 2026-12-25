@@ -28,7 +28,7 @@ export function HomeFeaturedPropertyCard({
   );
 
   return (
-    <article className="group flex self-stretch w-full min-w-0 max-w-[390px] flex-[1_1_310px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md">
+    <article className="group flex self-stretch w-full min-w-0 max-w-[390px] flex-[1_1_310px] flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200 motion-reduce:transition-none hover:border-primary/30 hover:shadow-md focus-within:border-primary/30">
       <div className="sm:h-[180px] sm:aspect-auto">
         <PropertyPhotoGallery
           images={galleryImages}
@@ -132,7 +132,7 @@ export function HomeFeaturedPropertyCard({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground motion-safe:transition-colors motion-safe:duration-150 hover:bg-primary-hover focus-visible:hh-keyboard-focus"
             >
               View details
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-focus-within:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
         </div>

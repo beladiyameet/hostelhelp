@@ -13,15 +13,15 @@ export function HeroSection({ cities }: { cities: CachedCityItem[] }) {
       <div className="mx-auto grid w-full max-w-[84rem] items-center px-4 sm:px-6 lg:px-8 gap-y-5 pt-6 pb-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-x-8 md:gap-y-6 md:py-8 lg:gap-x-10">
         <div className="min-w-0 py-1 md:pr-2">
           <p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.12em] text-brand-strong uppercase">
-            <span aria-hidden="true" className="h-px w-7 shrink-0 bg-champagne-gold" />
+            <span aria-hidden="true" className="hh-hero-rule h-px w-7 shrink-0 bg-champagne-gold" />
             Accommodation across Gujarat
           </p>
           <h1
             id="home-hero-title"
             className="mt-3.5 text-[clamp(1.95rem,1.3rem_+_1.75vw,3.15rem)] leading-[1.06] font-bold tracking-[-0.06em] text-brand-strong md:mt-4"
           >
-            Find your stay.{" "}
-            <em className="mt-0.5 block font-serif leading-[1.08] font-normal tracking-[-0.035em] text-primary">
+            <span className="hh-hero-line inline-block">Find your stay.</span>{" "}
+            <em className="hh-hero-line mt-0.5 block font-serif leading-[1.08] font-normal tracking-[-0.035em] text-primary">
               Focus on your future.
             </em>
           </h1>

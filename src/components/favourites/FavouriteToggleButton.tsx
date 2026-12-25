@@ -37,6 +37,7 @@ export function FavouriteToggleButton({
   const router = useRouter();
   const [isFavourited, setIsFavourited] = useState(initialIsFavourited);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   // Authenticated non-seekers (owners/admins) cannot save favourites.
@@ -78,6 +79,7 @@ export function FavouriteToggleButton({
   const handleToggle = () => {
     if (isPending) return;
     setErrorMsg(null);
+    setConfirmed(false);
 
     const previousState = isFavourited;
     const nextState = intentOverride === "remove" ? false : !previousState;
@@ -99,6 +101,7 @@ export function FavouriteToggleButton({
 
       if (typeof result.isFavourited === "boolean") {
         setIsFavourited(result.isFavourited);
+        setConfirmed(result.isFavourited !== previousState);
       }
 
       if (refreshOnToggle) {
@@ -125,7 +128,7 @@ export function FavouriteToggleButton({
           aria-pressed={intentOverride === "remove" ? undefined : isFavourited}
           data-testid={`favourite-toggle-${propertyId}`}
           className={cn(
-            "inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+            "inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold motion-safe:transition-[color,background-color,border-color,transform,scale] motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
             intentOverride === "remove"
               ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
               : isFavourited
@@ -134,13 +137,14 @@ export function FavouriteToggleButton({
           )}
         >
           {isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
           ) : intentOverride === "remove" ? (
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           ) : (
             <Heart
               className={cn(
                 "h-4 w-4",
+                confirmed && "hh-confirm-mark",
                 isFavourited ? "fill-rose-600 text-rose-600" : "text-muted-foreground"
               )}
               aria-hidden="true"
@@ -171,17 +175,17 @@ export function FavouriteToggleButton({
         title={isFavourited ? "Remove from favourites" : "Save to favourites"}
         data-testid={`favourite-toggle-${propertyId}`}
         className={cn(
-          "inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+          "inline-flex h-10 w-10 items-center justify-center rounded-xl border motion-safe:transition-[color,background-color,border-color,transform,scale] motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
           isFavourited
             ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
             : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:bg-muted hover:text-rose-600"
         )}
       >
         {isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
         ) : (
           <Heart
-            className={cn("h-4 w-4", isFavourited ? "fill-rose-600" : "")}
+            className={cn("h-4 w-4", confirmed && "hh-confirm-mark", isFavourited && "fill-rose-600")}
             aria-hidden="true"
           />
         )}

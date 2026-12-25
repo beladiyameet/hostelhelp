@@ -284,3 +284,108 @@ body {
     transform: scaleX(1);
   }
 }
+
+/* Public motion is opt-in. Text and controls keep their normal paint and layout. */
+@media (prefers-reduced-motion: no-preference) {
+  .hh-hero-rule {
+    transform-origin: left center;
+    animation: hhAccentIn 420ms ease-out;
+  }
+
+  .hh-hero-line {
+    animation: hhEditorialIn 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hh-hero-line + .hh-hero-line {
+    animation-delay: 65ms;
+    animation-fill-mode: backwards;
+  }
+
+  .hh-hero-photo {
+    animation: hhPhotoSettle 760ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hh-motion-seen .hh-cue-mark {
+    animation: hhMarkIn 380ms ease-out;
+  }
+
+  .hh-motion-seen .hh-cue-connector::before {
+    transform-origin: left center;
+    animation: hhAccentIn 580ms ease-out;
+  }
+
+  .hh-motion-seen li:nth-child(2) > .hh-cue-mark { animation-delay: 45ms; }
+  .hh-motion-seen li:nth-child(3) > .hh-cue-mark { animation-delay: 90ms; }
+  .hh-motion-seen li:nth-child(4) > .hh-cue-mark { animation-delay: 135ms; }
+
+  .hh-motion-seen .hh-owner-light {
+    animation: hhOwnerLight 640ms ease-out;
+  }
+
+  .hh-confirm-mark {
+    animation: hhMarkIn 240ms ease-out;
+  }
+
+  .hh-results-in,
+  .hh-gallery-photo[data-hh-image-ready] {
+    animation: hhSurfaceIn 200ms ease-out;
+  }
+
+  .hh-dialog-in:not(dialog),
+  dialog.hh-dialog-in[open] {
+    animation: hhPanelIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  dialog[open] > .hh-drawer-in {
+    animation: hhDrawerIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hh-drawer-leading {
+    animation: hhDrawerLeading 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes hhAccentIn {
+  from { transform: scaleX(0.18); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes hhEditorialIn {
+  from { opacity: 0.84; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hhPhotoSettle {
+  from { transform: scale(1.035); }
+  to { transform: scale(1); }
+}
+
+@keyframes hhMarkIn {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+}
+
+@keyframes hhOwnerLight {
+  from { opacity: 0.24; transform: translateX(-12%); }
+  to { opacity: 0; transform: translateX(0); }
+}
+
+@keyframes hhSurfaceIn {
+  from { opacity: 0.88; }
+  to { opacity: 1; }
+}
+
+@keyframes hhPanelIn {
+  from { opacity: 0.78; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hhDrawerIn {
+  from { opacity: 0.8; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes hhDrawerLeading {
+  from { opacity: 0.8; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}

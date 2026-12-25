@@ -94,7 +94,7 @@ export async function FeaturedPropertiesSection({
                 listing={listing}
                 ratingSlot={<ListingRating summary={ratings ? ratings.get(listing.id) ?? null : undefined} />}
                 favouriteSlot={
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<span aria-hidden="true" className="size-10" />}>
                     <FavouriteButtonSlot
                       propertyId={listing.id}
                       loginRedirectPath="/"

@@ -35,6 +35,7 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
   return (
     <section
       id="owner-cta"
+      data-hh-cue
       aria-labelledby="owner-cta-heading"
       className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
     >
@@ -55,6 +56,8 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-brand-strong/90 lg:hidden"
         />
+
+        <div aria-hidden="true" className="hh-owner-light pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-champagne-gold to-transparent opacity-0" />
 
         <div className="relative z-10 lg:max-w-[58%]">
           <div>
@@ -99,7 +102,7 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
               <Button
                 asChild
                 size="lg"
-                className="w-full bg-white text-brand-strong hover:bg-secondary sm:w-auto"
+                className="w-full bg-white text-brand-strong hover:bg-secondary motion-safe:transition-[color,background-color,transform,scale] motion-safe:active:scale-[0.98] sm:w-auto"
               >
                 <Link href="/owner/properties/new">
                   <PlusCircle className="h-5 w-5" aria-hidden="true" />

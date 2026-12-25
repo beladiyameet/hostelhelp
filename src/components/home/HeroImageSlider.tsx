@@ -121,7 +121,7 @@ export function HeroImageSlider() {
                 preload={index === 0}
                 loading={index === 0 ? undefined : "lazy"}
                 sizes="(min-width: 1152px) 576px, (min-width: 768px) 53vw, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-                className="object-cover"
+                className={cn("object-cover", index === 0 && "hh-hero-photo")}
                 style={{ objectPosition: slide.imagePosition }}
               />
             </div>
@@ -167,7 +167,7 @@ export function HeroImageSlider() {
                     "h-2 rounded-full forced-colors:bg-[CanvasText]",
                     index === activeIndex
                       ? "w-2 bg-primary"
-                      : "w-2 bg-brand-secondary/75 group-hover:bg-brand-strong",
+                      : "w-2 bg-brand-secondary/75 group-hover:bg-brand-strong group-focus-visible:bg-brand-strong",
                   )}
                 />
               </button>

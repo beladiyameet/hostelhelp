@@ -1,4 +1,5 @@
 import { CategoriesSection } from "@/components/home/CategoriesSection";
+import { HomeMotionObserver } from "@/components/home/HomeMotionObserver";
 import { HeroSection } from "@/components/home/HeroSection";
 import { PopularCitiesSection } from "@/components/home/PopularCitiesSection";
 import { Footer } from "@/components/layout/Footer";
@@ -59,6 +60,7 @@ export function HomePageClient({
 
         {/* 6-8. Value proposition, workflow steps, and owner CTA */}
         {staticMiddleSlot}
+        <HomeMotionObserver />
       </main>
 
       {/* 9. Footer */}

@@ -34,6 +34,7 @@ export function WhyChooseSection() {
   return (
     <section
       id="why-hostelhelp"
+      data-hh-cue
       aria-labelledby="why-hostelhelp-heading"
       className="scroll-mt-20 border-y border-border/70 bg-secondary/30 pb-3 pt-6 sm:pb-4 sm:pt-8 lg:pb-5 lg:pt-10"
     >
@@ -84,7 +85,7 @@ export function WhyChooseSection() {
                       className="inline-flex min-w-0 items-center gap-1 rounded-md bg-secondary/70 px-2.5 py-1 text-[11px] font-medium leading-snug text-secondary-foreground md:w-full md:justify-start md:bg-transparent md:px-0 md:py-0 md:text-xs lg:w-auto lg:rounded-md lg:bg-secondary/70 lg:px-2.5 lg:py-1 lg:text-[11px]"
                     >
                       <Check
-                        className="h-3 w-3 text-primary"
+                        className="hh-cue-mark h-3 w-3 text-primary"
                         aria-hidden="true"
                       />
                       <span>{highlight}</span>
@@ -127,7 +128,7 @@ export function WhyChooseSection() {
                   className={`flex min-w-0 items-center gap-3 rounded-[14px] border border-border/70 bg-card p-4 motion-safe:transition-colors motion-safe:duration-200 motion-reduce:transition-none hover:bg-white ${tabletSpanClass} md:flex-col md:items-start xl:col-span-1`}
                 >
                   <span
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                    className={`hh-cue-mark inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                       BENEFIT_ICON_SURFACES[benefit.id] ?? "bg-info text-info-foreground"
                     }`}
                     aria-hidden="true"

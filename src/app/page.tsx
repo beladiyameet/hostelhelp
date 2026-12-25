@@ -21,12 +21,12 @@ function FeaturedPropertiesSkeleton() {
       className="border-y border-border/70 bg-white py-6 sm:py-8"
     >
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 min-[1600px]:max-w-[1600px]">
-        <div className="h-14 w-72 animate-pulse rounded-xl bg-muted/70" />
+        <div className="h-14 w-72 motion-safe:animate-pulse rounded-xl bg-muted/70" />
         <div className="mt-4 flex flex-wrap justify-center gap-4 lg:gap-5">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="h-full w-full min-w-0 max-w-[390px] flex-[1_1_310px] animate-pulse overflow-hidden rounded-2xl border border-border bg-card"
+              className="h-full w-full min-w-0 max-w-[390px] flex-[1_1_310px] motion-safe:animate-pulse overflow-hidden rounded-2xl border border-border bg-card"
             >
               <div className="aspect-video bg-muted/70" />
               <div className="space-y-3 p-3.5">
