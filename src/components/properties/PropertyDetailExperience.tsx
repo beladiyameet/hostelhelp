@@ -502,11 +502,11 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
                 {property.isVerified && (
                   <Badge variant="outline" className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-800">
                     <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                    Admin Verified
+                    Approved by HostelHelp
                   </Badge>
                 )}
               </div>
-              <h1 className="mt-2.5 break-words text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+              <h1 className="mt-2.5 wrap-anywhere text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 {property.title}
               </h1>
               <div className="mt-2 flex flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-4">
@@ -626,11 +626,11 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
         {/* 4. About the Property */}
         <Card>
           <CardHeader className="pb-2">
-            <h2 className="text-lg font-bold tracking-tight text-foreground">About this Property</h2>
+            <h2 className="text-lg font-bold tracking-tight text-foreground">About this property</h2>
           </CardHeader>
           <CardContent>
             <p
-              className={`max-w-4xl whitespace-pre-line text-sm leading-7 text-muted-foreground ${
+              className={`max-w-[68ch] wrap-anywhere whitespace-pre-line text-sm leading-relaxed text-muted-foreground ${
                 isLongDescription && !descriptionExpanded ? "line-clamp-5" : ""
               }`}
             >

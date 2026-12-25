@@ -14,7 +14,7 @@ async function AdminProfileContent() {
       user={user}
       activeNav="profile"
       title="Admin Profile"
-      description="Authenticated administrator account identity and active session controls."
+      description="View your administrator account details and manage your sessions."
       badges={getAdminSidebarBadges(stats)}
     >
       <AdminProfileCard user={user} />

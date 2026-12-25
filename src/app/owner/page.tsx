@@ -163,7 +163,7 @@ async function OwnerDashboardContent() {
   const attentionTasks = [
     !user.hostDisplayName
       ? {
-          title: "Complete your host brand",
+          title: "Complete your host profile",
           detail: "Required before a property can be submitted for verification.",
           href: "#owner-brand",
           label: "Set brand",
@@ -247,7 +247,7 @@ async function OwnerDashboardContent() {
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Property owner workspace</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Welcome back, {user.fullName}</h1>
               {user.hostDisplayName && <p className="mt-1 text-sm font-semibold text-primary">{user.hostDisplayName}</p>}
-              <p className="mt-2 text-sm text-foreground/75">Manage listings, beds, inquiries and verification.</p>
+              <p className="mt-2 text-sm text-foreground/75">Update listings and bed availability, reply to inquiries and track verification.</p>
             </div>
             <div className="grid min-w-0 gap-2 sm:flex sm:flex-wrap lg:shrink-0">
               <Button asChild variant="outline"><Link href="/owner/analytics"><BarChart3 className="size-4" aria-hidden="true" />View Performance</Link></Button>
@@ -367,7 +367,7 @@ async function OwnerDashboardContent() {
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                Performance analytics will activate once the Phase 4.6 database migration is applied.
+                Performance data isn’t available on this deployment yet.
               </span>
             </div>
           ) : analyticsResult.status === "error" || !analyticsData ? (
@@ -463,13 +463,13 @@ async function OwnerDashboardContent() {
 
           {counts === null ? (
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-900">
-              Your property portfolio could not be loaded. Refresh to try again.
+              We couldn’t load your listings. Refresh to try again.
             </div>
           ) : properties.length === 0 ? (
             <EmptyStateCard
               icon={<Building2 className="h-6 w-6" aria-hidden="true" />}
               title="Start your first HostelHelp listing"
-              description="Create a draft, add room inventory and photos, then submit for verification."
+              description="Create a draft, add rooms and photos, then submit it for verification."
               primaryAction={{ label: "Add Property", href: "/owner/properties/new" }}
             />
           ) : (

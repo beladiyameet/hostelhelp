@@ -66,7 +66,7 @@ async function AdminSupportContent({ searchParams }: AdminSupportPageProps) {
       user={user}
       activeNav="support"
       title="Support Queries"
-      description="Review Contact Us submissions from Stay Seekers and Property Owners, respond in-thread, and track resolution status."
+      description="Review requests from seekers and owners, reply in the same conversation and track each request’s status."
       badges={getAdminSidebarBadges(stats)}
     >
       <AdminSupportDirectoryView

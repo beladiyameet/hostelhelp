@@ -253,7 +253,7 @@ export function NotificationFeed({
           ) : (
             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
-          <span>{feedback.message}</span>
+          <span className="min-w-0 wrap-anywhere">{feedback.message}</span>
         </div>
       ) : null}
 
@@ -264,11 +264,12 @@ export function NotificationFeed({
               <Bell className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-lg font-bold text-foreground">
-              No notifications yet
+              {filter === "unread" ? "No unread notifications on this page" : "No notifications yet"}
             </h2>
             <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              Updates on your inquiries, messages, listings, and account activity
-              will appear here.
+              {filter === "unread"
+                ? "Choose All to see notifications you’ve already read."
+                : "New messages and account updates will appear here."}
             </p>
             <Button asChild className="mt-5" variant="outline">
               <Link href={emptyCtaHref}>{emptyCtaLabel}</Link>

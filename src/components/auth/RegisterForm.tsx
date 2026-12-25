@@ -127,7 +127,7 @@ export function RegisterForm() {
 
         <div className="flex flex-col gap-2.5">
           <Button asChild className="h-11 w-full">
-            <Link href="/login">Continue to Sign In</Link>
+            <Link href="/login">Go to sign in</Link>
           </Button>
           {verificationEmail ? (
             <form action={resendFormAction}>

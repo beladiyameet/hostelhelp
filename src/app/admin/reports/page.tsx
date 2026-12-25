@@ -52,7 +52,7 @@ async function AdminReportsContent({ searchParams }: AdminReportsPageProps) {
       user={user}
       activeNav="reports"
       title="Listing Reports"
-      description="Inspect reported properties, track investigations, and record moderation resolutions."
+      description="Review listing reports, track progress and record decisions."
       badges={getAdminSidebarBadges(stats)}
     >
       <ReportsDirectoryView

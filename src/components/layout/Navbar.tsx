@@ -352,7 +352,7 @@ export function Navbar({
 
             <div className="border-t border-border/80 pt-3">
               <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Guide &amp; Info
+                Guide and policies
               </p>
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {SECONDARY_PUBLIC_LINKS.map((item) => {

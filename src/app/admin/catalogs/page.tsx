@@ -18,8 +18,8 @@ async function AdminCatalogsContent() {
     <AdminShell
       user={user}
       activeNav="catalogs"
-      title="Catalogs Management"
-      description="Manage Cities, Colleges, and Amenities and control active visibility."
+      title="Catalogs"
+      description="Manage which cities, colleges and amenities appear in the app."
       badges={getAdminSidebarBadges(stats)}
     >
       <CatalogsManagementView initialData={catalogs} />

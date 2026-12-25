@@ -72,7 +72,7 @@ function SupportHeroBanner({
             <Sparkles className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
             <span>{eyebrow}</span>
           </span>
-          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          <h1 className="wrap-anywhere text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
             {title}
           </h1>
           <p className="text-sm leading-relaxed text-secondary sm:text-base">
@@ -134,8 +134,8 @@ async function RoleScopedContactContent() {
       <>
         <SupportHeroBanner
           eyebrow="Contact & Support"
-          title="How can HostelHelp assist you?"
-          description="Sign in as a Stay Seeker or Property Owner to submit general support queries, track admin replies in your portal, or list your hostel or PG across Gujarat."
+          title="How can we help?"
+          description="Sign in to ask for help and follow replies in your dashboard. Owners can also start a property listing."
           actions={
             <>
               <Button
@@ -227,7 +227,7 @@ async function RoleScopedContactContent() {
               href="/owner/properties/new"
               icon={Building2}
               title="List Your Property"
-              description="Register as a Property Owner to publish and verify your accommodation."
+              description="Create an owner account, then submit your listing for review."
             />
           </div>
         </section>
@@ -241,7 +241,7 @@ async function RoleScopedContactContent() {
       <SupportHeroBanner
         eyebrow="Administrator Support"
         title={`Signed in as ${user.displayName}`}
-        description="Administrators manage incoming Stay Seeker and Property Owner queries, reply in-thread, and track Open, In Progress, and Resolved statuses from the Admin console."
+        description="Open the support queue to reply to seekers and owners or update a request’s status."
         actions={
           <>
             <Button
@@ -278,7 +278,7 @@ async function RoleScopedContactContent() {
         <SupportHeroBanner
           eyebrow="Stay Seeker Support"
           title={`Hi ${user.displayName}, how can we help?`}
-          description="Send a support message to the HostelHelp team for account help, technical questions, or platform guidance, and follow all replies in your portal."
+          description="Ask about your account or report a technical issue. You can read replies in your dashboard."
           actions={
             <>
               <Button
@@ -349,7 +349,7 @@ async function RoleScopedContactContent() {
       <SupportHeroBanner
         eyebrow="Property Owner Support"
         title={`Hi ${ownerDisplayName}, need host support?`}
-        description="Get direct help from HostelHelp Support on property listings, room setup, or verification reviews, and track every response in your Owner Portal."
+        description="Ask for help with a listing, rooms or verification. Follow replies in your owner dashboard."
         actions={
           <>
             <Button
@@ -399,7 +399,7 @@ async function RoleScopedContactContent() {
             href="/owner"
             icon={ShieldCheck}
             title="Verification Assistance"
-            description="Review checklist status, verification notes, and resubmissions."
+            description="Check your review status, read feedback and see what to resubmit."
           />
           <QuickActionLink
             href="/owner/inquiries"

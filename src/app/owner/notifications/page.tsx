@@ -35,7 +35,7 @@ async function OwnerNotificationsContent({
         <PortalPageHeader
           eyebrow="Host Activity & Moderation Updates"
           title="Notifications"
-          description="Review new stay inquiries, seeker messages, listing verification results, and verified host updates."
+          description="See new inquiries, messages and updates on your listings and owner verification."
           actions={
             <Button asChild variant="outline">
               <Link href="/owner">

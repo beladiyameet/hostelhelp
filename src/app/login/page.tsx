@@ -32,7 +32,7 @@ async function LoginPageContent({
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to continue your HostelHelp journey."
+      subtitle="Sign in to open your HostelHelp dashboard."
       variant="login"
     >
       <LoginForm

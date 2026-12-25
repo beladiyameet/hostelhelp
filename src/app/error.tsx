@@ -27,8 +27,7 @@ export default function RootAppError({
               Something went wrong
             </h1>
             <p className="text-sm text-muted-foreground">
-              We ran into an unexpected issue loading this page. Please try
-              again or return to the HostelHelp homepage.
+              We couldn’t load this page. Try again or return to the homepage.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">

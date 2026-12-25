@@ -7,7 +7,7 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     title: "Hostels",
     shortTitle: "Hostels",
     description:
-      "Structured student residences with study areas, meal plans, and campus shuttle access.",
+      "Student residences with private or shared rooms. Check what meals and facilities are included.",
     typicalRentRange: "From ₹5,500 / mo",
     idealFor: "College freshers & groups",
     iconName: "building",
@@ -21,7 +21,7 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     title: "PG Accommodation",
     shortTitle: "PG Accommodation",
     description:
-      "Home-style paying guest stays with housekeeping, Wi-Fi, and optional tiffin meals.",
+      "Paying guest accommodation. Check whether meals, Wi-Fi and housekeeping are included.",
     typicalRentRange: "From ₹6,500 / mo",
     idealFor: "Students & interns",
     iconName: "home",
@@ -35,7 +35,7 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     title: "Private Rooms",
     shortTitle: "Private Rooms",
     description:
-      "Quiet single-occupancy furnished rooms designed for focused study and remote work.",
+      "A room for one person. Check the listing for furnishings and shared facilities.",
     typicalRentRange: "From ₹9,500 / mo",
     idealFor: "Working professionals & postgrads",
     iconName: "door-closed",
@@ -49,7 +49,7 @@ export const ACCOMMODATION_CATEGORIES: CategoryInfo[] = [
     title: "Shared Rooms",
     shortTitle: "Shared Rooms",
     description:
-      "Twin and triple-sharing rental rooms that split rent and utility bills comfortably.",
+      "Share a room with others. Check the occupancy, rent per person and any extra charges.",
     typicalRentRange: "From ₹4,800 / mo",
     idealFor: "Budget-conscious seekers",
     iconName: "users",

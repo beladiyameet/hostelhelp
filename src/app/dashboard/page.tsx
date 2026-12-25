@@ -97,7 +97,7 @@ async function SeekerDashboardContent() {
                 Welcome back, {displayName}!
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Continue your search and catch up on conversations.
+                Review saved stays and check for replies from owners.
               </p>
               {(preferredCity || preferredCollege) && (
                 <p className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">

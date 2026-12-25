@@ -82,12 +82,11 @@ export function PopularCitiesSection({
             id="popular-cities-heading"
             className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
           >
-            Starting in Surat, built for all of Gujarat
+            Explore stays across Gujarat
           </h2>
         </div>
         <p className="max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          Pick a city card to browse verified hostels, PGs, and student rooms
-          near active campus corridors.
+          Choose a city to browse hostels, PGs and rooms near local colleges.
         </p>
       </div>
 
@@ -148,7 +147,7 @@ export function PopularCitiesSection({
                   </h3>
                   <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.35] text-muted-foreground sm:block sm:text-[13px]">
                     {city.tagline ??
-                      `Verified hostels, PGs, and student stays across ${city.name}.`}
+                      `Find hostels, PGs and rooms in ${city.name}.`}
                   </p>
 
                   {highlights.length > 0 ? (
@@ -188,7 +187,7 @@ export function PopularCitiesSection({
         </div>
       ) : (
         <div className="mt-8 rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          No active cities are currently configured. Browse{" "}
+          No cities are listed here yet. Browse{" "}
           <Link href="/search" className="font-semibold text-primary hover:underline">
             all listings
           </Link>

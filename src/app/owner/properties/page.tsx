@@ -29,7 +29,7 @@ async function OwnerPropertiesContent({
         <PortalPageHeader
           eyebrow="Listings & Verification"
           title="My Properties"
-          description="Manage drafts, edit rooms and photos, track pending reviews, and monitor live status across your stays."
+          description="Edit drafts, update rooms and photos, and see which listings are under review or visible in search."
           actions={
             <Button asChild>
               <Link href="/owner/properties/new">
@@ -65,7 +65,7 @@ async function OwnerPropertiesContent({
             role="alert"
             className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
           >
-            Your property portfolio could not be loaded. Refresh to try again.
+            We couldn’t load your listings. Refresh to try again.
           </div>
         ) : (
           <OwnerPropertiesBrowser properties={overview.properties} />

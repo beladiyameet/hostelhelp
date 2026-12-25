@@ -179,7 +179,7 @@ async function AdminPropertiesContent({
       user={user}
       activeNav="properties"
       title="Properties & Verification Queue"
-      description="All Properties directory and pending Verification Queue workspace."
+      description="Browse all listings or review properties awaiting verification."
       badges={getAdminSidebarBadges(stats)}
       actions={
         <Button asChild size="sm">

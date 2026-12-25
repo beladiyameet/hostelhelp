@@ -15,15 +15,15 @@ interface OwnerCtaSectionProps {
 const OWNER_BENEFITS = [
   {
     icon: Building2,
-    text: "Showcase your rooms and facilities.",
+    text: "Add rooms and amenities.",
   },
   {
     icon: MessageSquare,
-    text: "Receive direct inquiries.",
+    text: "Reply to inquiries directly.",
   },
   {
     icon: FileCheck2,
-    text: "Manage your listings in one place.",
+    text: "Keep prices and availability up to date.",
   },
 ] as const;
 
@@ -74,8 +74,7 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
             </h2>
 
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/90 sm:text-sm">
-              Reach students and working professionals looking for their next
-              stay across Gujarat.
+              List your hostel, PG or rental rooms for students and working professionals across Gujarat.
             </p>
 
             <ul className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
@@ -109,7 +108,7 @@ export function OwnerCtaSection({ onListPropertyClick }: OwnerCtaSectionProps) {
                   <span>List Your Property</span>
                 </Link>
               </Button>
-              <p className="text-[11px] leading-snug text-white/90">
+              <p className="text-xs leading-snug text-white/90">
                 Create a draft and submit it for verification.
               </p>
             </div>

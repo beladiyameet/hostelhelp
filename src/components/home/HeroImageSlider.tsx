@@ -22,7 +22,7 @@ const HERO_SLIDES = [
   },
   {
     category: "Hostel buildings",
-    title: "Student residences near campuses",
+    title: "Example of a student residence",
     imageSrc: "/images/hostel-building.jpg",
     imageAlt: "Exterior of a multi-storey student hostel",
     imagePosition: "50% 50%",

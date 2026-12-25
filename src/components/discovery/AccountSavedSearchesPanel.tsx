@@ -83,7 +83,7 @@ export function AccountSavedSearchesPanel({
         <p className="text-xs text-red-700">Saved searches could not be loaded right now.</p>
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-4 text-center text-xs text-muted-foreground">
-          No account saved searches yet. Save a filtered search from Explore Stays to rerun it on any device.
+          No saved searches yet. Save your filters in Explore Stays to use them again on any device.
         </p>
       ) : (
         <div className="grid gap-2.5 sm:grid-cols-2">

@@ -49,7 +49,7 @@ async function AdminOverviewContent() {
       </Suspense>
       <PlatformInsights stats={stats} />
       <div className="grid grid-cols-1 gap-4 @[54rem]:grid-cols-[minmax(0,13fr)_minmax(0,7fr)]">
-        <Suspense fallback={<p role="status">Loading portfolio insights…</p>}>
+        <Suspense fallback={<p role="status">Loading platform activity…</p>}>
           <Insights results={insights} />
         </Suspense>
         <SupportSummary stats={stats} />
@@ -143,7 +143,7 @@ async function Insights({ results }: { results: Promise<Awaited<ReturnType<typeo
           <div className="min-w-0 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-5" key={label}>
             <h2 className="font-semibold">{label}</h2>
             <p className="mb-2 text-xs text-muted-foreground">Unarchived listings</p>
-            {!rows ? <p>Complete counts unavailable.</p> : !rows.length ? <p>No listings.</p> :
+            {!rows ? <p>We couldn’t load the full counts.</p> : !rows.length ? <p>No listings.</p> :
               rows.map(([name, count]) => (
                 <div className="space-y-1 text-sm [&+div]:mt-3" key={name}>
                   <div className="flex justify-between gap-2 capitalize">{name.toLowerCase() === "pg" ? "PG" : name.replaceAll("_", " ")} <strong>{count}</strong></div>

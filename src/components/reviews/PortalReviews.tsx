@@ -34,7 +34,7 @@ export async function PortalReviews({ role, page, queue = "all" }: {
 }) {
   const result = await getPortalReviews(queue, page);
   if (result.status !== "ready") {
-    return <p role="status" className={panel}>{result.status === "unavailable" ? "Reviews are pending database activation." : "Unable to load reviews right now."}</p>;
+    return <p role="status" className={panel}>{result.status === "unavailable" ? "Reviews haven’t been enabled on this deployment yet." : "Unable to load reviews right now."}</p>;
   }
 
   const { items, eligible } = result.data;

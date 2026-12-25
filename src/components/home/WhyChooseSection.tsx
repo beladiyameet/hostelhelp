@@ -47,11 +47,10 @@ export function WhyChooseSection() {
             id="why-hostelhelp-heading"
             className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
           >
-            Built around everyday student life
+            What to look for in a stay
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            From well-lit study rooms and dining halls to transparent rent
-            breakdowns, HostelHelp helps you judge a stay before stepping inside.
+            These photos show examples of student facilities. Check each listing for the amenities it offers.
           </p>
         </div>
 
@@ -100,17 +99,16 @@ export function WhyChooseSection() {
         <div className="mt-6 border-t border-border/70 pt-5 sm:mt-7 sm:pt-6 lg:mt-8 lg:pt-7">
           <div className="max-w-2xl">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-              THE HOSTELHELP ADVANTAGE
+              Why choose HostelHelp?
             </p>
             <h2
               id="why-hostelhelp-advantage-heading"
               className="mt-1 text-[21px] leading-tight font-bold tracking-tight text-foreground sm:text-[26px]"
             >
-              Find a stay that feels right for you.
+              Make an informed shortlist
             </h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
-              Explore accommodation with clear pricing, property information
-              and direct access to owners.
+              Review the details that matter to you before contacting an owner.
             </p>
           </div>
 

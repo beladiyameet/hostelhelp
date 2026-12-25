@@ -40,8 +40,7 @@ export function ForgotPasswordForm() {
             <div>
               <h2 className="text-base font-bold">Check your email</h2>
               <p className="mt-1 text-sm leading-relaxed">
-                If an eligible account exists, follow the recovery link in your inbox.
-                Check spam or junk folders too.
+                If an eligible account exists, you’ll receive a reset link. Check your inbox and spam folder.
               </p>
             </div>
           </div>

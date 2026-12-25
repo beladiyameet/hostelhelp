@@ -33,10 +33,10 @@ export function HowItWorksSection() {
           id="how-it-works-heading"
           className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
         >
-          Find your stay in four simple steps
+          From search to property visit
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
-          From your first search to arranging a visit, everything starts here.
+          Compare your options online and confirm the details with the owner before you decide.
         </p>
       </div>
 

@@ -5,7 +5,7 @@ export const WHY_CHOOSE_BENEFITS: BenefitItem[] = [
     id: "benefit-verified-listings",
     title: "Verified Listings",
     description:
-      "Explore accommodation listings reviewed and approved by HostelHelp.",
+      "HostelHelp reviews listings before they appear in search.",
     iconName: "shield-check",
   },
   {
@@ -24,7 +24,7 @@ export const WHY_CHOOSE_BENEFITS: BenefitItem[] = [
   },
   {
     id: "benefit-property-insights",
-    title: "Property Insights",
+    title: "Photos and Amenities",
     description:
       "View property photos, room-sharing options and listed amenities.",
     iconName: "images",

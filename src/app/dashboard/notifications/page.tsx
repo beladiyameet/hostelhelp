@@ -38,7 +38,7 @@ async function SeekerNotificationsContent({
         <PortalPageHeader
           eyebrow="Activity & Updates"
           title="Notifications"
-          description="Track host replies, report updates, and account alerts for your HostelHelp seeker account."
+          description="See replies from owners, updates on your reports and account alerts."
           actions={
             <Button asChild variant="outline">
               <Link href="/dashboard">

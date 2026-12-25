@@ -197,8 +197,8 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Find your next stay in Gujarat
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Explore verified hostels, PGs and student rooms near your campus.
+            <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+              Compare listed rent, room types and amenities near your college or workplace. Listings marked Demo are fictional.
             </p>
           </div>
         </section>

@@ -107,7 +107,7 @@ export function ContactSupportForm({
         }
 
         setSuccessInfo({
-          message: "Support request submitted! Opening your conversation...",
+          message: "Request sent. Opening the conversation…",
           ticketHref: res.data.redirectPath,
         });
         router.push(res.data.redirectPath);

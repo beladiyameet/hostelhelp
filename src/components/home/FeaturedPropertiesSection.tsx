@@ -50,7 +50,7 @@ export async function FeaturedPropertiesSection({
                 className="h-4 w-4 shrink-0"
                 aria-hidden="true"
               />
-              <span>Admin-approved listings with live room availability</span>
+              <span>Listings reviewed by HostelHelp. Listings marked Demo are fictional.</span>
             </div>
 
             <Button asChild variant="outline" size="sm">
@@ -79,11 +79,10 @@ export async function FeaturedPropertiesSection({
               Unable to load featured listings right now
             </h3>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Please open the full search directory to view current verified
-              accommodations.
+              Try browsing Explore Stays.
             </p>
             <Button asChild variant="outline" size="sm" className="mt-4">
-              <Link href="/search">Open Verified Search</Link>
+              <Link href="/search">Explore Stays</Link>
             </Button>
           </div>
         ) : listings.length > 0 ? (
@@ -114,12 +113,11 @@ export async function FeaturedPropertiesSection({
               No verified stays are available right now
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              Check back shortly as property owners complete verification, or
-              list your hostel or PG property directly.
+              Check back later or start a listing for your hostel or PG.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Button asChild variant="outline">
-                <Link href="/search">Browse Search Directory</Link>
+                <Link href="/search">Explore Stays</Link>
               </Button>
               <Button asChild>
                 <Link href="/owner/properties/new">

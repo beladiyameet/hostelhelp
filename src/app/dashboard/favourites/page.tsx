@@ -26,7 +26,7 @@ async function SeekerFavouritesContent() {
         <PortalPageHeader
           eyebrow="Saved Shortlist"
           title="Saved Stays"
-          description="Compare hostels, PGs, and student rooms you have bookmarked across Gujarat."
+          description="Review and compare the stays you’ve saved."
           actions={
             <Button asChild variant="outline">
               <Link href="/search">

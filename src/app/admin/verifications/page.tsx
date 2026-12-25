@@ -67,7 +67,7 @@ async function AdminVerificationsContent({
       user={user}
       activeNav="queue"
       title="Verification Queue"
-      description="Inspect submitted listings, filter by city or property, and open submissions for checklist review."
+      description="Filter by city or property, then open a submission to review its verification checklist."
       badges={getAdminSidebarBadges(stats)}
       actions={
         <Button asChild variant="outline" size="sm">

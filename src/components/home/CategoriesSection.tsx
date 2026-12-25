@@ -42,14 +42,13 @@ export function CategoriesSection() {
           </p>
           <h2
             id="categories-heading"
-            className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-foreground sm:text-[28px]"
+            className="mt-1 text-[22px] leading-tight font-bold tracking-tight text-balance text-foreground sm:text-[28px]"
           >
-            Choose the stay style that fits your routine
+            Find the right type of stay
           </h2>
         </div>
         <p className="max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          Explore hostels, PG accommodation, private rooms, and shared stays.
-          Select any category to browse verified listings.
+          Choose a category to see listings for that type of stay.
         </p>
       </div>
 

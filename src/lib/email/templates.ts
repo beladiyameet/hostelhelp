@@ -236,7 +236,7 @@ export function buildWelcomeEmail(params: {
     heading: "Welcome to HostelHelp",
     greeting: `Hi ${params.fullName},`,
     paragraphs: [
-      `Thank you for confirming your email address. Your ${roleLabel} account is now verified and ready to use.`,
+      `Your email address is verified. You can now use your ${roleLabel} account.`,
       nextStep,
     ],
     details: [
@@ -268,7 +268,7 @@ export function buildNewInquiryOwnerEmail(params: {
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [
       `${params.seekerDisplayName} submitted a new inquiry about your listing "${params.propertyTitle}" on HostelHelp.`,
-      "Reply promptly inside your Owner Inquiries inbox to answer questions or coordinate a property visit.",
+      "Open the inquiry to answer questions or arrange a visit.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -298,13 +298,13 @@ export function buildInquiryConfirmationSeekerEmail(params: {
 }): RenderedEmailTemplate {
   return renderHostelHelpEmail({
     subject: `Inquiry sent for ${params.propertyTitle} — HostelHelp`,
-    preheader: `Your inquiry for ${params.propertyTitle} was delivered to the host.`,
+    preheader: `Your inquiry about ${params.propertyTitle} is in your HostelHelp conversations.`,
     badge: "Inquiry Sent",
     statusTone: "success",
     heading: "Your inquiry has been submitted",
     greeting: `Hi ${params.seekerName},`,
     paragraphs: [
-      `We have sent your inquiry for "${params.propertyTitle}" to the property owner. You can follow replies and continue the conversation from your Inquiries inbox.`,
+      `Your inquiry about "${params.propertyTitle}" is now in your Inquiries inbox. Open the conversation to read replies or follow up with the owner.`,
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -333,11 +333,11 @@ export function buildNewMessageEmail(params: {
     subject: `New message about ${params.propertyTitle} — HostelHelp`,
     preheader: `A ${params.senderRoleLabel.toLowerCase()} sent a new message in your inquiry thread.`,
     badge: "New Message",
-    heading: "You have a new conversation reply",
+    heading: "New reply to your inquiry",
     greeting: `Hi ${params.recipientName},`,
     paragraphs: [
       `A ${params.senderRoleLabel.toLowerCase()} sent a new message regarding "${params.propertyTitle}".`,
-      "Open your HostelHelp inbox to read the message and reply safely inside the platform.",
+      "Open the conversation in HostelHelp to read the message and reply.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -358,14 +358,14 @@ export function buildPropertySubmittedOwnerEmail(params: {
 }): RenderedEmailTemplate {
   return renderHostelHelpEmail({
     subject: `Submission received: ${params.propertyTitle} — HostelHelp`,
-    preheader: "Your property is now pending verification review.",
+    preheader: "Your listing is awaiting review.",
     badge: "Pending Verification",
     statusTone: "review",
     heading: "Property submitted for Admin review",
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [
       `Your listing "${params.propertyTitle}" has been submitted for HostelHelp Administrator verification.`,
-      "Your property is not verified or publicly visible yet. While verification is pending, property details and photos remain locked until an administrator completes the review.",
+      "Your listing stays private while an administrator reviews it. Editing property details and photos is locked until the review is complete.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -394,7 +394,7 @@ export function buildPropertySubmittedAdminEmail(params: {
     greeting: "Hello HostelHelp Admin,",
     paragraphs: [
       `A property owner submitted "${params.propertyTitle}" for verification review.`,
-      "Review photos, room options, and verification evidence in the Admin Verification Queue before deciding whether to approve or reject.",
+      "Check the photos, room options and verification evidence before making a decision in the verification queue.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -416,7 +416,7 @@ export function buildPropertyApprovedEmail(params: {
   ownerPropertyUrl: string;
 }): RenderedEmailTemplate {
   return renderHostelHelpEmail({
-    subject: `Approved: ${params.propertyTitle} was approved — HostelHelp`,
+    subject: `Listing approved: ${params.propertyTitle} — HostelHelp`,
     preheader: "Your listing review is complete. Check availability and visibility in the Owner Portal.",
     badge: "Listing Approved",
     statusTone: "success",
@@ -424,8 +424,8 @@ export function buildPropertyApprovedEmail(params: {
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [
       `An administrator approved the listing "${params.propertyTitle}" in HostelHelp.`,
-      "Listings labeled as demos are illustrative and do not represent available accommodation.",
-      "As long as your listing has availability enabled and at least one active room option with available beds > 0, it will appear to stay seekers in public search.",
+      "Listings marked Demo are fictional examples and cannot be booked.",
+      "Your approved listing can appear in search while availability is on and at least one active room has an available bed.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -462,7 +462,7 @@ export function buildPropertyRejectedEmail(params: {
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [
       `An administrator reviewed your verification submission for "${params.propertyTitle}" and could not approve it in its current state.`,
-      "Please review the feedback below, update your property details, photos, or room options, and resubmit when ready.",
+      "Read the feedback below. Update the details, photos or room options that need attention, then submit the listing again.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
@@ -525,10 +525,10 @@ export function buildSupportTicketAdminEmail(params: {
   adminTicketUrl: string;
 }): RenderedEmailTemplate {
   return renderHostelHelpEmail({
-    subject: `New Support Query (${params.senderRoleLabel}): ${params.subject} — HostelHelp`,
+    subject: `New support request (${params.senderRoleLabel}): ${params.subject} — HostelHelp`,
     preheader: `${params.senderName} (${params.senderRoleLabel}) submitted a support request.`,
     badge: `Support · ${params.senderRoleLabel}`,
-    heading: "New support query submitted",
+    heading: "New support request",
     greeting: "Hello HostelHelp Admin,",
     paragraphs: [
       `${params.senderName} (${params.senderRoleLabel}) submitted a support request through the Contact Us page.`,
@@ -555,7 +555,7 @@ export function buildSupportReplyUserEmail(params: {
 }): RenderedEmailTemplate {
   return renderHostelHelpEmail({
     subject: `Support Reply: ${params.subject} — HostelHelp`,
-    preheader: "HostelHelp Support replied to your support conversation.",
+    preheader: "HostelHelp Support replied to your request.",
     badge: "HostelHelp Support",
     heading: "You have a new reply from HostelHelp Support",
     greeting: `Hi ${params.recipientName},`,

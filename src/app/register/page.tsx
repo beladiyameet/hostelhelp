@@ -13,7 +13,7 @@ async function RegisterPageContent() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Choose how you want to use HostelHelp."
+      subtitle="Choose an account to find a stay or list a property."
       variant="register"
     >
       <RegisterForm />

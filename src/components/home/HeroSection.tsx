@@ -26,11 +26,11 @@ export function HeroSection({ cities }: { cities: CachedCityItem[] }) {
             </em>
           </h1>
           <p className="mt-3.5 max-w-[50ch] text-[0.9375rem] leading-relaxed text-muted-foreground lg:mt-4 lg:text-base">
-            Find hostels, PGs and rooms for students and working professionals.
-            Compare rent and amenities before you choose.
+            Browse hostels, paying guest (PG) accommodation and rooms across Gujarat.
+            Compare rent and amenities, then contact the owner.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-3.5 gap-y-2 text-xs font-semibold text-brand-strong">
-            {["Explore verified listings", "Compare monthly rent", "Compare facilities"].map((benefit) => (
+            {["Reviewed listings", "Monthly rent at a glance", "Direct inquiries"].map((benefit) => (
               <li key={benefit} className="inline-flex items-center gap-1.5">
                 <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 {benefit}

@@ -80,7 +80,7 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
       user={user}
       activeNav="users"
       title="User Management"
-      description="Inspect seeker, property owner, and administrator accounts across HostelHelp."
+      description="Find seeker, owner and administrator accounts. View account details and status."
       badges={getAdminSidebarBadges(stats)}
     >
       <UserDirectoryView

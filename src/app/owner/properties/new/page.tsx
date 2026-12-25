@@ -20,7 +20,7 @@ async function NewPropertyContent() {
           backLabel="Back to Dashboard"
           eyebrow="Step 1 of Listing Setup"
           title="Add Property"
-          description="Create your property draft. You can configure room options, amenities, upload photos, and submit for admin verification next."
+          description="Start a draft. Add rooms, amenities and photos before submitting it for review."
         />
 
         <PropertyDetailsForm

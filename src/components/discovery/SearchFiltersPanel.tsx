@@ -459,7 +459,7 @@ export function SearchFiltersPanel({
   const resultsLabel = hasError
     ? "Search temporarily unavailable"
     : totalCount === 0
-      ? "No verified stays match this search"
+      ? "No stays match these filters"
       : `${totalCount.toLocaleString("en-IN")} verified stay${
           totalCount === 1 ? "" : "s"
         }${contextLabel ? ` in ${contextLabel}` : ""}`;
@@ -1147,7 +1147,7 @@ export function SearchFiltersPanel({
                   We couldn’t load search results.
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {filters.radiusKm?"College proximity could not be calculated. Clear the radius to continue searching.":"This is a temporary error; it does not mean there are no stays."}
+                  {filters.radiusKm?"We couldn’t calculate the distance from the college. Clear the radius to search again.":"Try again. Your filters are still applied."}
                 </p>
                 <Button
                   type="button"

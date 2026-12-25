@@ -494,7 +494,7 @@ async function Table({ searchParams }: Props) {
       </div>
 
       <p className="mt-3 text-sm text-muted-foreground">
-        Pricing and beds shown are for the lowest-priced available room option at each stay (not property-wide bed totals). Distances are straight-line estimates from verified public locations only. Confirm charges and availability with the owner.
+        Rent and bed counts are for the lowest-priced room option with beds available. Distances are straight-line estimates based on verified public locations. Confirm charges and availability with the owner.
       </p>
       {shareOrigin.includes("localhost") ? (
         <p className="mt-1 text-xs text-muted-foreground">

@@ -107,11 +107,11 @@ export function AuthShell({
               </h2>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/85">
                 {isOwnerRegistration
-                  ? "Showcase your accommodation and connect with students and working professionals."
+                  ? "Add room details, set your rent and respond to inquiries."
                   : isRecovery
                     ? "Follow the recovery steps to regain access to your HostelHelp account."
                     : isLogin
-                      ? "Continue your accommodation journey across Gujarat."
+                      ? "Sign in to pick up where you left off."
                       : "Explore verified hostels, PGs and student rooms across Gujarat."}
               </p>
               <ul className="mt-6 space-y-3 text-sm text-white/90">
