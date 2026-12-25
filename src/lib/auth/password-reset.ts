@@ -1,5 +1,6 @@
 import type { UserRole } from "@/types/accommodation";
 import type { AuthActionState } from "@/app/auth/actions";
+import { validateNewPasswordLength, WEAK_PASSWORD_MESSAGE } from "@/lib/auth/password-policy";
 
 export const PASSWORD_RESET_GENERIC_SUCCESS =
   "If an account exists for that email address, we have sent a password reset link. Please check your inbox and spam folder.";
@@ -40,7 +41,7 @@ export function validateResetEmailInput(
 }
 
 /**
- * Validates new password + confirmation against the platform password policy (>= 6 chars).
+ * Validates a new password and its confirmation against the shared password policy.
  */
 export function validateNewPasswordInput(
   rawPassword: unknown,
@@ -50,18 +51,9 @@ export function validateNewPasswordInput(
   const confirmPassword =
     typeof rawConfirmPassword === "string" ? rawConfirmPassword : "";
 
-  if (password.length < 6) {
-    return {
-      ok: false,
-      message: "New password must be at least 6 characters.",
-    };
-  }
-
-  if (password.length > 128) {
-    return {
-      ok: false,
-      message: "New password must be 128 characters or fewer.",
-    };
+  const passwordError = validateNewPasswordLength(password);
+  if (passwordError) {
+    return { ok: false, message: passwordError };
   }
 
   if (password !== confirmPassword) {
@@ -282,11 +274,8 @@ export async function executeUpdatePassword(
       };
     }
 
-    if (lower.includes("password")) {
-      return {
-        status: "error",
-        message: "Password must be at least 6 characters.",
-      };
+    if (code === "weak_password") {
+      return { status: "error", message: WEAK_PASSWORD_MESSAGE };
     }
 
     return {

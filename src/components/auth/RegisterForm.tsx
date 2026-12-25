@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { validateRegistrationInput } from "@/lib/auth/registration";
 import { cn } from "@/lib/utils";
 import { AuthPasswordField } from "@/components/auth/AuthPasswordField";
+import { NEW_PASSWORD_GUIDANCE, NEW_PASSWORD_PLACEHOLDER } from "@/lib/auth/password-policy";
 
 const INITIAL_STATE: AuthActionState = { status: "idle" };
 
@@ -380,8 +381,8 @@ export function RegisterForm() {
             if (clientError) setClientError(null);
           }}
           autoComplete="new-password"
-          placeholder="Minimum 6 characters"
-          guidance={<p className="text-xs text-muted-foreground">{password.length < 6 ? "6 minimum. Aim for 12+ unique characters." : password.length < 12 ? "Longer is stronger. Aim for 12+ characters." : "Use a unique passphrase you don’t reuse."}</p>}
+          placeholder={NEW_PASSWORD_PLACEHOLDER}
+          guidance={<p className="text-xs text-muted-foreground">{NEW_PASSWORD_GUIDANCE}</p>}
         />
 
         <AuthPasswordField

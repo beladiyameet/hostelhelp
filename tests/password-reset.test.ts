@@ -136,20 +136,58 @@ describe("Module A: Password Reset", () => {
   });
 
   it("validates new password policy and matching confirmation", () => {
-    assert.equal(validateNewPasswordInput("12345", "12345").ok, false);
-    assert.equal(validateNewPasswordInput("secret1", "secret2").ok, false);
-    assert.deepEqual(validateNewPasswordInput("StrongPass1", "StrongPass1"), {
-      ok: true,
-      password: "StrongPass1",
+    const tooShort = validateNewPasswordInput("é".repeat(14), "é".repeat(14));
+    assert.equal(tooShort.ok, false);
+    if (!tooShort.ok) assert.match(tooShort.message, /at least 15 characters/);
+
+    for (const password of ["a".repeat(15), "a".repeat(72), "é".repeat(36)]) {
+      assert.deepEqual(validateNewPasswordInput(password, password), { ok: true, password });
+    }
+
+    const mismatch = validateNewPasswordInput("a".repeat(15), "b".repeat(15));
+    assert.equal(mismatch.ok, false);
+    if (!mismatch.ok) assert.match(mismatch.message, /passwords do not match/i);
+  });
+
+  it("rejects oversized passwords before attempting the provider update", async () => {
+    for (const password of ["a".repeat(73), "é".repeat(36) + "a"]) {
+      const result = await executeUpdatePassword({
+        password,
+        confirmPassword: password,
+        getAuthContext: async () => ({
+          userId: "11111111-1111-4111-8111-111111111111",
+          isActiveProfile: true,
+        }),
+        updateUserPassword: async () => assert.fail("Oversized password reached the provider"),
+      });
+      assert.equal(result.status, "error");
+      assert.match(result.message ?? "", /72 UTF-8 bytes/);
+    }
+  });
+
+  it("maps the provider weak-password response to the new policy", async () => {
+    const password = "a".repeat(15);
+    const result = await executeUpdatePassword({
+      password,
+      confirmPassword: password,
+      getAuthContext: async () => ({
+        userId: "11111111-1111-4111-8111-111111111111",
+        isActiveProfile: true,
+      }),
+      updateUserPassword: async () => ({
+        error: { code: "weak_password", message: "Provider password policy rejection" },
+      }),
     });
+    assert.equal(result.status, "error");
+    assert.match(result.message ?? "", /at least 15 characters/);
   });
 
   it("rejects password update when recovery session is missing or profile is inactive", async () => {
     let updated = false;
 
     const missingSession = await executeUpdatePassword({
-      password: "NewPassword1",
-      confirmPassword: "NewPassword1",
+      password: "new password test phrase",
+      confirmPassword: "new password test phrase",
       getAuthContext: async () => ({ userId: null, isActiveProfile: false }),
       updateUserPassword: async () => {
         updated = true;
@@ -161,8 +199,8 @@ describe("Module A: Password Reset", () => {
     assert.match(missingSession.message ?? "", /missing or has expired/i);
 
     const inactiveProfile = await executeUpdatePassword({
-      password: "NewPassword1",
-      confirmPassword: "NewPassword1",
+      password: "new password test phrase",
+      confirmPassword: "new password test phrase",
       getAuthContext: async () => ({
         userId: "11111111-1111-4111-8111-111111111111",
         isActiveProfile: false,
@@ -179,8 +217,8 @@ describe("Module A: Password Reset", () => {
 
   it("maps same-password error and succeeds for valid recovery session", async () => {
     const samePassword = await executeUpdatePassword({
-      password: "ExistingPassword1",
-      confirmPassword: "ExistingPassword1",
+      password: "existing password test phrase",
+      confirmPassword: "existing password test phrase",
       getAuthContext: async () => ({
         userId: "11111111-1111-4111-8111-111111111111",
         isActiveProfile: true,
@@ -198,8 +236,8 @@ describe("Module A: Password Reset", () => {
 
     let persistedPassword = "";
     const ok = await executeUpdatePassword({
-      password: "FreshPassword9",
-      confirmPassword: "FreshPassword9",
+      password: "fresh password test phrase",
+      confirmPassword: "fresh password test phrase",
       getAuthContext: async () => ({
         userId: "11111111-1111-4111-8111-111111111111",
         isActiveProfile: true,
@@ -210,7 +248,7 @@ describe("Module A: Password Reset", () => {
         return { error: null };
       },
     });
-    assert.equal(persistedPassword, "FreshPassword9");
+    assert.equal(persistedPassword, "fresh password test phrase");
     assert.equal(ok.status, "success");
     assert.equal(ok.redirectTo, "/login?message=password_updated");
   });

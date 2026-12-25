@@ -1,4 +1,5 @@
 import { validateRequiredPhoneNumber } from "@/lib/seeker/profile";
+import { validateNewPasswordLength } from "@/lib/auth/password-policy";
 
 const PUBLIC_ROLES = new Set(["seeker", "owner"]);
 const SEEKER_TYPES = new Set(["student", "working_professional"]);
@@ -85,11 +86,9 @@ export function validateRegistrationInput(
     };
   }
 
-  if (password.length < 6) {
-    return {
-      valid: false,
-      message: "Password must be at least 6 characters.",
-    };
+  const passwordError = validateNewPasswordLength(password);
+  if (passwordError) {
+    return { valid: false, message: passwordError };
   }
 
   if (password !== confirmPassword) {

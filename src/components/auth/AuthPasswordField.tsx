@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { LOGIN_PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy";
 
 interface AuthPasswordFieldProps {
   id: string;
@@ -12,7 +13,6 @@ interface AuthPasswordFieldProps {
   placeholder?: string;
   autoComplete?: "current-password" | "new-password";
   required?: boolean;
-  maxLength?: number;
   onBlur?: () => void;
   guidance?: React.ReactNode;
   errorId?: string;
@@ -29,7 +29,6 @@ export function AuthPasswordField({
   placeholder = "Enter your password",
   autoComplete = "current-password",
   required = true,
-  maxLength,
   onBlur,
   guidance,
   errorId,
@@ -63,8 +62,7 @@ export function AuthPasswordField({
           type={showPassword ? "text" : "password"}
           autoComplete={autoComplete}
           required={required}
-          minLength={6}
-          maxLength={maxLength}
+          minLength={autoComplete === "current-password" ? LOGIN_PASSWORD_MIN_LENGTH : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyModifier}

@@ -16,6 +16,7 @@ import {
 } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
 import { AuthPasswordField } from "@/components/auth/AuthPasswordField";
+import { LOGIN_PASSWORD_MIN_LENGTH, meetsLoginPasswordMinimum } from "@/lib/auth/password-policy";
 
 interface LoginFormProps {
   nextPath?: string;
@@ -92,9 +93,9 @@ export function LoginForm({
       requestAnimationFrame(() => emailRef.current?.focus());
       return;
     }
-    if (password.length < 6) {
+    if (!meetsLoginPasswordMinimum(password)) {
       event.preventDefault();
-      setClientError("Password must be at least 6 characters.");
+      setClientError(`Password must be at least ${LOGIN_PASSWORD_MIN_LENGTH} characters.`);
       requestAnimationFrame(() => passwordRef.current?.focus());
       return;
     }

@@ -16,6 +16,7 @@ import {
   executeUpdatePassword,
 } from "@/lib/auth/password-reset";
 import { validateRegistrationInput } from "@/lib/auth/registration";
+import { LOGIN_PASSWORD_MIN_LENGTH, meetsLoginPasswordMinimum, WEAK_PASSWORD_MESSAGE } from "@/lib/auth/password-policy";
 import {
   getDashboardPathForRole,
   resolveRoleRedirectTarget,
@@ -58,9 +59,6 @@ function mapAuthError(errorMessage: string, error?: unknown): string {
   if (lower.includes("public signup permits only seeker or owner")) {
     return "Public registration only permits Seeker or Property Owner accounts.";
   }
-  if (lower.includes("password")) {
-    return "Password must meet the minimum length requirement (at least 6 characters).";
-  }
   return "Authentication could not be completed. Please try again.";
 }
 
@@ -82,10 +80,10 @@ export async function loginAction(
   if (!email || !email.includes("@")) {
     return { status: "error", message: "Please enter a valid email address." };
   }
-  if (!password || password.length < 6) {
+  if (!meetsLoginPasswordMinimum(password)) {
     return {
       status: "error",
-      message: "Please enter your password (at least 6 characters).",
+      message: `Please enter your password (at least ${LOGIN_PASSWORD_MIN_LENGTH} characters).`,
     };
   }
 
@@ -204,7 +202,7 @@ export async function registerAction(
   if (error) {
     return {
       status: "error",
-      message: mapAuthError(error.message, error),
+      message: error.code === "weak_password" ? WEAK_PASSWORD_MESSAGE : mapAuthError(error.message, error),
     };
   }
 
