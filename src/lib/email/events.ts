@@ -119,6 +119,7 @@ export async function sendInquiryCreatedEmails(params: {
         ? sendIdempotentEmail({
             idempotencyKey: `inquiry_owner:${params.inquiryId}`,
             eventType: "inquiry_received_owner",
+            cover: { propertyId: params.propertyId, audience: "owner" },
             to: ownerRes.data.email as string,
             template: buildNewInquiryOwnerEmail({
               ownerName: (ownerRes.data.full_name as string) || "Host",
@@ -135,6 +136,7 @@ export async function sendInquiryCreatedEmails(params: {
       sendIdempotentEmail({
         idempotencyKey: `inquiry_seeker:${params.inquiryId}`,
         eventType: "inquiry_confirmation_seeker",
+        cover: { propertyId: params.propertyId, audience: "public" },
         to: params.seekerEmail,
         template: buildInquiryConfirmationSeekerEmail({
           seekerName: params.seekerFullName,
@@ -267,6 +269,7 @@ export async function sendPropertySubmittedEmails(params: {
       sendIdempotentEmail({
         idempotencyKey: `property_submitted_owner:${params.verificationRecordId}`,
         eventType: "property_submitted_owner",
+        cover: { propertyId: params.propertyId, audience: "owner" },
         to: params.ownerEmail,
         template: buildPropertySubmittedOwnerEmail({
           ownerName: params.ownerFullName,
@@ -279,6 +282,7 @@ export async function sendPropertySubmittedEmails(params: {
         ? sendIdempotentEmail({
             idempotencyKey: `property_submitted_admin:${params.verificationRecordId}`,
             eventType: "property_submitted_admin",
+            cover: { propertyId: params.propertyId, audience: "admin" },
             to: adminEmail,
             template: buildPropertySubmittedAdminEmail({
               propertyTitle,
@@ -333,6 +337,7 @@ export async function sendPropertyVerificationOutcomeEmail(params: {
       await sendIdempotentEmail({
         idempotencyKey,
         eventType: "property_approved",
+        cover: { propertyId: params.propertyId, audience: "owner" },
         to: owner.email as string,
         template: buildPropertyApprovedEmail({
           ownerName,
@@ -351,6 +356,7 @@ export async function sendPropertyVerificationOutcomeEmail(params: {
       await sendIdempotentEmail({
         idempotencyKey,
         eventType: "property_rejected",
+        cover: { propertyId: params.propertyId, audience: "owner" },
         to: owner.email as string,
         template: buildPropertyRejectedEmail({
           ownerName,
@@ -367,6 +373,7 @@ export async function sendPropertyVerificationOutcomeEmail(params: {
     await sendIdempotentEmail({
       idempotencyKey,
       eventType: "property_suspended",
+      cover: { propertyId: params.propertyId, audience: "owner" },
       to: owner.email as string,
       template: buildPropertyModerationStatusEmail({
         ownerName,
@@ -467,6 +474,7 @@ export async function sendPropertyLifecycleStatusEmail(params: {
     await sendIdempotentEmail({
       idempotencyKey: `property_lifecycle:${params.propertyId}:${params.operation}:${params.updatedAt}`,
       eventType: `property_${params.operation}`,
+      cover: { propertyId: params.propertyId, audience: "owner" },
       to: owner.email as string,
       template: buildPropertyModerationStatusEmail({
         ownerName,

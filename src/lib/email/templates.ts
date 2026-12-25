@@ -1,7 +1,10 @@
+import { resolveEmailAppBaseUrl } from "@/lib/email/config";
+
 export interface RenderedEmailTemplate {
   subject: string;
   html: string;
   text: string;
+  htmlWithCover?: (cid: string) => string;
 }
 
 interface EmailDetailRow {
@@ -13,6 +16,7 @@ interface BrandedEmailLayoutInput {
   subject: string;
   preheader: string;
   badge: string;
+  statusTone?: "neutral" | "success" | "review" | "alert";
   heading: string;
   greeting: string;
   paragraphs: string[];
@@ -53,6 +57,15 @@ function renderHostelHelpEmail(
   const safeSubject = sanitizeHeaderLine(input.subject);
   const safePreheader = sanitizeHeaderLine(input.preheader);
   const safeCtaUrl = sanitizeUrl(input.ctaUrl);
+  const siteUrl = resolveEmailAppBaseUrl();
+  const supportUrl = `${siteUrl}/contact`;
+  const logoUrl = `${siteUrl}/apple-icon.png`;
+  const tone = {
+    neutral: { background: "#e7eef5", foreground: "#20364b" },
+    success: { background: "#e4f1e9", foreground: "#215541" },
+    review: { background: "#f6ead6", foreground: "#714b1c" },
+    alert: { background: "#f6e6e6", foreground: "#8b3437" },
+  }[input.statusTone ?? "neutral"];
 
   const paragraphsHtml = input.paragraphs
     .map(
@@ -73,10 +86,10 @@ function renderHostelHelpEmail(
                 ${detailsRows
                   .map(
                     (row) => `<tr>
-                      <td style="padding:5px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#526071;vertical-align:top;width:150px;">${escapeHtml(
+                      <td style="padding:5px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#526071;vertical-align:top;width:35%;padding-right:10px;word-break:break-word;">${escapeHtml(
                         row.label
                       )}</td>
-                      <td style="padding:5px 0;font-size:14px;font-weight:600;color:#222d3d;vertical-align:top;">${escapeHtml(
+                      <td style="padding:5px 0;font-size:14px;font-weight:600;color:#222d3d;vertical-align:top;word-break:break-word;overflow-wrap:anywhere;">${escapeHtml(
                         row.value
                       )}</td>
                     </tr>`
@@ -92,7 +105,7 @@ function renderHostelHelpEmail(
     input.ctaLabel && safeCtaUrl
       ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 12px 0;">
           <tr>
-            <td style="border-radius:10px;background-color:#304f6d;">
+            <td align="center" bgcolor="#20364b" style="border-radius:10px;background-color:#20364b;">
               <a href="${escapeHtml(
                 safeCtaUrl
               )}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 22px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${escapeHtml(
@@ -101,17 +114,17 @@ function renderHostelHelpEmail(
             </td>
           </tr>
         </table>
-        <p style="margin:0 0 16px 0;font-size:12px;line-height:1.5;color:#526071;word-break:break-all;">
+        <p style="margin:0 0 16px 0;font-size:12px;line-height:1.5;color:#526071;">
           If the button does not work, copy this link into your browser:<br />
           <a href="${escapeHtml(
             safeCtaUrl
-          )}" style="color:#304f6d;text-decoration:underline;">${escapeHtml(
+          )}" style="color:#304f6d;text-decoration:underline;word-break:break-all;overflow-wrap:anywhere;">${escapeHtml(
           safeCtaUrl
         )}</a>
         </p>`
       : "";
 
-  const html = `<!doctype html>
+  const renderHtml = (coverCid?: string) => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -122,19 +135,29 @@ function renderHostelHelpEmail(
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(
     safePreheader
   )}</div>
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f8f6f2;padding:24px 12px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f8f6f2;">
     <tr>
-      <td align="center">
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#ffffff;border:1px solid #d8dee5;border-radius:16px;overflow:hidden;">
+      <td align="center" style="padding:24px 12px;">
+        <!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" width="600"><tr><td><![endif]-->
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #d8dee5;border-radius:16px;overflow:hidden;">
           <tr>
-            <td style="background-color:#20364b;padding:20px 24px;">
-              <span style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:#ffffff;">HostelHelp</span>
-              <span style="display:block;margin-top:4px;font-size:12px;color:#dce6ef;">Verified Hostels, PGs &amp; Student Rooms across Gujarat</span>
+            <td bgcolor="#20364b" style="background-color:#20364b;padding:19px 20px;border-bottom:3px solid #c6a46d;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td width="44" valign="middle" style="padding-right:12px;">
+                    <img src="${escapeHtml(logoUrl)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:9px;" />
+                  </td>
+                  <td valign="middle">
+                    <p style="margin:0;font-size:19px;line-height:1.2;font-weight:700;color:#ffffff;">HostelHelp</p>
+                    <p style="margin:4px 0 0;font-size:12px;line-height:1.3;color:#dce6ef;">Gujarat Stays</p>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px 24px 20px 24px;">
-              <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#dce6ef;color:#304f6d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">${escapeHtml(
+            <td style="padding:24px 20px 20px;word-break:break-word;overflow-wrap:anywhere;">
+              <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:${tone.background};color:${tone.foreground};font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">${escapeHtml(
                 input.badge
               )}</span>
               <h1 style="margin:14px 0 12px 0;font-size:22px;line-height:1.3;font-weight:800;color:#222d3d;">${escapeHtml(
@@ -144,19 +167,24 @@ function renderHostelHelpEmail(
                 input.greeting
               )}</p>
               ${paragraphsHtml}
+              ${coverCid ? `<img src="cid:${escapeHtml(coverCid)}" alt="Property cover photo" width="556" style="display:block;width:100%;max-width:556px;height:auto;border:0;margin:0 0 16px;border-radius:10px;" />` : ""}
               ${detailsHtml}
               ${ctaHtml}
             </td>
           </tr>
           <tr>
-            <td style="border-top:1px solid #d8dee5;background-color:#f8f6f2;padding:16px 24px;">
+            <td style="border-top:1px solid #d8dee5;background-color:#f8f6f2;padding:16px 20px;">
               <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#526071;">${escapeHtml(
                 input.footerReason
               )}</p>
-              <p style="margin:0;font-size:11px;color:#526071;">HostelHelp Platform Notification · Gujarat</p>
+              <p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#526071;">
+                <a href="${escapeHtml(siteUrl)}" style="color:#304f6d;text-decoration:underline;">Visit HostelHelp</a>
+                &nbsp;·&nbsp; <a href="${escapeHtml(supportUrl)}" style="color:#304f6d;text-decoration:underline;">Contact support</a>
+              </p>
             </td>
           </tr>
         </table>
+        <!--[if mso]></td></tr></table><![endif]-->
       </td>
     </tr>
   </table>
@@ -179,11 +207,12 @@ function renderHostelHelpEmail(
   if (input.ctaLabel && safeCtaUrl) {
     textParts.push("", `${input.ctaLabel}: ${safeCtaUrl}`);
   }
-  textParts.push("", "---", input.footerReason);
+  textParts.push("", "---", input.footerReason, `Visit HostelHelp: ${siteUrl}`, `Contact support: ${supportUrl}`);
 
   return {
     subject: safeSubject,
-    html,
+    html: renderHtml(),
+    htmlWithCover: (cid) => renderHtml(cid),
     text: textParts.join("\n"),
   };
 }
@@ -197,12 +226,13 @@ export function buildWelcomeEmail(params: {
   const nextStep =
     params.role === "owner"
       ? "You can now complete your Host Brand Name, add your hostel or PG property details, upload photos and room options, and submit listings for Admin verification."
-      : "You can now explore verified hostels, PGs, and student rooms across Gujarat, save favourites, and message hosts directly.";
+      : "You can now explore hostels, PGs, and student rooms across Gujarat, save favourites, and message hosts directly.";
 
   return renderHostelHelpEmail({
     subject: "Welcome to HostelHelp — your email is verified",
     preheader: `Your ${roleLabel} account is now verified and active.`,
     badge: "Email Verified",
+    statusTone: "success",
     heading: "Welcome to HostelHelp",
     greeting: `Hi ${params.fullName},`,
     paragraphs: [
@@ -270,6 +300,7 @@ export function buildInquiryConfirmationSeekerEmail(params: {
     subject: `Inquiry sent for ${params.propertyTitle} — HostelHelp`,
     preheader: `Your inquiry for ${params.propertyTitle} was delivered to the host.`,
     badge: "Inquiry Sent",
+    statusTone: "success",
     heading: "Your inquiry has been submitted",
     greeting: `Hi ${params.seekerName},`,
     paragraphs: [
@@ -329,6 +360,7 @@ export function buildPropertySubmittedOwnerEmail(params: {
     subject: `Submission received: ${params.propertyTitle} — HostelHelp`,
     preheader: "Your property is now pending verification review.",
     badge: "Pending Verification",
+    statusTone: "review",
     heading: "Property submitted for Admin review",
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [
@@ -357,6 +389,7 @@ export function buildPropertySubmittedAdminEmail(params: {
     subject: `Admin Review Needed: ${params.propertyTitle} — HostelHelp`,
     preheader: `New property verification submission from ${params.hostDisplayName}.`,
     badge: "Verification Queue",
+    statusTone: "review",
     heading: "New property submitted for verification",
     greeting: "Hello HostelHelp Admin,",
     paragraphs: [
@@ -383,19 +416,21 @@ export function buildPropertyApprovedEmail(params: {
   ownerPropertyUrl: string;
 }): RenderedEmailTemplate {
   return renderHostelHelpEmail({
-    subject: `Approved: ${params.propertyTitle} is now verified — HostelHelp`,
-    preheader: "Your property passed verification and is ready for public discovery.",
+    subject: `Approved: ${params.propertyTitle} was approved — HostelHelp`,
+    preheader: "Your listing review is complete. Check availability and visibility in the Owner Portal.",
     badge: "Listing Approved",
+    statusTone: "success",
     heading: "Your property has been approved",
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [
-      `Good news! Your listing "${params.propertyTitle}" passed HostelHelp Administrator verification.`,
+      `An administrator approved the listing "${params.propertyTitle}" in HostelHelp.`,
+      "Listings labeled as demos are illustrative and do not represent available accommodation.",
       "As long as your listing has availability enabled and at least one active room option with available beds > 0, it will appear to stay seekers in public search.",
     ],
     details: [
       { label: "Property", value: params.propertyTitle },
       { label: "Locality", value: params.locality },
-      { label: "Status", value: "Approved & Verified" },
+      { label: "Status", value: "Approved in HostelHelp" },
     ],
     ctaLabel: "Manage Property",
     ctaUrl: params.ownerPropertyUrl,
@@ -420,6 +455,7 @@ export function buildPropertyRejectedEmail(params: {
     subject: `Verification update for ${params.propertyTitle} — HostelHelp`,
     preheader: "Administrator review feedback is ready for your property.",
     badge: statusLabel,
+    statusTone: params.isChangesRequested ? "review" : "alert",
     heading: params.isChangesRequested
       ? "Updates requested for your listing"
       : "Your listing verification was not approved",
@@ -468,6 +504,7 @@ export function buildPropertyModerationStatusEmail(params: {
     subject: `${params.statusLabel}: ${params.propertyTitle} — HostelHelp`,
     preheader: params.explanation,
     badge: params.badge,
+    statusTone: params.statusLabel === "Suspended" ? "alert" : "neutral",
     heading: params.heading,
     greeting: `Hi ${params.ownerName},`,
     paragraphs: [params.explanation],

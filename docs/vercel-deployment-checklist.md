@@ -62,6 +62,14 @@ Verify actual inbox delivery and dispatch ledger outcomes for all eight applicat
 
 Confirm optional in-app price, availability, visit reminder and review-update preferences still work. The existing Gmail producers are transactional and are separate from those toggles. Confirm duplicate events are suppressed by `email_dispatch_logs`, primary actions survive delivery failures, and logs contain only sanitized errors. Failed or pending ledger rows do not retry automatically. Verify Vercel and Supabase can both authenticate to Gmail and deliver to an inbox. If either host's outbound attempt is rejected by Gmail, keep it as a release blocker and request approval before considering a transport change.
 
+### Email branding rollout
+
+- Deploy the application first and confirm its canonical `/apple-icon.png` and `/contact` URLs are reachable. The logo is the existing HostelHelp icon. Clients that block external images still show the brand name and all message text.
+- In hosted Supabase Auth Email Templates, manually replace the Confirm signup and Reset password HTML with the checked-in `supabase/templates/confirmation.html` and `supabase/templates/recovery.html`. Keep the subjects, expiration settings, Site URL and redirect allowlist. The existing confirmation template is also used by resend. Supabase exposes an HTML template field for each message. These templates retain a copyable callback link and readable copy when images are blocked. Application emails include a separate plain-text MIME body.
+- Upload the prepared 512 × 512 PNG to the support Google Account profile manually. Gmail controls the sender avatar independently of the email markup. Its appearance can depend on the recipient or mail client.
+- Keep `ADMIN_EMAIL` mapped to an active administrator account to receive a private cover photo in a review alert. Other configured review inboxes still receive the email without the cover. Seeker emails use the existing public listing and image access rules. Only the selected registered cover may be attached. Keep real verification evidence out of transactional email.
+- Use approved test inboxes after deployment to verify images enabled and blocked, inbox delivery, Auth links, and that the photo and CID resolve together. [Supabase Auth templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+
 ## Synthetic listings and hosted smoke tests
 
 - Create fresh synthetic seeker, owner and administrator accounts with approved inboxes. Seed fictional listings and rooms, use properly licensed or project-owned demonstration photographs, and label the records as demo data. Use non-sensitive locations and omit private evidence files. Transfer no development accounts, visits, messages, backups, documents or secrets.

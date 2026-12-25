@@ -6,6 +6,7 @@ import {
   sanitizeEmailHeader,
   type SmtpConfig,
 } from "@/lib/email/config";
+import { loadEmailCover, type EmailCoverRequest } from "@/lib/email/property-cover";
 import type { RenderedEmailTemplate } from "@/lib/email/templates";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -77,6 +78,7 @@ export async function sendIdempotentEmail(params: {
   eventType: string;
   to: string;
   template: RenderedEmailTemplate;
+  cover?: EmailCoverRequest;
 }): Promise<EmailDispatchResult> {
   const recipient = sanitizeEmailHeader(params.to).toLowerCase();
   if (!EMAIL_PATTERN.test(recipient)) {
@@ -134,12 +136,20 @@ export async function sendIdempotentEmail(params: {
 
   try {
     const transporter = getOrCreateTransporter(smtp);
+    const cover = params.cover && params.template.htmlWithCover
+      ? await loadEmailCover(adminClient, params.cover, recipient)
+      : null;
     await transporter.sendMail({
       from: `"${smtp.fromName}" <${smtp.fromEmail}>`,
       to: recipient,
       subject: sanitizeEmailHeader(params.template.subject),
       text: params.template.text,
-      html: params.template.html,
+      html: cover && params.template.htmlWithCover
+        ? params.template.htmlWithCover(cover.cid)
+        : params.template.html,
+      disableFileAccess: true,
+      disableUrlAccess: true,
+      ...(cover ? { attachments: [cover] } : {}),
     });
 
     await finalizeDispatch(adminClient, logId, params.eventType, {
