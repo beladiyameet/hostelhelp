@@ -41,9 +41,9 @@ export async function loadImageDecoder() {
 }
 
 const imageTypes={jpeg:"image/jpeg",png:"image/png",webp:"image/webp"} as const;
-export async function inspectUpload(bytes:Buffer,name:string,declared:string,evidence:boolean) {
+export async function inspectUpload(bytes:Buffer,name:string,declared:string,evidence:boolean,allowPdf=true) {
  const extension=name.toLowerCase().split(".").at(-1)?.replace(/^jpg$/,"jpeg");
- if(extension==="pdf"&&evidence) {
+ if(extension==="pdf"&&evidence&&allowPdf) {
    if(declared!=="application/pdf"||!/^%PDF-[12]\.\d/.test(bytes.subarray(0,12).toString("ascii"))
        ||!/%%EOF\s*$/.test(bytes.subarray(-1024).toString("latin1")))return null;
    return {mime:"application/pdf",extension:"pdf",bytes};

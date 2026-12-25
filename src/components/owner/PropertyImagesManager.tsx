@@ -18,7 +18,8 @@ import {
   updatePropertyImageAction,
 } from "@/app/owner/actions";
 import { Button } from "@/components/ui/button";
-import { SECURE_UPLOADS_UNAVAILABLE, uploadScannedFile } from "@/lib/security/upload-client";
+import { SECURE_UPLOADS_UNAVAILABLE, uploadValidatedFile } from "@/lib/security/upload-client";
+import { uploadByteLimit, type UploadMode } from "@/lib/security/upload-policy";
 import type { OwnerPropertyImage } from "@/lib/owner/data";
 import {
   ALLOWED_PROPERTY_IMAGE_MIME_TYPES,
@@ -32,7 +33,8 @@ interface PropertyImagesManagerProps {
   propertyStatus: DbPropertyStatus;
   hasPendingVerification: boolean;
   canUploadImages: boolean;
-  uploadsEnabled: boolean;
+  uploadMode: UploadMode;
+  hostedUploadLimit: boolean;
   images: OwnerPropertyImage[];
 }
 
@@ -54,10 +56,14 @@ export function PropertyImagesManager({
   propertyStatus,
   hasPendingVerification,
   canUploadImages,
-  uploadsEnabled,
+  uploadMode,
+  hostedUploadLimit,
   images,
 }: PropertyImagesManagerProps) {
   const router = useRouter();
+  const uploadsEnabled = uploadMode !== "disabled";
+  const maxBytes = uploadByteLimit(uploadMode, MAX_PROPERTY_IMAGE_BYTES, hostedUploadLimit);
+  const maxMiB = maxBytes / (1024 * 1024);
   const [queued, setQueued] = useState<PendingUploadItem[]>([]);
   const previewUrls = useRef(new Set<string>());
   useEffect(() => {
@@ -100,8 +106,8 @@ export function PropertyImagesManager({
         );
         continue;
       }
-      if (file.size <= 0 || file.size > MAX_PROPERTY_IMAGE_BYTES) {
-        errors.push(`${file.name}: exceeds the 5 MB image size limit.`);
+      if (file.size <= 0 || file.size > maxBytes) {
+        errors.push(`${file.name}: exceeds the ${maxMiB} MiB image size limit.`);
         continue;
       }
       const previewUrl = URL.createObjectURL(file);
@@ -146,7 +152,7 @@ export function PropertyImagesManager({
       const item = queued[idx];
       let uploadedPath = item.uploadedPath;
       try {
-        const result = uploadedPath ? { path: uploadedPath, error: null } : await uploadScannedFile(propertyId, "image", item.file);
+        const result = uploadedPath ? { path: uploadedPath, error: null } : await uploadValidatedFile(propertyId, "image", item.file);
         const storagePath = result.path;
         if (!storagePath) {
           failedMessages.push(`${item.file.name}: ${result.error}`);
@@ -248,7 +254,7 @@ export function PropertyImagesManager({
           </h3>
           <p className="text-xs text-muted-foreground">
             Photos are stored in the private <code>property-images</code>{" "}
-            bucket (JPEG, PNG, or WebP, max 5 MB per photo) and viewed via
+            bucket (JPEG, PNG, or WebP, max {maxMiB} MiB per photo) and viewed via
             short-lived signed URLs.
           </p>
         </div>
@@ -273,7 +279,7 @@ export function PropertyImagesManager({
                 Select property images to upload
               </span>
               <span className="text-xs text-muted-foreground">
-                Supports multiple JPEG, PNG, or WebP files (up to 5 MB each)
+                Supports multiple JPEG, PNG, or WebP files (up to {maxMiB} MiB each)
               </span>
               <input
                 type="file"

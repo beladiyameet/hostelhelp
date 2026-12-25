@@ -1,5 +1,7 @@
 "use client";
 
+import type { UploadMode } from "@/lib/security/upload-policy";
+
 import { useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,7 +34,8 @@ import { PROPERTY_STATUS_META } from "@/lib/owner/validation";
 
 interface OwnerPropertyWorkspaceProps {
   property: OwnerPropertyDetail;
-  uploadsEnabled: boolean;
+  uploadMode: UploadMode;
+  hostedUploadLimit: boolean;
   cities: CatalogCity[];
   colleges: CatalogCollege[];
   amenitiesCatalog: CatalogAmenity[];
@@ -50,7 +53,8 @@ type WorkspaceTab = "details" | "rooms" | "amenities" | "photos" | "submit";
  */
 export function OwnerPropertyWorkspace({
   property,
-  uploadsEnabled,
+  uploadMode,
+  hostedUploadLimit,
   cities,
   colleges,
   amenitiesCatalog,
@@ -266,7 +270,8 @@ export function OwnerPropertyWorkspace({
             propertyStatus={property.status}
             hasPendingVerification={property.hasPendingVerification}
             canUploadImages={property.permissions.canUploadImages}
-            uploadsEnabled={uploadsEnabled}
+            uploadMode={uploadMode}
+            hostedUploadLimit={hostedUploadLimit}
             images={property.images}
           />
 </div>
@@ -274,7 +279,8 @@ export function OwnerPropertyWorkspace({
         <div id="owner-workspace-panel-submit" role="tabpanel" aria-labelledby="owner-workspace-tab-submit" tabIndex={0} hidden={activeTab !== "submit"}>
           <PropertyVerificationPanel
             property={property}
-            uploadsEnabled={uploadsEnabled}
+            uploadMode={uploadMode}
+            hostedUploadLimit={hostedUploadLimit}
             ownerId={ownerId}
             initialHostDisplayName={initialHostDisplayName}
             onNavigate={(section) => {

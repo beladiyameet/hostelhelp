@@ -1,7 +1,10 @@
 "use client";
 
-import { SECURE_UPLOADS_UNAVAILABLE, uploadScannedFile } from "@/lib/security/upload-client";
-import { useActionState, useState, useTransition } from "react";
+import { SECURE_UPLOADS_UNAVAILABLE, uploadValidatedFile } from "@/lib/security/upload-client";
+import { MAX_EDUCATIONAL_PDF_PAGES, uploadByteLimit, type UploadMode } from "@/lib/security/upload-policy";
+import { removeEvidenceObjects } from "@/lib/owner/evidence-removal";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import Image from "next/image";
 import {
   AlertCircle,
   Archive,
@@ -31,9 +34,13 @@ import {
 
 const INITIAL_STATE: OwnerActionState = { status: "idle" };
 
+type EvidenceAttachment = { label: string; paths: string[]; removalPending?: boolean };
+type PdfPreview = EvidenceAttachment & { pages: { file: File; url: string }[] };
+
 interface PropertyVerificationPanelProps {
   property: OwnerPropertyDetail;
-  uploadsEnabled: boolean;
+  uploadMode: UploadMode;
+  hostedUploadLimit: boolean;
   ownerId: string;
   initialHostDisplayName: string | null;
   onNavigate?: (section: "rooms" | "photos" | "brand") => void;
@@ -45,7 +52,8 @@ interface PropertyVerificationPanelProps {
  */
 export function PropertyVerificationPanel({
   property,
-  uploadsEnabled,
+  uploadMode,
+  hostedUploadLimit,
   initialHostDisplayName,
   onNavigate,
 }: PropertyVerificationPanelProps) {
@@ -57,7 +65,22 @@ export function PropertyVerificationPanel({
     initialHostDisplayName ?? ""
   );
   const [evidenceNotes, setEvidenceNotes] = useState("");
-  const [evidencePaths, setEvidencePaths] = useState<string[]>([]);
+  const [attachments, setAttachments] = useState<EvidenceAttachment[]>([]);
+  const [pdfPreview, setPdfPreview] = useState<PdfPreview | null>(null);
+  const previewUrls = useRef(new Set<string>());
+  const removalPending = attachments.some((item) => item.removalPending);
+  const uploadsEnabled = uploadMode !== "disabled";
+  const educational = uploadMode === "educational";
+  const maxBytes = uploadByteLimit(uploadMode, MAX_VERIFICATION_EVIDENCE_BYTES, hostedUploadLimit);
+  const maxMiB = maxBytes / (1024 * 1024);
+
+  useEffect(() => {
+    const urls = previewUrls.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
   const [evidenceUploadError, setEvidenceUploadError] = useState<string | null>(
     null
   );
@@ -74,14 +97,39 @@ export function PropertyVerificationPanel({
   const handleEvidenceSelect = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
-    if (!uploadsEnabled || isSubmitting || isUploadingEvidence) return;
+    if (!uploadsEnabled || isSubmitting || isUploadingEvidence || pdfPreview) return;
     const files = Array.from(event.target.files ?? []);
     if (files.length === 0) return;
+    event.currentTarget.value = "";
 
     setEvidenceUploadError(null);
+    if (educational && files.some((file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name))) {
+      if (files.length !== 1) {
+        setEvidenceUploadError("Select one PDF by itself to preview every page before uploading.");
+        return;
+      }
+      setIsUploadingEvidence(true);
+      try {
+        const { renderEvidencePdf } = await import("@/lib/security/educational-pdf");
+        const rendered = await renderEvidencePdf(files[0]);
+        const pages = rendered.map((file) => {
+          const url = URL.createObjectURL(file);
+          previewUrls.current.add(url);
+          return { file, url };
+        });
+        setPdfPreview({ label: files[0].name, paths: [], pages });
+      } catch (error) {
+        setEvidenceUploadError(error instanceof Error
+          ? `PDF conversion failed. ${error.message} You can upload JPEG or PNG copies instead.`
+          : "PDF conversion failed. You can upload JPEG or PNG copies instead.");
+      } finally {
+        setIsUploadingEvidence(false);
+      }
+      return;
+    }
     setIsUploadingEvidence(true);
 
-    const added: string[] = [];
+    const added: EvidenceAttachment[] = [];
     const errors: string[] = [];
     try {
       for (const file of files) {
@@ -95,36 +143,83 @@ export function PropertyVerificationPanel({
           );
           continue;
         }
-        if (file.size <= 0 || file.size > MAX_VERIFICATION_EVIDENCE_BYTES) {
-          errors.push(`${file.name}: exceeds 10 MB limit.`);
+        if (file.size <= 0 || file.size > maxBytes) {
+          errors.push(`${file.name}: choose a nonempty file up to ${maxMiB} MiB.`);
           continue;
         }
 
-        const result = await uploadScannedFile(property.id, "evidence", file);
+        const result = await uploadValidatedFile(property.id, "evidence", file);
         if (!result.path) {
           errors.push(`${file.name}: ${result.error}`);
         } else {
-          added.push(result.path);
+          added.push({ label: file.name, paths: [result.path] });
         }
       }
     } catch {
       errors.push("Upload interrupted. Check the documents before retrying.");
     }
-    if (added.length > 0) setEvidencePaths((prev) => [...prev, ...added]);
+    if (added.length > 0) setAttachments((prev) => [...prev, ...added]);
     if (errors.length > 0) setEvidenceUploadError(errors.join(" "));
     setIsUploadingEvidence(false);
-    event.target.value = "";
   };
 
-  const removeEvidencePath = async (path: string) => {
-    const supabase = createClient();
-    if (isSubmitting || isUploadingEvidence) return;
-    const removed = await supabase.storage.from("verification-evidence").remove([path]).catch(() => null);
-    if (removed?.error || !removed?.data?.length) {
-      setEvidenceUploadError("Removal could not be confirmed. Please retry.");
-      return;
+  const clearPreview = (preview: PdfPreview) => {
+    for (const { url } of preview.pages) {
+      URL.revokeObjectURL(url);
+      previewUrls.current.delete(url);
     }
-    setEvidencePaths((prev) => prev.filter((p) => p !== path));
+    setPdfPreview(null);
+  };
+
+  const uploadPreview = async () => {
+    if (!pdfPreview || pdfPreview.removalPending || isSubmitting || isUploadingEvidence) return;
+    const paths = [...pdfPreview.paths];
+    setIsUploadingEvidence(true);
+    setEvidenceUploadError(null);
+    try {
+      for (let i = paths.length; i < pdfPreview.pages.length; i++) {
+        const result = await uploadValidatedFile(property.id, "evidence", pdfPreview.pages[i].file);
+        if (!result.path) throw new Error(`Page ${i + 1}: ${result.error}`);
+        paths.push(result.path);
+      }
+      setAttachments((prev) => [...prev, { label: pdfPreview.label, paths }]);
+      clearPreview(pdfPreview);
+    } catch (error) {
+      setPdfPreview({ ...pdfPreview, paths });
+      setEvidenceUploadError(error instanceof Error
+        ? `${error.message} Retry to finish attaching every page.`
+        : "Upload interrupted. Retry to finish attaching every page.");
+    } finally {
+      setIsUploadingEvidence(false);
+    }
+  };
+
+  const removeEvidence = async (attachment: EvidenceAttachment, preview?: PdfPreview) => {
+    if (isSubmitting || isUploadingEvidence) return;
+    setEvidenceUploadError(null);
+    setIsUploadingEvidence(true);
+    try {
+      const remaining = await removeEvidenceObjects(
+        attachment.paths,
+        (paths) => createClient().storage.from("verification-evidence").remove(paths),
+      );
+      if (remaining.length > 0) {
+        const pending = { paths: remaining, removalPending: true };
+        if (preview) setPdfPreview({ ...preview, ...pending });
+        else setAttachments((prev) => prev.map((item) => item === attachment ? { ...item, ...pending } : item));
+
+        const confirmedCount = attachment.paths.length - remaining.length;
+        setEvidenceUploadError(
+          `Confirmed removal of ${confirmedCount} of ${attachment.paths.length} files. Retry removal for the remaining ${remaining.length}.`,
+        );
+        return;
+      }
+
+      if (preview) clearPreview(preview);
+      else setAttachments((prev) => prev.filter((item) => item !== attachment));
+    } finally {
+      setIsUploadingEvidence(false);
+    }
   };
 
   const runLifecycleAction = () => {
@@ -182,10 +277,13 @@ export function PropertyVerificationPanel({
       !property.hasPendingVerification ? (
         <form
           action={formAction}
+          onSubmit={(event) => {
+            if (isUploadingEvidence || pdfPreview || removalPending) event.preventDefault();
+          }}
           className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs"
         >
           <input type="hidden" name="propertyId" value={property.id} />
-          {evidencePaths.map((p) => (
+          {attachments.flatMap((item) => item.removalPending ? [] : item.paths).map((p) => (
             <input key={p} type="hidden" name="evidencePaths" value={p} />
           ))}
 
@@ -271,8 +369,14 @@ export function PropertyVerificationPanel({
           <div className="space-y-2">
             <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Supporting Ownership / Registration Proof (Optional · JPEG, PNG,
-              or PDF, max 10 MB)
+              or PDF, max {maxMiB} MiB)
             </span>
+            {educational && (
+              <p className="text-xs text-muted-foreground">
+                Educational deployment. Use fictional or redacted documents. PDFs up to {MAX_EDUCATIONAL_PDF_PAGES} pages
+                are converted to image copies that do not preserve digital signatures.
+              </p>
+            )}
             {uploadsEnabled ? (
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted">
                 {isUploadingEvidence ? (
@@ -282,14 +386,14 @@ export function PropertyVerificationPanel({
                 )}
                 <span>
                   {isUploadingEvidence
-                    ? "Uploading Proof..."
+                    ? "Preparing or uploading proof..."
                     : "Upload Verification Document"}
                 </span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,application/pdf"
                   multiple
-                  disabled={isUploadingEvidence || isSubmitting}
+                  disabled={isUploadingEvidence || isSubmitting || Boolean(pdfPreview)}
                   onChange={handleEvidenceSelect}
                   className="sr-only"
                 />
@@ -300,30 +404,62 @@ export function PropertyVerificationPanel({
               </p>
             )}
 
+            {pdfPreview && (
+              <fieldset className="space-y-3 rounded-xl border border-border bg-muted/40 p-3">
+                <legend className="px-1 text-xs font-semibold">PDF page preview</legend>
+                <p className="break-all text-xs text-muted-foreground">
+                  {pdfPreview.label} · {pdfPreview.pages.length} {pdfPreview.pages.length === 1 ? "page" : "pages"}.
+                  Check that every page is legible before uploading.
+                </p>
+                <ol className="grid gap-3 sm:grid-cols-2">
+                  {pdfPreview.pages.map(({ url }, i) => (
+                    <li key={url} className="rounded-lg border border-border bg-card p-2">
+                      <a href={url} target="_blank" rel="noopener noreferrer" className="block text-xs underline">
+                        <Image src={url} alt={`Converted page ${i + 1}`} width={400} height={400}
+                          unoptimized className="h-40 w-full object-contain" />
+                        View page {i + 1} at full size
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+                <div className="flex flex-wrap gap-2">
+                  {!pdfPreview.removalPending && (
+                    <Button type="button" size="sm" onClick={uploadPreview} disabled={isUploadingEvidence || isSubmitting}>
+                      {pdfPreview.paths.length ? "Retry remaining pages" : "Upload all pages"}
+                    </Button>
+                  )}
+                  <Button type="button" size="sm" variant="outline" onClick={() => removeEvidence(pdfPreview, pdfPreview)}
+                    disabled={isUploadingEvidence || isSubmitting}>
+                    {pdfPreview.removalPending ? "Retry removal" : "Discard preview"}
+                  </Button>
+                </div>
+              </fieldset>
+            )}
+
             {evidenceUploadError ? (
-              <p className="text-xs font-medium text-red-700">
+              <p role="alert" className="text-xs font-medium text-red-700">
                 {evidenceUploadError}
               </p>
             ) : null}
 
-            {evidencePaths.length > 0 ? (
+            {attachments.length > 0 ? (
               <ul className="space-y-1.5 pt-1">
-                {evidencePaths.map((path) => (
+                {attachments.map((attachment) => (
                   <li
-                    key={path}
+                    key={attachment.paths[0]}
                     className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-1.5 text-xs"
                   >
                     <span className="flex items-center gap-2 truncate">
                       <FileCheck2 className="h-3.5 w-3.5 text-primary" />
-                      <span className="truncate">{path.split("/").pop()}</span>
+                      <span className="truncate">{attachment.label}{attachment.paths.length > 1 ? ` (${attachment.paths.length} pages)` : ""}</span>
                     </span>
                     <button
                       type="button"
                       disabled={isSubmitting || isUploadingEvidence}
-                      onClick={() => removeEvidencePath(path)}
+                      onClick={() => removeEvidence(attachment)}
                       className="font-semibold text-red-700 hover:underline cursor-pointer"
                     >
-                      Remove
+                      {attachment.removalPending ? "Retry removal" : "Remove"}
                     </button>
                   </li>
                 ))}
@@ -359,7 +495,7 @@ export function PropertyVerificationPanel({
             </span>
             <Button
               type="submit"
-              disabled={!canSubmitWithBrandInput || isSubmitting || isUploadingEvidence}
+              disabled={!canSubmitWithBrandInput || isSubmitting || isUploadingEvidence || Boolean(pdfPreview) || removalPending}
             >
               {isSubmitting ? (
                 <>

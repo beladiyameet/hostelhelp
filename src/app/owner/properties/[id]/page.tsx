@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { PortalLoadingShell } from "@/components/layout/PortalLoadingShell";
 import { OwnerPortalHeader } from "@/components/owner/OwnerPortalHeader";
 import { OwnerPropertyWorkspace } from "@/components/owner/OwnerPropertyWorkspace";
-import { secureUploadsEnabled } from "@/lib/security/upload-availability";
+import { secureUploadMode } from "@/lib/security/upload-availability";
 import { requireRole } from "@/lib/auth/session";
 import {
   getOwnerCatalogs,
@@ -46,7 +46,8 @@ async function OwnerPropertyDetailContent({
         <LocationEditor id={id} {...location}/>
         <OwnerPropertyWorkspace
           property={property}
-          uploadsEnabled={secureUploadsEnabled()}
+          uploadMode={secureUploadMode()}
+          hostedUploadLimit={process.env.VERCEL === "1"}
           cities={catalogs.cities}
           colleges={catalogs.colleges}
           amenitiesCatalog={catalogs.amenities}
