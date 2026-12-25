@@ -130,6 +130,7 @@ function PropertyImageAttempt({
           stopWaiting();
           dispatch({ type: "failed", source: src });
         }}
+        data-hh-image-ready={state.status === "loaded" ? "" : undefined}
         className={cn(className, state.status !== "loaded" && "opacity-0")}
       />}
 

@@ -524,14 +524,14 @@ export function SearchFiltersPanel({
           </span>
           )}
           <ChevronDown
-            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            className="h-4 w-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180"
             aria-hidden="true"
           />
         </summary>
         <div
           id={`${prefix}-${id}-content`}
           className={desktop
-            ? `absolute top-full z-40 mt-2 max-h-[min(40dvh,20rem)] w-80 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 shadow-lg ${id === "amenities" || id === "room-type" ? "right-0" : "left-0"}`
+            ? `hh-dropdown-in absolute top-full z-40 mt-2 max-h-[min(40dvh,20rem)] w-80 space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 shadow-lg ${id === "amenities" || id === "room-type" ? "right-0" : "left-0"}`
             : "space-y-3 border-t border-border/70 px-3.5 py-3.5"}
         >
           <div className="flex items-center justify-end">
@@ -972,7 +972,7 @@ export function SearchFiltersPanel({
           className="h-11 w-full gap-2 lg:col-span-1 lg:w-auto"
         >
           {isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
           ) : (
             <Search className="h-4 w-4" aria-hidden="true" />
           )}
@@ -1004,7 +1004,7 @@ export function SearchFiltersPanel({
         >
           {renderFilterGroups("desktop-filter")}
           <Button type="submit" disabled={isPending} className="h-11 shrink-0 gap-2 px-3">
-            {isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Filter className="size-4" aria-hidden />}
+            {isPending ? <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden /> : <Filter className="size-4" aria-hidden />}
             Apply filters
           </Button>
           {pendingFilterCount > 0 && (
@@ -1183,7 +1183,7 @@ export function SearchFiltersPanel({
           onSubmit={handleSubmit}
           aria-label="Mobile search filters"
           noValidate
-          className="ml-auto flex h-full max-h-dvh w-full max-w-lg flex-col bg-background shadow-xl"
+          className="hh-drawer-in ml-auto flex h-full max-h-dvh w-full max-w-lg flex-col bg-background shadow-xl"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
@@ -1240,7 +1240,7 @@ export function SearchFiltersPanel({
                 className="col-span-2 h-11 gap-2"
               >
                 {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
                 ) : (
                   <Filter className="h-4 w-4" aria-hidden="true" />
                 )}

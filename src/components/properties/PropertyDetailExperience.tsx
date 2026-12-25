@@ -361,7 +361,7 @@ function RoomOptionsSection({ property }: { property: PublicListingDetail }) {
                   key={room.id}
                   aria-pressed={selected}
                   onClick={() => roomSelection?.setSelectedRoomId(selected ? "" : room.id)}
-                  className={`flex h-full flex-col justify-between gap-3 rounded-xl border p-4 text-left transition-all duration-150 motion-reduce:transition-none focus-visible:hh-keyboard-focus ${
+                  className={`flex h-full flex-col justify-between gap-3 rounded-xl border p-4 text-left motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-150 focus-visible:hh-keyboard-focus ${
                     selected
                       ? "border-primary bg-primary/5 ring-1 ring-primary/20 shadow-xs"
                       : "border-border bg-background hover:border-primary/35 hover:shadow-xs"
@@ -411,7 +411,7 @@ function RoomOptionsSection({ property }: { property: PublicListingDetail }) {
                     >
                       {selected ? (
                         <>
-                          <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          <CheckCircle2 className="hh-confirm-mark mr-1 h-3.5 w-3.5" aria-hidden="true" />
                           Selected
                         </>
                       ) : (

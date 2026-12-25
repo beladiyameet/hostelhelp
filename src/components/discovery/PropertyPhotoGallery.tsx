@@ -97,7 +97,7 @@ export function PropertyPhotoGallery({
               src={activeImage.imageUrl}
               alt={imageAlt(activeImage, activeIndex)}
               sizes={previewSizes}
-              className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]"
+              className="hh-gallery-photo object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]"
               retryable
               fallback={
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-secondary via-muted to-warm-accent/65 text-primary">
@@ -260,7 +260,7 @@ export function PropertyPhotoGallery({
           }
         }}
         onClose={() => setIsExpanded(false)}
-        className="fixed inset-0 m-auto max-h-[92vh] w-[min(96vw,1280px)] max-w-none overflow-hidden rounded-2xl border border-white/15 bg-slate-950 p-0 text-white shadow-2xl backdrop:bg-black/85"
+        className="hh-dialog-in fixed inset-0 m-auto max-h-[92vh] w-[min(96vw,1280px)] max-w-none overflow-hidden rounded-2xl border border-white/15 bg-slate-950 p-0 text-white shadow-2xl backdrop:bg-black/85"
       >
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <p className="min-w-0 truncate text-sm font-semibold">
@@ -290,7 +290,7 @@ export function PropertyPhotoGallery({
               src={activeImage.imageUrl}
               alt={imageAlt(activeImage, activeIndex)}
               sizes="96vw"
-              className="object-contain"
+              className="hh-gallery-photo object-contain"
               retryable
               onRetry={() => {
                 if (dialogRef.current?.open) closeButtonRef.current?.focus();
