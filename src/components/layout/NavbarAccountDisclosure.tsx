@@ -48,7 +48,7 @@ export function NavbarAccountDisclosure({
       </summary>
       <div
         aria-label="Account actions"
-        className="absolute top-full right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 text-foreground shadow-lg shadow-brand-strong/10"
+        className="hh-dropdown-in absolute top-full right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1.5 text-foreground shadow-lg shadow-brand-strong/10"
       >
         {children}
       </div>

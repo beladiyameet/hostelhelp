@@ -505,7 +505,7 @@ export function OwnerPropertiesBrowser({
                       }
                     }}>Share listing</Button>
                   )}
-                  {shareFeedback?.id === property.id && <p role="status" className="min-w-0 break-words text-xs text-muted-foreground">{shareFeedback.text}</p>}
+                  {shareFeedback?.id === property.id && <p role="status" className="min-w-0 break-words text-xs text-muted-foreground hh-results-in">{shareFeedback.text}</p>}
                 </div>
               </article>
             );

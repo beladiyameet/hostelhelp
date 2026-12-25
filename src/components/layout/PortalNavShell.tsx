@@ -302,7 +302,7 @@ export function PortalNavShell({
           ref={mobilePanel}
           id={mobileId}
           aria-label={navAriaLabel}
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card shadow-md min-[70rem]:hidden"
+          className="hh-dropdown-in absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card shadow-md min-[70rem]:hidden"
         >
           <div className="hh-shell-container space-y-3 py-4">
             <ul className="space-y-1">

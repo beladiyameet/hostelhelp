@@ -62,7 +62,7 @@ export function SavedStaysClient({ items }: { items: SavedFavouriteItem[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search name, city or college"
-            className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm motion-safe:transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
         <select

@@ -19,7 +19,7 @@ export function AdminOverviewView({ stats }: Props) {
         <Link
           key={href}
           href={href}
-          className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs transition-shadow hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary sm:px-5 sm:py-4"
+          className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs motion-safe:transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary sm:px-5 sm:py-4"
         >
           <span className="text-sm font-semibold text-foreground">{label}</span>
           <span className={"row-span-2 grid size-10 place-items-center self-start rounded-xl " + tint}>
@@ -30,7 +30,7 @@ export function AdminOverviewView({ stats }: Props) {
           </strong>
           <span className="col-span-2 flex items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
             {failed ? "Count unavailable" : detail}
-            <ArrowUpRight size={16} aria-hidden className="shrink-0 text-primary" />
+            <ArrowUpRight size={16} aria-hidden className="shrink-0 text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-focus-visible:translate-x-0.5" />
           </span>
         </Link>
       ))}

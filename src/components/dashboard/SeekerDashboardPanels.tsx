@@ -123,7 +123,7 @@ export function SeekerDashboardPanels({
                   <li key={item.id}>
                     <Link
                       href={action.href}
-                      className="flex min-h-14 items-start gap-2.5 rounded-xl px-2 py-3 transition-colors hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3"
+                      className="flex min-h-14 items-start gap-2.5 rounded-xl px-2 py-3 motion-safe:transition-colors hover:bg-white/80 active:bg-info focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3"
                     >
                       <span className="relative isolate block size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary">
                         {item.property?.coverImageUrl ? (

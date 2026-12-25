@@ -67,7 +67,7 @@ export function ConfirmActionDialog({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-left whitespace-normal wrap-anywhere shadow-xl focus:outline-none sm:p-6"
+        className="hh-dialog-in max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-left whitespace-normal wrap-anywhere shadow-xl focus:outline-none sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

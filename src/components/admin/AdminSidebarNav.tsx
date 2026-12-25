@@ -358,7 +358,7 @@ export function AdminSidebarNav(props: AdminSidebarNavProps) {
           <div
             ref={drawerRef}
             tabIndex={-1}
-            className="relative z-10 flex h-full max-h-dvh w-72 max-w-[94vw] flex-col border-r border-border bg-card p-4 shadow-xl focus:outline-none"
+            className="hh-drawer-leading relative z-10 flex h-full max-h-dvh w-72 max-w-[94vw] flex-col border-r border-border bg-card p-4 shadow-xl focus:outline-none"
           >
             <div className="mb-4 flex items-center justify-between gap-2 border-b border-border/80 pb-3">
               <div className="flex items-center gap-2">

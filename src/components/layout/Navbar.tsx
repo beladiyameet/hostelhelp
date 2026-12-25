@@ -275,7 +275,7 @@ export function Navbar({
         <div
           ref={mobileMenuRef}
           id={mobileDrawerId}
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card px-4 py-4 shadow-sm sm:px-6 min-[70rem]:hidden"
+          className="hh-dropdown-in max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card px-4 py-4 shadow-sm sm:px-6 min-[70rem]:hidden"
           onBlur={(event) => {
             const nextTarget = event.relatedTarget;
             if (
