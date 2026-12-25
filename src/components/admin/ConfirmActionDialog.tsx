@@ -4,6 +4,9 @@ import { useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { useAccessibleDialog } from "@/components/admin/useAccessibleDialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const actionClassName = "h-auto min-h-11 w-full min-w-0 max-w-full whitespace-normal py-2 text-center sm:w-auto";
 
 interface ConfirmActionDialogProps {
   open: boolean;
@@ -64,11 +67,11 @@ export function ConfirmActionDialog({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none"
+        className="max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-left whitespace-normal wrap-anywhere shadow-xl focus:outline-none sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <span
               className={
                 tone === "destructive"
@@ -81,7 +84,7 @@ export function ConfirmActionDialog({
             </span>
             <h2
               id="confirm-action-title"
-              className="text-lg font-bold text-foreground"
+              className="min-w-0 self-center text-lg font-bold text-foreground"
             >
               {title}
             </h2>
@@ -91,7 +94,7 @@ export function ConfirmActionDialog({
             onClick={onClose}
             disabled={isPending}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+            className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -105,7 +108,7 @@ export function ConfirmActionDialog({
         </p>
 
         {children ? (
-          <div ref={bodyRef} className="mt-4">
+          <div ref={bodyRef} className="mt-4 min-w-0">
             {children}
           </div>
         ) : null}
@@ -115,6 +118,7 @@ export function ConfirmActionDialog({
             ref={cancelButtonRef}
             type="button"
             variant="outline"
+            className={actionClassName}
             onClick={onClose}
             disabled={isPending}
           >
@@ -123,11 +127,10 @@ export function ConfirmActionDialog({
           <Button
             type="button"
             variant="default"
-            className={
-              tone === "destructive"
-                ? "bg-red-700 text-white hover:bg-red-800"
-                : undefined
-            }
+            className={cn(
+              actionClassName,
+              tone === "destructive" && "bg-red-700 text-white hover:bg-red-800"
+            )}
             onClick={onConfirm}
             disabled={isPending}
             aria-busy={isPending}
