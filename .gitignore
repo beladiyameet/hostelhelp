@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -39,3 +41,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local private-key containers and database backups
+*.key
+*.p12
+*.pfx
+*.dump
+*.pgdump
+*.backup
+*.sql.bak
+*.sql.gz
