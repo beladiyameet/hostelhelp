@@ -7,14 +7,20 @@
 <p align="center"><strong>Find your stay. Focus on your future.</strong></p>
 
 <p align="center">
-  <a href="https://hostelhelp-two.vercel.app"><img src="https://img.shields.io/badge/Showcase-Live-2b6555?style=flat-square" alt="Live educational showcase"></a>
+  <a href="https://hostelhelp-stays.vercel.app"><img src="https://img.shields.io/badge/Showcase-Live-2b6555?style=flat-square" alt="Live educational showcase"></a>
   <img src="https://img.shields.io/badge/Node.js-24-304f6d?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 24">
   <img src="https://img.shields.io/badge/Next.js-16-20364b?style=flat-square&amp;logo=nextdotjs" alt="Next.js 16">
   <img src="https://img.shields.io/badge/React-19-304f6d?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/Supabase-PostgreSQL-2b6555?style=flat-square&amp;logo=supabase&amp;logoColor=white" alt="Supabase PostgreSQL">
 </p>
 
-<p align="center"><strong><a href="https://hostelhelp-two.vercel.app">Open the live HostelHelp showcase ↗</a></strong></p>
+<p align="center">Find hostels, PGs, and rental rooms across Gujarat.</p>
+
+<p align="center">
+  <strong><a href="https://hostelhelp-stays.vercel.app">Open the live showcase ↗</a></strong>
+  · <a href="https://hostelhelp-stays.vercel.app/search">Explore stays</a>
+  · <a href="https://hostelhelp-stays.vercel.app/compare">Compare stays</a>
+</p>
 
 ## Overview
 
@@ -154,7 +160,7 @@ Open [http://localhost:3000](http://localhost:3000). The readiness check targets
 | **Application SMTP** | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `ADMIN_EMAIL`. Leave application SMTP unconfigured during ordinary development to skip outgoing mail. |
 | **Geoapify** | `NEXT_PUBLIC_GEOAPIFY_TILE_KEY`, `GEOAPIFY_GEOCODING_KEY`, `GEOAPIFY_PLACES_ENABLED`. Leave external Places and Routing disabled for the showcase. |
 | **Uploads** | `HOSTELHELP_SECURE_UPLOADS_ENABLED` and `HOSTELHELP_UPLOAD_MODE`. Strict mode also uses `HOSTELHELP_CLAMD_HOST`, `HOSTELHELP_CLAMD_PORT`, `HOSTELHELP_QPDF_PATH`, and `HOSTELHELP_UPLOAD_TEMP`. |
-| **Origin and support** | Use `NEXT_PUBLIC_SITE_URL` as the canonical origin. `NEXT_PUBLIC_APP_URL` and `SUPPORT_EMAIL` are optional. |
+| **Origin and support** | Use `NEXT_PUBLIC_SITE_URL` as the canonical origin. `NEXT_PUBLIC_APP_URL` is a legacy fallback and can stay unset. `SUPPORT_EMAIL` is optional. |
 
 See the [deployment checklist](docs/vercel-deployment-checklist.md) for production variables, modern Supabase keys under the existing variable names, upload rollback, and hosted acceptance steps.
 
@@ -162,7 +168,7 @@ See the [deployment checklist](docs/vercel-deployment-checklist.md) for producti
 
 | Area | Example routes |
 | --- | --- |
-| Public | [Home](https://hostelhelp-two.vercel.app), [Explore Stays](https://hostelhelp-two.vercel.app/search), [Compare](https://hostelhelp-two.vercel.app/compare), and `/properties/[id]` |
+| Public | [Home](https://hostelhelp-stays.vercel.app), [Explore Stays](https://hostelhelp-stays.vercel.app/search), [Compare](https://hostelhelp-stays.vercel.app/compare), and `/properties/[id]` |
 | Account | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/account/security` |
 | Seeker | `/dashboard`, `/dashboard/favourites`, `/dashboard/inquiries`, `/dashboard/visits` |
 | Owner | `/owner`, `/owner/properties`, `/owner/inquiries`, `/owner/analytics` |

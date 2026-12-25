@@ -14,8 +14,8 @@ Target Vercel Hobby, Supabase Free, Gmail SMTP, Cloudflare Turnstile and Geoapif
 | `NEXT_PUBLIC_SUPABASE_URL` | Fresh hosted Supabase project URL. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-facing Supabase publishable key for that project (`sb_publishable_` prefix). |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase secret key (`sb_secret_` prefix), restricted to server-side operations such as private Storage and email dispatch tracking. |
-| `NEXT_PUBLIC_SITE_URL` | Canonical production HTTPS origin, with no path. Set explicitly for email, redirects and canonical links. |
-| `NEXT_PUBLIC_APP_URL` | Optional legacy site URL fallback. Leave unset or set to the same canonical origin. |
+| `NEXT_PUBLIC_SITE_URL` | `https://hostelhelp-stays.vercel.app` in Production, with no path or trailing slash. Used for email, redirects and canonical links. |
+| `NEXT_PUBLIC_APP_URL` | Optional legacy fallback and additional trusted origin for Auth when configured. Leave it unset for this migration, or use the same canonical origin. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production public widget key for the deployed hostname. |
 | `HOSTELHELP_CAPTCHA_REQUIRED` | `true`; production also fails closed in the absence of a valid CAPTCHA configuration. |
 | `NEXT_PUBLIC_GEOAPIFY_TILE_KEY` | Public tile key restricted to the showcase origin. |
@@ -33,12 +33,19 @@ Vercel supplies `VERCEL_URL` automatically. Production links should still use th
 
 Keep the existing environment variable names when replacing legacy keys. Set the publishable key in `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the secret key in `SUPABASE_SERVICE_ROLE_KEY`. Keep the secret key out of client bundles, logs and source control. Configure a stable, independent `RECOVERY_SIGNING_KEY` before switching the server key so subsequent credential rotation can leave recovery signing intact. If recovery previously used the service-key fallback, setting the dedicated key invalidates outstanding proofs signed with that fallback. After redeployment, verify anonymous access, authenticated sessions, private image delivery, recovery and the email dispatch ledger before retiring legacy keys. [Supabase key migration guide](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)
 
+## Production domain transition
+
+- Use [hostelhelp-stays.vercel.app](https://hostelhelp-stays.vercel.app) for new links. Keep `https://hostelhelp-two.vercel.app` attached to Production for existing bookmarks and rollback. Treat it as a legacy alias until any redirect is separately approved.
+- Keep the canonical Production value in Vercel and the Supabase Auth Site URL aligned. Allow exactly `https://hostelhelp-stays.vercel.app/auth/callback` and `https://hostelhelp-stays.vercel.app/reset-password` for the new domain. Preserve existing authorized redirect entries during the transition.
+- Keep both hostnames in Turnstile and both origin filters in Geoapify during the transition. Preserve the loopback origin for local development.
+- After the next approved Production deployment, verify both domains resolve and check that the canonical sitemap, Auth email links, and `/apple-icon.png` use the new HTTPS origin. Ask users to sign in on the new origin and request a fresh link there if an older verification or recovery link fails.
+
 ## Supabase database and authentication
 
 1. Verify the hosted project identifier and empty migration ledger. Review a CLI migration dry run and apply the **35 checked-in migrations** in timestamp order, from `20261202175000` through `20270101110000`. Confirm all 35 versions, PostGIS, application grants, and RLS. Verify that application roles lack the unnecessary maintenance and structural privileges revoked by Migration 35. Avoid copying development rows or local configuration credentials.
 2. Verify buckets created by the migration history and their restrictions. `property-images` is private, 5 MiB, JPEG/PNG/WebP. `verification-evidence` is private, 10 MiB, JPEG/PNG/PDF. `avatars` retains the existing public-read policy and 2 MiB JPEG/PNG/WebP limit. Keep restricted browser writes to all three buckets and existing signed image delivery.
 3. Set Auth Site URL to the canonical HTTPS origin. Allow the production `/auth/callback` and `/reset-password` paths and verify callback query parameters, intended role redirects and recovery state. Avoid broad wildcard redirect rules.
-4. Enable email confirmations and configure hosted custom SMTP on `smtp.gmail.com:587`. Use the authorized sender account and Google App Password. Install the checked-in [confirmation](../supabase/templates/confirmation.html) and [recovery](../supabase/templates/recovery.html) templates, which build token-hash links from the Auth Site URL. Preserve auth rate limits and enable TOTP enrollment and verification.
+4. Enable email confirmations and configure hosted custom SMTP on `smtp.gmail.com:587`. Use the authorized sender account and Google App Password. Install the checked-in [confirmation](../supabase/templates/confirmation.html) and [recovery](../supabase/templates/recovery.html) templates, whose `{{ .SiteURL }}` supplies the callback origin, logo and footer links. Preserve their `{{ .TokenHash }}` placeholders and callback parameters. Preserve auth rate limits and enable TOTP enrollment and verification.
 5. Configure production Turnstile in Supabase Auth with its private secret and deployed hostname. Check registration, resend, login and recovery from the canonical origin. Retain least-privilege role guards and private storage access.
 
 6. Set the hosted Auth minimum password length to 15 alongside this release. Registration and recovery count Unicode code points and reject passwords longer than 72 UTF-8 bytes to stay within bcrypt’s input limit. Verify supported password boundaries and that existing users can still sign in with their current passwords.
