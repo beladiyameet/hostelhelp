@@ -192,7 +192,7 @@ function OverviewActionSummary({
 
   return (
     <>
-      <aside aria-label="Property quick actions" className="lg:col-span-4">
+      <aside aria-label="Property quick actions" className="min-w-0 lg:col-span-4">
         <Card className="h-full">
           <CardContent className="flex h-full flex-col justify-between gap-4 p-5">
             <div className="space-y-3">
@@ -553,7 +553,7 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
         </nav>
 
         {/* 2. Gallery + Compact Balanced Action Summary */}
-        <div className="grid items-stretch gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
           <Card id="photos" className="scroll-mt-24 overflow-hidden lg:col-span-8">
             {property.images.length > 0 ? (
               <CardContent className="p-3 sm:p-4">
@@ -713,18 +713,18 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
             <h2 className="text-lg font-bold tracking-tight text-foreground">Location</h2>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="flex items-start gap-2.5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex min-w-0 items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <div>
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-xs font-medium text-muted-foreground">Address</p>
                   <p className="mt-0.5 text-sm font-medium text-foreground">{address}</p>
                 </div>
               </div>
               {property.nearbyLandmark && (
-                <div className="flex items-start gap-2.5">
+                <div className="flex min-w-0 items-start gap-2.5">
                   <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <div>
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-xs font-medium text-muted-foreground">Nearby landmark</p>
                     <p className="mt-0.5 text-sm font-medium text-foreground">
                       {property.nearbyLandmark}
@@ -733,9 +733,9 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
                 </div>
               )}
               {(property.collegeName || property.collegeShortName) && (
-                <div className="flex items-start gap-2.5">
+                <div className="flex min-w-0 items-start gap-2.5">
                   <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <div>
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-xs font-medium text-muted-foreground">Nearby college</p>
                     <p className="mt-0.5 text-sm font-medium text-foreground">
                       {property.collegeName ?? property.collegeShortName}
@@ -794,7 +794,7 @@ export function PropertyDetailExperience(props: PropertyDetailExperienceProps) {
 
         {/* 10. Dedicated Inquiry, Visit Scheduling & Room Alerts Section (Single Active Form!) */}
         <section id="inquiry-section" aria-label="Inquire, schedule a visit, or set alerts" className="scroll-mt-24">
-          <div className="grid items-stretch gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
             <Card className="flex h-full flex-col lg:col-span-7">
               <CardHeader className="pb-3">
                 <h2 className="text-lg font-bold tracking-tight text-foreground">

@@ -140,7 +140,6 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
-  overflow-x: clip;
 }
 
 @utility hh-keyboard-focus {

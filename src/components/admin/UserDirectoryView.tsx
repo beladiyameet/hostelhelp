@@ -88,7 +88,7 @@ export function UserDirectoryView({
           <form
             method="GET"
             action={basePath}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,2fr)_minmax(115px,1fr)_minmax(115px,1fr)_minmax(140px,1fr)_auto] lg:items-end"
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,2fr)_minmax(115px,1fr)_minmax(115px,1fr)_minmax(140px,1fr)_auto] xl:items-end"
           >
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
               <label
@@ -240,7 +240,7 @@ export function UserDirectoryView({
         </Card>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-2xl border border-border bg-card shadow-card lg:block">
+          <div role="region" aria-label="User directory table" tabIndex={0} className="hidden min-w-0 overflow-x-auto rounded-2xl border border-border bg-card shadow-card focus-visible:hh-keyboard-focus lg:block">
             <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -357,7 +357,7 @@ export function UserDirectoryView({
             </table>
           </div>
 
-          <div className="grid gap-4 lg:hidden">
+          <div className="grid grid-cols-1 gap-4 lg:hidden">
             {result.items.map((item) => {
               const detailHref = `/admin/users/${item.id}?returnTo=${encodeURIComponent(
                 currentReturnTo
@@ -384,7 +384,7 @@ export function UserDirectoryView({
                       >
                         {item.fullName}
                       </Link>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                      <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
                         {item.email}
                       </p>
                       {item.organizationName ? (

@@ -16,7 +16,7 @@ export function LocationReview({id,pin,loadError,address}:{id:string;pin:PinDraf
  const [state,review,pending]=useActionState(reviewLocation,{});
  return <section className="my-4 space-y-3 rounded-xl border border-border bg-card p-4">
    <h2 className="font-semibold">Submitted property pin</h2>
-   <p className="text-sm text-muted-foreground">{address}</p>
+   <p className="wrap-anywhere text-sm text-muted-foreground">{address}</p>
    {loadError?<p role="alert">The location could not be read.</p>:!pin?<p>No coordinates submitted.</p>:<>
      <p className="text-sm">{pin.latitude}, {pin.longitude} · {pin.consent?"Public sharing requested":"Private"} · {pin.verified?"Verified":"Unverified"}</p>
      <form action={review} className="flex flex-wrap gap-2">

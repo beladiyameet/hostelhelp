@@ -154,9 +154,9 @@ async function AdminVerificationDetailContent({
       </Card>
 
       {/* Main Two-Column Review Workspace */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left Column: Property Info, Owner Info, Media, Rooms, History */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           {/* Property Details Card */}
           <Card>
             <CardHeader className="pb-3">
@@ -168,7 +168,7 @@ async function AdminVerificationDetailContent({
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <dl className="grid gap-3 rounded-xl border border-border/80 bg-muted/30 p-4 text-sm sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border/80 bg-muted/30 p-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Property Type
@@ -189,9 +189,9 @@ async function AdminVerificationDetailContent({
                   <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     City &amp; Locality
                   </dt>
-                  <dd className="mt-0.5 flex items-center gap-1 font-medium text-foreground">
-                    <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    <span>
+                  <dd className="mt-0.5 flex min-w-0 items-start gap-1 font-medium text-foreground">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 wrap-anywhere">
                       {property.locality}, {property.cityName}
                     </span>
                   </dd>
@@ -200,7 +200,7 @@ async function AdminVerificationDetailContent({
                   <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Nearby College
                   </dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
+                  <dd className="mt-0.5 wrap-anywhere font-medium text-foreground">
                     {property.collegeName ?? "Not linked"}
                   </dd>
                 </div>
@@ -208,7 +208,7 @@ async function AdminVerificationDetailContent({
                   <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Street Address
                   </dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
+                  <dd className="mt-0.5 wrap-anywhere font-medium text-foreground">
                     {property.addressLine}
                     {property.postalCode ? ` — ${property.postalCode}` : ""}
                   </dd>
@@ -224,7 +224,7 @@ async function AdminVerificationDetailContent({
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Listing Description
                 </h3>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                <p className="mt-1.5 wrap-anywhere whitespace-pre-wrap text-sm leading-relaxed text-foreground">
                   {property.description}
                 </p>
               </div>
@@ -232,14 +232,14 @@ async function AdminVerificationDetailContent({
               {amenities.length > 0 ? (
                 <div>
                   <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    <span>Amenities ({amenities.length})</span>
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 wrap-anywhere">Amenities ({amenities.length})</span>
                   </h3>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {amenities.map((amenity) => (
                       <span
                         key={amenity.id}
-                        className="inline-flex items-center rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-secondary-foreground"
+                        className="inline-flex max-w-full min-w-0 wrap-anywhere items-center rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-secondary-foreground"
                       >
                         {amenity.name}
                         {amenity.notes ? ` (${amenity.notes})` : ""}
@@ -281,7 +281,7 @@ async function AdminVerificationDetailContent({
                       key={room.id}
                       className="flex flex-col justify-between gap-2 rounded-xl border border-border/80 bg-background/60 p-3.5 sm:flex-row sm:items-center"
                     >
-                      <div className="space-y-1">
+                      <div className="min-w-0 wrap-anywhere space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-foreground">
                             {room.label}
@@ -350,7 +350,7 @@ async function AdminVerificationDetailContent({
                     className="space-y-2.5 rounded-xl border border-border/80 bg-background/60 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <AdminVerificationDecisionBadge decision={record.decision} />
                         {record.id === detail.selectedVerificationId ? (
                           <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
@@ -399,7 +399,7 @@ async function AdminVerificationDetailContent({
         </div>
 
         {/* Right Column: Owner Info + Interactive Checklist & Decision Form */}
-        <div className="space-y-6 lg:col-span-5 lg:sticky lg:top-6">
+        <div className="min-w-0 space-y-6 lg:col-span-5 lg:sticky lg:top-6">
           {/* Owner Identity Card */}
           <Card>
             <CardHeader className="pb-3">
@@ -430,12 +430,12 @@ async function AdminVerificationDetailContent({
 
               <div className="space-y-1.5 rounded-xl border border-border/80 bg-muted/30 p-3 text-xs">
                 <p className="flex items-center gap-1.5 text-foreground">
-                  <Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>{owner.email || "No email on record"}</span>
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 wrap-anywhere">{owner.email || "No email on record"}</span>
                 </p>
                 <p className="flex items-center gap-1.5 text-foreground">
-                  <Phone className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>{owner.phone ?? "No phone provided"}</span>
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 wrap-anywhere">{owner.phone ?? "No phone provided"}</span>
                 </p>
               </div>
 
@@ -446,7 +446,7 @@ async function AdminVerificationDetailContent({
                     Verified Owner Badge Active
                   </span>
                 ) : (
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                  <span className="inline-flex max-w-full min-w-0 wrap-anywhere items-center rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
                     Standard Owner Account
                   </span>
                 )}
@@ -478,7 +478,7 @@ export default function AdminVerificationDetailPage(
         <div className="min-h-screen bg-background p-6 lg:pl-72">
           <div className="mx-auto max-w-7xl space-y-6">
             <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="h-96 animate-pulse rounded-2xl border border-border bg-card lg:col-span-7" />
               <div className="h-96 animate-pulse rounded-2xl border border-border bg-card lg:col-span-5" />
             </div>

@@ -71,12 +71,12 @@ export function VerificationMediaGallery({
     null;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Property Photos Card */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
+            <div className="min-w-0 space-y-0.5 wrap-anywhere">
               <div className="flex items-center gap-2">
                 <ImageIcon className="h-4 w-4 text-primary" aria-hidden="true" />
                 <h2 className="text-base font-bold text-foreground">
@@ -112,7 +112,7 @@ export function VerificationMediaGallery({
               No property photographs are attached to this listing.
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {images.map((img) => {
                 const isBroken = Boolean(failedKeys[`img:${img.id}`]);
                 const canRender = Boolean(img.signedUrl) && !isBroken;
@@ -120,7 +120,7 @@ export function VerificationMediaGallery({
                 return (
                   <div
                     key={img.id}
-                    className="overflow-hidden rounded-xl border border-border bg-background/50"
+                    className="min-w-0 overflow-hidden rounded-xl border border-border bg-background/50"
                   >
                     <div className="relative aspect-[16/10] w-full bg-muted">
                       {canRender && img.signedUrl ? (
@@ -158,7 +158,7 @@ export function VerificationMediaGallery({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
-                      <span className="truncate font-medium text-foreground">
+                      <span className="min-w-0 wrap-anywhere font-medium text-foreground">
                         {img.caption || `Photo #${img.sortOrder + 1}`}
                       </span>
                       {canRender && img.signedUrl ? (
@@ -185,7 +185,7 @@ export function VerificationMediaGallery({
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
+            <div className="min-w-0 space-y-0.5 wrap-anywhere">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                 <h2 className="text-base font-bold text-foreground">
@@ -209,7 +209,7 @@ export function VerificationMediaGallery({
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Owner Submission Notes
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
+              <p className="mt-1 wrap-anywhere whitespace-pre-wrap text-sm text-foreground">
                 {latestRecord.evidenceNotes}
               </p>
             </div>
@@ -225,7 +225,7 @@ export function VerificationMediaGallery({
               submission.
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {latestRecord.evidenceItems.map((item, idx) => {
                 const fileName = getFileNameFromPath(item.storagePath);
                 const isImg = isImagePath(item.storagePath);
@@ -236,7 +236,7 @@ export function VerificationMediaGallery({
                 return (
                   <div
                     key={item.storagePath}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background/60 p-3.5"
+                    className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-background/60 p-3.5"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
@@ -249,7 +249,7 @@ export function VerificationMediaGallery({
                             )}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-foreground">
+                            <p className="wrap-anywhere text-sm font-semibold text-foreground">
                               {fileName}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
@@ -298,7 +298,7 @@ export function VerificationMediaGallery({
                     </div>
 
                     {hasUrl && item.signedUrl ? (
-                      <Button asChild variant="outline" size="sm" className="w-full">
+                      <Button asChild variant="outline" size="sm" className="h-auto min-h-8 w-full whitespace-normal py-1.5 text-center">
                         <a
                           href={item.signedUrl}
                           target="_blank"

@@ -105,7 +105,7 @@ export function AdminShell({
         collapsed={collapsed}
       />
 
-      <div className={collapsed ? "lg:pl-20" : "lg:pl-64"}>
+      <div className={collapsed ? "w-full min-w-0 lg:pl-20" : "w-full min-w-0 lg:pl-64"}>
         <header className="sticky top-0 z-20 hidden min-h-16 items-center justify-between gap-4 border-b border-border/80 bg-card px-5 lg:flex">
           <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
             <button type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)} className="mr-2 grid size-10 shrink-0 place-items-center rounded-xl hover:bg-muted">
@@ -196,7 +196,7 @@ export function AdminShell({
             </div>
             {activeNav === "overview" && <AdminRefreshControl />}
             {actions ? (
-              <div className="flex flex-wrap items-center min-w-0 gap-2.5">
+              <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
                 {actions}
               </div>
             ) : null}

@@ -345,7 +345,7 @@ export function PropertyDirectoryView({
         </Card>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-card lg:block">
+          <div role="region" aria-label="Property directory table" tabIndex={0} className="hidden min-w-0 overflow-x-auto rounded-2xl border border-border bg-card shadow-card focus-visible:hh-keyboard-focus lg:block">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -487,7 +487,7 @@ export function PropertyDirectoryView({
             </table>
           </div>
 
-          <div className="grid gap-4 lg:hidden">
+          <div className="grid grid-cols-1 gap-4 lg:hidden">
             {result.items.map((item) => {
               const detailHref = `/admin/properties/${item.id}?returnTo=${encodeURIComponent(
                 currentReturnTo

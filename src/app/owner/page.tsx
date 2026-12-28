@@ -245,7 +245,7 @@ async function OwnerDashboardContent() {
           <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 [overflow-wrap:anywhere]">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Property owner workspace</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Welcome back, {user.fullName}</h1>
+              <h1 className="mt-1 wrap-anywhere text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Welcome back, {user.fullName}</h1>
               {user.hostDisplayName && <p className="mt-1 text-sm font-semibold text-primary">{user.hostDisplayName}</p>}
               <p className="mt-2 text-sm text-foreground/75">Update listings and bed availability, reply to inquiries and track verification.</p>
             </div>
