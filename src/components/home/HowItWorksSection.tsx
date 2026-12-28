@@ -21,11 +21,10 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      data-hh-cue
       aria-labelledby="how-it-works-heading"
       className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-2 pt-4 sm:px-6 sm:pb-2 sm:pt-5 lg:px-8 lg:pb-3 lg:pt-6"
     >
-      <div className="mx-auto max-w-3xl text-center">
+      <div data-hh-reveal className="mx-auto max-w-3xl text-center">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
           How HostelHelp Works
         </p>
@@ -40,13 +39,14 @@ export function HowItWorksSection() {
         </p>
       </div>
 
-      <ol className="hh-cue-connector relative mt-6 grid grid-cols-1 gap-y-4 md:mt-8 md:grid-cols-2 md:gap-x-8 md:gap-y-8 lg:grid-cols-4 lg:gap-8 lg:before:absolute lg:before:left-[12.5%] lg:before:right-[12.5%] lg:before:top-7 lg:before:z-0 lg:before:block lg:before:h-0.5 lg:before:w-auto lg:before:bg-border">
+      <ol data-hh-cue className="hh-cue-connector relative mt-6 grid grid-cols-1 gap-y-4 md:mt-8 md:grid-cols-2 md:gap-x-8 md:gap-y-8 lg:grid-cols-4 lg:gap-8 lg:before:absolute lg:before:left-[12.5%] lg:before:right-[12.5%] lg:before:top-7 lg:before:z-0 lg:before:block lg:before:h-0.5 lg:before:w-auto lg:before:bg-border">
         {HOW_IT_WORKS_STEPS.map((step) => {
           const Icon = STEP_ICONS[step.iconName];
 
           return (
             <li
               key={step.stepNumber}
+              data-hh-reveal="card"
               className="relative flex min-w-0 items-start gap-4 after:absolute after:bottom-[-44px] after:left-7 after:top-7 after:w-px after:bg-border last:after:hidden md:flex-col md:items-center md:gap-0 md:after:hidden md:text-center"
             >
               <div className="hh-cue-mark relative z-10 inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">

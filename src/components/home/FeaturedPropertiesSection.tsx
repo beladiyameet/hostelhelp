@@ -31,7 +31,7 @@ export async function FeaturedPropertiesSection({
       className="scroll-mt-20 border-y border-border/70 bg-white py-5 sm:py-6"
     >
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 min-[1600px]:max-w-[1600px]">
-        <div className="flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
+        <div data-hh-reveal className="flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Verified Properties

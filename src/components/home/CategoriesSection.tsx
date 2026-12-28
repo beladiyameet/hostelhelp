@@ -35,7 +35,7 @@ export function CategoriesSection() {
       aria-labelledby="categories-heading"
       className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
     >
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+      <div data-hh-reveal className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Accommodation Categories
@@ -63,6 +63,7 @@ export function CategoriesSection() {
           return (
             <Link
               key={category.id}
+              data-hh-reveal="card"
               href={categoryHref}
               className="group flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card text-left motion-safe:transition-[transform,translate,border-color,box-shadow] motion-safe:duration-200 motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -74,7 +75,7 @@ export function CategoriesSection() {
                     alt={category.imageAlt}
                     fill
                     sizes="(max-width: 479px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                    className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]"
+                    className="object-cover motion-safe:transition-transform motion-safe:duration-350 motion-safe:ease-out motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]"
                   />
                   <span
                     className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-card/95 text-primary shadow-sm transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:left-2.5 sm:top-2.5"

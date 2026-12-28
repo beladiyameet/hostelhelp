@@ -45,7 +45,7 @@ export function HomePageClient({
         mobileAuthSlot={mobileAuthSlot}
       />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-16">
+      <main id="main-content" data-hh-home tabIndex={-1} className="flex-1 scroll-mt-16">
         {/* 2. Hero and search */}
         <HeroSection cities={cities} />
 

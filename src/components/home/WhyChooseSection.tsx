@@ -34,12 +34,11 @@ export function WhyChooseSection() {
   return (
     <section
       id="why-hostelhelp"
-      data-hh-cue
       aria-labelledby="why-hostelhelp-heading"
       className="scroll-mt-20 border-y border-border/70 bg-secondary/30 pb-3 pt-6 sm:pb-4 sm:pt-8 lg:pb-5 lg:pt-10"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
+        <div data-hh-reveal className="max-w-2xl">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Facilities & Benefits
           </p>
@@ -59,6 +58,7 @@ export function WhyChooseSection() {
           {FACILITY_SHOWCASE.map((item) => (
             <div
               key={item.id}
+              data-hh-reveal="card"
               className="group flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card shadow-sm motion-safe:transition-shadow motion-safe:duration-200 motion-reduce:transition-none hover:shadow-md"
             >
               <div className="relative isolate h-[168px] w-full overflow-hidden rounded-t-[15px] bg-muted md:aspect-[16/10] md:h-auto">
@@ -67,7 +67,7 @@ export function WhyChooseSection() {
                   alt={item.imageAlt}
                   fill
                   sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 767px) calc(100vw - 48px), (max-width: 1023px) calc((100vw - 80px) / 3), (max-width: 1279px) calc((100vw - 96px) / 3), 395px"
-                  className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.02]"
+                  className="object-cover motion-safe:transition-transform motion-safe:duration-350 motion-safe:group-hover:scale-[1.02]"
                 />
               </div>
               <div className="flex flex-1 flex-col p-3 sm:p-3.5">
@@ -97,7 +97,7 @@ export function WhyChooseSection() {
         </div>
 
         <div className="mt-6 border-t border-border/70 pt-5 sm:mt-7 sm:pt-6 lg:mt-8 lg:pt-7">
-          <div className="max-w-2xl">
+          <div data-hh-reveal className="max-w-2xl">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               Why choose HostelHelp?
             </p>
@@ -123,6 +123,7 @@ export function WhyChooseSection() {
               return (
                 <article
                   key={benefit.id}
+                  data-hh-reveal="card"
                   className={`flex min-w-0 items-center gap-3 rounded-[14px] border border-border/70 bg-card p-4 motion-safe:transition-colors motion-safe:duration-200 motion-reduce:transition-none hover:bg-white ${tabletSpanClass} md:flex-col md:items-start xl:col-span-1`}
                 >
                   <span
