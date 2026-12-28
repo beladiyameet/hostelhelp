@@ -4,6 +4,7 @@ import {
   MessageSquare,
   SlidersHorizontal,
 } from "lucide-react";
+import { HomeDiscoveryWalkthrough } from "@/components/home/HomeDiscoveryWalkthrough";
 import { HOW_IT_WORKS_STEPS } from "@/data/how-it-works";
 import type { HowItWorksStep } from "@/types/accommodation";
 
@@ -68,6 +69,7 @@ export function HowItWorksSection() {
           );
         })}
       </ol>
+      <HomeDiscoveryWalkthrough />
     </section>
   );
 }

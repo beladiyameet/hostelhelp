@@ -318,6 +318,21 @@ body {
     transition-duration: 350ms;
   }
 
+  [data-hh-home] .hh-home-walkthrough[data-hh-reveal].hh-motion-seen
+    [data-hh-active="true"]:not(:focus-within) {
+    animation: hhHomeEnter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-hh-home] .hh-home-walkthrough.hh-motion-seen
+    [data-hh-active="true"] .hh-home-chat-bubble {
+    animation: hhHomeEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  [data-hh-home] .hh-home-walkthrough.hh-motion-seen
+    [data-hh-active="true"] .hh-home-chat-bubble + .hh-home-chat-bubble {
+    animation-delay: 110ms;
+  }
+
   .hh-motion-seen .hh-cue-mark {
     animation: hhMarkIn 380ms ease-out;
   }
