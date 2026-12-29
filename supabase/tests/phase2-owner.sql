@@ -10,8 +10,11 @@ values('c1111111-0000-4000-8000-000000000001','a1111111-0000-4000-8000-000000000
 insert into public.room_options(property_id,label,room_type,sharing_capacity,monthly_rent_inr,security_deposit_inr,total_beds,available_beds,is_available)
 values('c1111111-0000-4000-8000-000000000001','Test Room','twin_sharing',2,5000,5000,4,4,true);
 insert into storage.objects(bucket_id,name) values ('property-images','a1111111-0000-4000-8000-000000000002/c1111111-0000-4000-8000-000000000001/test.jpg');
+insert into auth.sessions(id,user_id,created_at)
+select id,id,clock_timestamp() from auth.users where id in
+('a1111111-0000-4000-8000-000000000001','a1111111-0000-4000-8000-000000000002');
 set local role authenticated;
-set local request.jwt.claims='{"sub":"a1111111-0000-4000-8000-000000000002","role":"authenticated"}';
+set local request.jwt.claims='{"sub":"a1111111-0000-4000-8000-000000000002","role":"authenticated","session_id":"a1111111-0000-4000-8000-000000000002","aal":"aal1"}';
 do $$
 declare prop uuid:='c1111111-0000-4000-8000-000000000001'; photo text:=auth.uid()::text||'/'||prop::text||'/test.jpg'; a uuid;
 begin

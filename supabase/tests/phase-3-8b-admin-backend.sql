@@ -47,8 +47,12 @@ BEGIN
         EXECUTE 'SET LOCAL ROLE anon';
     ELSIF p_role = 'authenticated' THEN
         PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+        -- One transaction-local session per synthetic identity, reused across role switches.
+        INSERT INTO auth.sessions(id,user_id,created_at)
+        VALUES (p_uid,p_uid,clock_timestamp()) ON CONFLICT (id) DO NOTHING;
         PERFORM set_config('request.jwt.claim.sub', p_uid::text, true);
-        PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', p_uid::text)::text, true);
+        PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', p_uid::text, 'session_id', p_uid::text, 'aal', 'aal1',
+            'amr', json_build_array(json_build_object('method','password','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
         EXECUTE 'SET LOCAL ROLE authenticated';
     ELSE
         RAISE EXCEPTION 'Unknown role context: %', p_role;

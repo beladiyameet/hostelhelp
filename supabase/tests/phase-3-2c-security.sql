@@ -58,8 +58,12 @@ BEGIN
         EXECUTE 'SET LOCAL ROLE anon';
     ELSIF p_role = 'authenticated' THEN
         PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+        -- One transaction-local session per synthetic identity, reused across role switches.
+        INSERT INTO auth.sessions(id,user_id,created_at)
+        VALUES (p_uid,p_uid,clock_timestamp()) ON CONFLICT (id) DO NOTHING;
         PERFORM set_config('request.jwt.claim.sub', p_uid::text, true);
-        PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', p_uid::text)::text, true);
+        PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', p_uid::text, 'session_id', p_uid::text, 'aal', 'aal1',
+            'amr', json_build_array(json_build_object('method','password','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
         EXECUTE 'SET LOCAL ROLE authenticated';
     ELSIF p_role = 'service_role' THEN
         PERFORM set_config('request.jwt.claim.role', 'service_role', true);
@@ -97,8 +101,16 @@ BEGIN
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind = 'r';
 
-    PERFORM pg_temp.record('Catalog', 'T01_RLS_ALL_19_TABLES',
-        (v_total = 19 AND v_rls = 19 AND v_force = 0),
+    PERFORM pg_temp.record('Catalog', 'T01_RLS_REQUIRED_AND_ALL_PUBLIC_TABLES',
+        (v_total = v_rls AND NOT EXISTS (
+            SELECT unnest(ARRAY[
+                'amenities','cities','colleges','conversations','email_dispatch_logs','favourites',
+                'inquiries','messages','notification_preferences','notifications','owner_reply_templates',
+                'profiles','properties','property_amenities','property_images','property_visit_history',
+                'property_visits','public_profiles','reports','room_alerts','room_options','saved_searches',
+                'support_messages','support_tickets','verification_records','visit_reminders_sent'
+            ]) EXCEPT SELECT tablename::text FROM pg_tables WHERE schemaname='public' AND rowsecurity
+        ) AND v_force = 0),
         format('total=%s rls=%s force=%s', v_total, v_rls, v_force));
 
     SELECT count(*) INTO v_pub_pols FROM pg_policies WHERE schemaname = 'public';
@@ -109,8 +121,8 @@ BEGIN
      WHERE schemaname = 'storage' AND tablename = 'objects';
     PERFORM pg_temp.record('Catalog', 'T02_POLICY_COUNTS',
         (
-            v_pub_pols = 77
-            AND v_stor_pols = 14
+            v_pub_pols = 94
+            AND v_stor_pols = 16
             AND v_stor_policy_names = ARRAY[
                 'avatars_storage_delete',
                 'avatars_storage_insert',
@@ -118,6 +130,8 @@ BEGIN
                 'avatars_storage_select_auth',
                 'avatars_storage_update',
                 'hh_require_active',
+                'hh_scanned_insert',
+                'hh_scanned_update',
                 'property_images_public_approved_storage_select',
                 'property_images_storage_delete',
                 'property_images_storage_insert',
@@ -249,14 +263,14 @@ DECLARE
     vr_o2   uuid := 'ffffffff-ffff-4fff-8fff-fffffffffff6';
 BEGIN
     INSERT INTO public.cities(id, name, slug, state, tagline, is_launch_city, is_active, display_order) VALUES
-      (c_ahm, 'Ahmedabad', 'ahmedabad', 'Gujarat', 'Launch city', true, true, 1),
+      (c_ahm, 'Fixture City', 'fixture-city', 'Gujarat', 'Launch city', true, true, 1),
       (c_inact, 'OldCity', 'oldcity', 'Gujarat', 'Inactive', false, false, 99);
 
     INSERT INTO public.colleges(id, city_id, name, short_name, slug, locality, latitude, longitude, is_active) VALUES
       (col_ld, c_ahm, 'L.D. College of Engineering', 'LDCE', 'ldce', 'Navrangpura', 23.0338, 72.5466, true);
 
     INSERT INTO public.amenities(id, name, slug, category, icon_name, is_active) VALUES
-      (am_wifi, 'High-Speed Wi-Fi', 'wifi', 'utility', 'wifi', true);
+      (am_wifi, 'Fixture Wi-Fi', 'fixture-wifi', 'utility', 'wifi', true);
 
     INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES
       (u_seeker1, 'sec_s1@example.test', '{"role":"seeker","user_type":"student","full_name":"Seeker One","display_name":"SeekerOne"}'::jsonb),
@@ -651,12 +665,19 @@ DECLARE
     v_ev_path text;
     v_code text;
 BEGIN
-    -- Storage property-images upload gates (draft allowed; pending/approved/suspended/archived/cross-owner blocked)
+    -- Only the server can write after scanning. Owners may reserve their own draft.
     PERFORM pg_temp.switch_ctx('authenticated', u_owner1);
-    INSERT INTO storage.objects(bucket_id, name, owner)
-    VALUES ('property-images', u_owner1 || '/' || p_draft || '/sec_ok.jpg', u_owner1);
+    IF public.reserve_scanned_upload(p_draft) IS NOT TRUE THEN
+        RAISE EXCEPTION 'draft upload reservation denied';
+    END IF;
+    BEGIN
+        INSERT INTO storage.objects(bucket_id, name, owner)
+        VALUES ('property-images', u_owner1 || '/' || p_draft || '/sec_ok.jpg', u_owner1);
+        RAISE EXCEPTION 'unscanned direct upload accepted';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
     PERFORM pg_temp.switch_ctx('postgres', NULL);
-    PERFORM pg_temp.record('Storage', 'T24B_PI_DRAFT_UPLOAD_ALLOWED', true, 'draft upload allowed');
+    PERFORM pg_temp.record('Storage', 'T24B_DRAFT_RESERVATION_ONLY', true, 'direct upload denied');
 
     FOREACH v_ev_path IN ARRAY ARRAY[
         u_owner1 || '/' || p_pend || '/blocked_pend.jpg',
